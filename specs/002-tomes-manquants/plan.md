@@ -14,3 +14,6 @@ recherche ou renouvelle une liste datée d’au moins sept jours. L’index affi
 multiples. La BnF reçoit le nom de la série. Grand Comics Database reçoit
 aussi la langue si la collection en indique une seule. Le rapprochement
 avec les titres possédés se fait dans Shelf.
+
+Le service laisse jusqu’à 15 secondes à la BnF par requête,
+avec un maximum de 30 secondes pour la recherche dans chaque catalogue.

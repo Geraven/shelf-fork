@@ -113,7 +113,7 @@ async def _bnf_books(name, local):
     # the edition. Quoted SRU operands must not contain CQL delimiters.
     titles = dict.fromkeys((name, name.partition(" — ")[0]))
     try:
-        async with httpx.AsyncClient(timeout=8) as client:
+        async with httpx.AsyncClient(timeout=15) as client:
             for title in titles:
                 term = title.replace('"', " ").replace("\\", " ").strip()
                 if not term or len(term) > 160:
