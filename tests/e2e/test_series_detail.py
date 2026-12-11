@@ -7,7 +7,7 @@ import json
 import sqlite3
 import re
 from pathlib import Path
-from urllib.parse import quote, unquote
+from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 import pytest
 from playwright.sync_api import expect
@@ -15,6 +15,41 @@ from playwright.sync_api import expect
 from tests.e2e.conftest import insert_item
 
 pytestmark = pytest.mark.e2e
+
+
+@pytest.fixture(autouse=True)
+def public_catalogue(authed_page):
+    """The offline UI suite can supply a catalogue response without a live call."""
+    pattern = "**/api/series/check?*"
+    authed_page.route(pattern, lambda route: route.fulfill(json={"ok": False}))
+    yield pattern
+
+
+def test_a_series_opens_with_online_missing_issue_rows(live_server, authed_page, public_catalogue):
+    base, data_dir = live_server["url"], live_server["data_dir"]
+    name = "Online Moon Saga"
+    insert_item(data_dir, title="First Moon", media_type="comic", isbn="9789020009088",
+                series_name=name, series_position=1, owned=1)
+
+    def serve_catalogue(route):
+        assert parse_qs(urlsplit(route.request.url).query) == {"online": ["true"], "name": [name]}
+        route.fulfill(json={
+            "ok": True, "series": name, "total": 3, "missing": 2, "wishlisted": 0, "source": "gcd",
+            "books": [
+                {"title": title, "series_position": position, "hardcover_book_id": None,
+                 "status": "owned" if position == 1 else "missing", "buy_links": []}
+                for position, title in enumerate(("First Moon", "Blue Moon", "Last Moon"), 1)
+            ],
+        })
+
+    authed_page.route(public_catalogue, serve_catalogue)
+    authed_page.goto(f"{base}/series/{quote(name)}")
+    rows = authed_page.get_by_test_id("series-missing-row")
+    expect(rows).to_have_count(2)
+    expect(rows.nth(0)).to_contain_text("Blue Moon")
+    expect(rows.nth(1)).to_contain_text("Last Moon")
+    expect(authed_page.get_by_text("Grand Comics Database")).to_be_visible()
+    expect(rows.get_by_role("button", name="+ Wishlist")).to_have_count(0)
 
 
 def _store_books(data_dir: Path, name: str, books: list) -> None:

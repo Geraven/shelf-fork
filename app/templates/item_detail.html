@@ -111,7 +111,8 @@
                         {% endif %}
                         {% if series_progress and feature_on('series') %}<span class="text-xs text-shelf-muted" data-testid="series-progress">
                             {%- if series_progress.top and (series_progress.count >= 2 or series_progress.gaps) %} · {{ _('you own %(owned)s of 1–%(top)s', owned=series_progress.owned, top=series_progress.top) }}{% if series_progress.gaps %}, {{ _('missing') }} {% for g in series_progress.gaps[:8] %}#{{ g }}{% if not loop.last %}, {% endif %}{% endfor %}{% if series_progress.gaps|length > 8 %}…{% endif %}{% endif %}{% endif %}
-                            {%- if series_progress.hc_total and feature_on('hardcover') %} · <span data-testid="series-hc-total">{{ _('%(count)s in series (Hardcover)', count=series_progress.hc_total) }}</span>{% endif %}
+                            {%- if series_progress.hc_total and series_progress.reference_source in ('bnf', 'gcd') %} · {{ series_progress.hc_total }} tomes recensés
+                            {%- elif series_progress.hc_total and feature_on('hardcover') %} · <span data-testid="series-hc-total">{{ _('%(count)s in series (Hardcover)', count=series_progress.hc_total) }}</span>{% endif %}
                         </span>{% endif %}
                     </div>
                     {% endif %}

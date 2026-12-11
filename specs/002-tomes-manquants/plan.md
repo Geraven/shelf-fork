@@ -1,0 +1,16 @@
+# Plan
+
+Interroger le catalogue SRU de la BnF. Ne retenir que les notices imprimées
+explicitement liées à une série numérotée. Regrouper les notices de la même
+collection et valider sa correspondance avec les titres et numéros locaux
+avant de l’afficher. Comparer les BD et comics avec Grand Comics Database et
+retenir une liste plus étendue lorsqu’elle correspond à la même édition.
+Identifier les bandes dessinées par le type ou l’étiquette de l’inventaire.
+Utiliser Hardcover en secours lorsqu’il est configuré.
+
+Réutiliser le cache et le rendu de comparaison existants, en indiquant la
+provenance des notices. L’ouverture d’une page de saga déclenche la première
+recherche ou renouvelle une liste datée d’au moins sept jours. L’index affiche les résultats déjà obtenus sans lancer de recherches
+multiples. La BnF reçoit le nom de la série. Grand Comics Database reçoit
+aussi la langue si la collection en indique une seule. Le rapprochement
+avec les titres possédés se fait dans Shelf.

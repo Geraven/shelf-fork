@@ -240,13 +240,14 @@ class TestStoredList:
         assert "Check completeness" in body
         assert "Refresh" not in body
 
-    def test_a_stored_list_without_hardcover_still_shows_but_offers_no_check(self, viewer_client, db):
+    def test_a_stored_list_without_hardcover_still_shows_and_offers_online_check(self, viewer_client, db):
         _ember(db)
         _store(db, "Ember Saga")
         db.commit()
         body = viewer_client.get("/series/Ember%20Saga").text
         assert _statuses(body)[501] == "owned"
-        assert 'data-testid="check-series"' not in body
+        assert 'data-testid="check-series"' in body
+        assert 'data-auto-check="1"' in body
 
     def test_a_corrupt_stored_list_reads_as_none(self, viewer_client, db):
         _ember(db)

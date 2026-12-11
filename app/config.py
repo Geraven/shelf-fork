@@ -335,6 +335,7 @@ HOST_RATE_LIMITS: dict[str, float] = {
     "portal.dnb.de": 1.0,  # DNB cover host, same citizenship
     "opac.sbn.it": 1.0,  # SBN publishes no rate limit; matches DNB, a comparable national library
     "data.bibliotheken.nl": 1.0,  # KB Dutch National Bibliography SPARQL endpoint
+    "www.comics.org": 4.0,  # Avoid bursts. The GCD anonymous quota is enforced via HTTP 429.
     "catalogue.bnf.fr": 1.0,  # BnF SRU catalogue; publishes no limit, matches the other national libraries
     "data.bn.org.pl": 1.0,  # BN Poland; no published numeric quota, conservative one-request/second interval
     "neodb.social": 1.0,  # NeoDB catalogue search (Chinese ISBNs) and its cover images; publishes no limit

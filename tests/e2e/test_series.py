@@ -41,8 +41,8 @@ def test_series_page_groups_and_flags_gaps(live_server, authed_page):
     expect(authed_page.locator("body")).to_contain_text("E2E Saga")
     expect(authed_page.locator("body")).to_contain_text("2 owned")
     expect(authed_page.locator("body")).to_contain_text("possibly missing #2")
-    # No Hardcover token in the E2E env — check button hidden
-    expect(authed_page.get_by_test_id("check-series")).to_have_count(0)
+    card = authed_page.get_by_test_id("series-card").filter(has_text="E2E Saga")
+    expect(card.get_by_test_id("check-series")).to_be_visible()
 
 
 def test_series_synopsis_edit_persists(live_server, authed_page):

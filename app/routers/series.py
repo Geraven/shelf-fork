@@ -1,8 +1,8 @@
 """Series completion tracking. See .devdocs/archive/completed/SERIES_TRACKING.md.
 
 /series groups the library by series_name with local gap inference;
-/api/series/check consults Hardcover for the full series so missing volumes
-can be added to the wishlist via the existing add-to-shelf endpoint.
+/api/series/check compares holdings with public catalogues or Hardcover.
+Hardcover entries can be added to the wishlist through add-to-shelf.
 """
 import json
 import logging
@@ -17,7 +17,7 @@ from app.config import BOOK_MEDIA_TYPES
 from app.database import gc_orphaned_series_meta, get_db, get_setting
 from app.routers import items_common
 from app.services import lists
-from app.services import buy_links, hardcover, series_completeness, series_names
+from app.services import buy_links, hardcover, series_completeness, series_names, series_reference
 from app.services.series_list import find_gaps, series_list  # noqa: F401  find_gaps re-exported: pages.py:28, tests/test_series.py:8
 
 logger = logging.getLogger(__name__)
@@ -104,7 +104,7 @@ async def series_page(request: Request, q: str = "", _=Depends(require_role("vie
                 UNASSIGNED_MEDIA_TYPES,
             ).fetchone()[0]
             unassigned_items = [dict(r) for r in db.execute(
-                "SELECT id, title, authors, cover_path, series_name, series_position, "
+                "SELECT id, title, authors, cover_path, series_name, series_position, series_label, "
                 f"series_label, owned, reading_status, {lists.WISHLISTED_SQL} AS wishlisted "
                 f"FROM items_live i WHERE {_unassigned_where} "
                 "ORDER BY title COLLATE NOCASE LIMIT ?",
@@ -129,7 +129,7 @@ async def series_page(request: Request, q: str = "", _=Depends(require_role("vie
 @router.get("/series/{name:path}")
 async def series_detail_page(request: Request, name: str, _=Depends(require_role("viewer")),
                              __=Depends(require_feature("series"))):
-    """One series: its items, its actions, and the stored Hardcover list.
+    """One series: its items, its actions, and the stored reference list.
 
     The labels on the stored list are computed here, on the viewer's own
     scoped connection, so a private volume the viewer cannot see never reads
@@ -148,7 +148,7 @@ async def series_detail_page(request: Request, name: str, _=Depends(require_role
         # legacy padded name opens its page with its items.
         # Book rows only, as in the check route (#271).
         local = db.execute(
-            "SELECT id, title, owned, hardcover_book_id, series_position, "
+            "SELECT id, title, owned, hardcover_book_id, series_position, series_label, "
             f"{lists.WISHLISTED_SQL} AS wishlisted FROM items_live i "
             f"WHERE {_MATCH_SERIES} AND i.media_type IN {_BOOK_FAMILY_IN}",
             (name, *BOOK_FAMILY_TYPES),
@@ -178,24 +178,24 @@ async def series_detail_page(request: Request, name: str, _=Depends(require_role
 
 
 @router.get("/api/series/check")
-async def check_series(name: str = "", _=Depends(require_role("viewer")),
+async def check_series(name: str = "", online: bool = False, _=Depends(require_role("viewer")),
                        __=Depends(require_feature("series"))):
-    """Compare a local series against Hardcover's full listing."""
+    """Compare a local series against an online bibliographic listing."""
     name = name.strip()
     if not name:
         return {"ok": False, "message": i18n.gettext("Series name required")}
 
     with get_db() as db:
         token = get_setting(db, "hardcover_token")
-        if not token:
+        if not token and not online:
             return {"ok": False, "message": i18n.gettext("Hardcover integration not configured")}
         on = feature_enabled("buy_links")
         cfg = buy_links.configured(db) if on else None
-        # `local` holds book rows only: Hardcover lists books, so no game row
-        # can be a correct match at any pass of classify, not even a tie-in
-        # whose title equals a novel's (#271).
+        # Only the book family has a bibliographic reference list.
         local = db.execute(
-            "SELECT id, title, owned, hardcover_book_id, series_position, "
+            "SELECT id, title, owned, hardcover_book_id, series_position, series_label, media_type, language, "
+            "EXISTS (SELECT 1 FROM item_tags it JOIN tags_live t ON t.id = it.tag_id "
+            "WHERE it.item_id = i.id AND LOWER(t.name) IN ('bd', 'comic', 'comics', 'manga', 'mangas')) AS comic_tag, "
             f"{lists.WISHLISTED_SQL} AS wishlisted FROM items_live i "
             f"WHERE {_MATCH_SERIES} AND i.media_type IN {_BOOK_FAMILY_IN}",
             (name, *BOOK_FAMILY_TYPES),
@@ -214,9 +214,20 @@ async def check_series(name: str = "", _=Depends(require_role("viewer")),
                 "Only a series with a book in it can be checked on Hardcover.")},
                 status_code=409)
 
-    books = await hardcover.get_series_books(name, token)
+    if online and not local:
+        return {"ok": False, "message": i18n.gettext("Series not found")}
+
+    books = None
+    if online:
+        books = await series_reference.get_series_books(
+            name, local, include_comics=any(row["comic_tag"] for row in local),
+        )
+    if books is None and token:
+        books = await hardcover.get_series_books(name, token)
     if books is None:
-        return {"ok": False, "message": i18n.gettext("Series not found on Hardcover (or lookup failed)")}
+        message = ("Aucune liste de tomes vérifiée pour cette édition. Réessaie plus tard ou vérifie le nom de la série."
+                   if online else i18n.gettext("Series not found on Hardcover (or lookup failed)"))
+        return {"ok": False, "message": message}
 
     result = series_completeness.build_result(name, books, local, cfg)
 
@@ -246,6 +257,18 @@ async def check_series(name: str = "", _=Depends(require_role("viewer")),
             if not _is_book_family(db, name):
                 db.rollback()
             else:
+                saved = db.execute(
+                    f"SELECT hc_books FROM series_meta_live WHERE {_MATCH_META}", (name,),
+                ).fetchone()
+                previous = series_completeness.parse_stored_books(saved["hc_books"]) if saved else None
+                if (online and series_completeness.reference_source(previous) == "gcd"
+                        and series_completeness.reference_source(books) != "gcd"
+                        and {book["series_position"] for book in books}
+                        < {book["series_position"] for book in previous}):
+                    # An alternate catalogue can return fewer volumes during
+                    # a GCD outage. Keep the more extensive checked reference.
+                    db.rollback()
+                    return series_completeness.build_result(name, previous, local, cfg)
                 _upsert_series_check(db, name, result["total"], result["missing"],
                                      json.dumps(books))
                 db.commit()
@@ -288,7 +311,8 @@ async def watch_all_complete_series(_=Depends(require_role("editor")),
                 BOOK_FAMILY_TYPES,
             ).fetchall()
             if r["hc_books"] is None
-            or series_completeness.parse_stored_books(r["hc_books"]) is not None
+            or ((books := series_completeness.parse_stored_books(r["hc_books"])) is not None
+                and series_completeness.reference_source(books) == "hardcover")
         ]
         # One series per identity key: a legacy padded meta name (" Dune Saga ")
         # and a clean one are the same series (#272, diff-review gemini-F4).

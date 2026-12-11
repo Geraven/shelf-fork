@@ -42,7 +42,7 @@ document.addEventListener('alpine:init', function () {
             // The single-series page (data-series-host="page") rather than
             // one card of many on /series (G91): every page-only behaviour
             // below is gated on it.
-            onPage: false,
+            onPage: false, referenceSource: '',
             init() {
                 rootEl = this.$el;
                 this.onPage = rootEl.dataset.seriesHost === 'page';
@@ -66,6 +66,7 @@ document.addEventListener('alpine:init', function () {
                 this.hcCheckedAt = this.$el.dataset.hcCheckedAt || '';
                 this.watched = this.$el.dataset.watched === '1';
                 this.watchState = this.$el.dataset.watchState || '';
+                this.referenceSource = rootEl.dataset.referenceSource || '';
                 // The page renders one shared <datalist> of every series name
                 // (series.html); reuse it rather than repeating the list on
                 // every card as a data-* attribute.
@@ -73,6 +74,9 @@ document.addEventListener('alpine:init', function () {
                 this.seriesNames = list
                     ? Array.prototype.map.call(list.options, o => o.value)
                     : [];
+                var checkedAt = Date.parse(this.hcCheckedAt.replace(' ', 'T') + 'Z');
+                var stale = !Number.isFinite(checkedAt) || Date.now() - checkedAt >= 7 * 86400000;
+                if (this.onPage && stale && rootEl.dataset.autoCheck === '1') this.check();
             },
             toggleMenu() {
                 this.menuOpen = !this.menuOpen;
@@ -81,7 +85,7 @@ document.addEventListener('alpine:init', function () {
             // Hardcover check. Local gap detection stays server-rendered as the
             // fallback, and an unknown series claims nothing either way.
             get isComplete() {
-                return this.complete || this.hcMissing === 0;
+                return this.complete || (this.hcMissing === 0 && !['bnf', 'gcd'].includes(this.referenceSource));
             },
             get showMissing() {
                 return !this.complete && this.hcMissing > 0;
@@ -308,20 +312,25 @@ document.addEventListener('alpine:init', function () {
             get missingBooks() {
                 return this.result ? this.result.books.filter(x => x.status === 'missing') : [];
             },
-            // The page shows every Hardcover book with its status; a list card
-            // shows only the missing ones.
+            // On a series page, keep the acquisitions at the top even for
+            // titles with dozens of owned volumes. List cards show only gaps.
             get shownBooks() {
-                return this.onPage ? (this.result ? this.result.books : []) : this.missingBooks;
+                if (!this.onPage || !this.result) return this.missingBooks;
+                if (!['bnf', 'gcd'].includes(this.result.source)) return this.result.books;
+                return this.missingBooks.concat(this.result.books.filter(b => b.status !== 'missing'));
             },
             check() {
+                if (this.checking) return;
                 this.checking = true; this.error = false;
                 var self = this;
-                fetch(shelfUrl('/api/series/check?name=' + encodeURIComponent(this.seriesName)))
+                fetch(shelfUrl('/api/series/check?online=true&name=' + encodeURIComponent(this.seriesName)))
                     .then(r => r.json())
                     .then(d => {
                         self.checking = false;
                         if (!d.ok) { self.error = d.message; return; }
                         self.result = d;
+                        self.referenceSource = d.source || 'hardcover';
+                        if (rootEl) rootEl.dataset.referenceSource = self.referenceSource;
                         // The server just cached this result, so reflect it on
                         // the badge now rather than making the user reload. The
                         // dataset is updated too — the filter chips read the
@@ -425,8 +434,9 @@ document.addEventListener('alpine:init', function () {
                     // Unknown counts as incomplete: the library has no evidence
                     // the series is done, and claiming otherwise is the one
                     // thing the three-state model must never do.
+                    var hasCompleteness = !['bnf', 'gcd'].includes(card.dataset.referenceSource);
                     var complete = card.dataset.complete === '1' ||
-                        (missing !== '' && missing !== undefined && parseInt(missing, 10) === 0);
+                        (hasCompleteness && missing !== '' && missing !== undefined && parseInt(missing, 10) === 0);
                     var show = value === 'all' || (value === 'complete' ? complete : !complete);
                     card.style.display = show ? '' : 'none';
                 });

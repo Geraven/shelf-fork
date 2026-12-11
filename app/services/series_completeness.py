@@ -1,7 +1,7 @@
-"""Series completeness: match Hardcover's listing of a series to the library.
+"""Series completeness: match an online listing of a series to the library.
 
 This module is pure — no database and no network. The caller reads the local
-rows and fetches (or loads) Hardcover's list; this module only compares them.
+rows and fetches (or loads) a catalogue list; this module only compares them.
 The check route (`/api/series/check`) and the series page both classify
 through it, so they cannot disagree about which volume is owned, wishlisted or
 missing. `parse_stored_books` is the one definition of a well-formed stored
@@ -12,7 +12,7 @@ import json
 import math
 from dataclasses import asdict
 
-from app.services import buy_links
+from app.services import buy_links, series_number
 
 _TYPOGRAPHIC = str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"'})
 
@@ -32,7 +32,7 @@ def position(value) -> float | None:
 
 
 def classify(books, local) -> list[str]:
-    """One status per Hardcover book: `owned`, `wishlist` or `missing`.
+    """One status per reference book: `owned`, `wishlist` or `missing`.
 
     `books` is Hardcover's list (each with `hardcover_book_id`, `title` and
     `series_position`). `local` is any sequence of mappings with `id`,
@@ -40,6 +40,18 @@ def classify(books, local) -> list[str]:
     Neither is modified. Callers pass book rows only: Hardcover lists books,
     so a game row is never a correct match (#271).
     """
+    if reference_source(books) != "hardcover":
+        # The provider matched the edition using titles and positions.
+        # A labelled part such as 2a cannot stand in for the whole tome 2.
+        ranked = {"owned": 2, "wishlist": 1, "missing": 0}
+        by_position = {}
+        for row in local:
+            key = position(row["series_position"])
+            if key is not None and series_number.for_row(row).isdecimal():
+                status = "owned" if row["owned"] else "wishlist" if row["wishlisted"] else "missing"
+                if ranked[status] > ranked[by_position.get(key, "missing")]:
+                    by_position[key] = status
+        return [by_position.get(position(book["series_position"]), "missing") for book in books]
     by_hc_id = {r["hardcover_book_id"]: r for r in local if r["hardcover_book_id"]}
     by_title = {title_key(r["title"]): r for r in local}
     # Position fallback: a volume catalogued from another provider (ISBN scan,
@@ -112,9 +124,18 @@ def build_result(name, books, local, cfg) -> dict:
     links = [l for b in out for l in b.get("buy_links", ())]
     disclosure = {"bookshop": any(l["store"] == "bookshop" for l in links)} if links else None
 
-    return {"ok": True, "series": name, "total": len(out), "missing": missing,
-            "wishlisted": wishlisted,
-            "books": out, "buy_links_disclosure": disclosure}
+    result = {"ok": True, "series": name, "total": len(out), "missing": missing,
+              "wishlisted": wishlisted,
+              "books": out, "buy_links_disclosure": disclosure}
+    source = reference_source(books)
+    if source != "hardcover":
+        result["source"] = source
+    return result
+
+
+def reference_source(books) -> str:
+    source = books[0].get("source") if books else None
+    return source if source in ("bnf", "gcd") and all(b.get("source") == source for b in books) else "hardcover"
 
 
 def parse_stored_books(raw) -> list | None:

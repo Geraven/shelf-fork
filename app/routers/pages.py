@@ -415,15 +415,18 @@ async def item_detail(
             ).fetchone()
             # A malformed stored list reads as never checked, as on /series
             # (#273); a NULL one is a pre-0.113.0 check and keeps its count.
-            if meta and meta["hc_books"] is not None \
-                    and series_completeness.parse_stored_books(meta["hc_books"]) is None:
-                meta = None
+            reference = None
+            if meta and meta["hc_books"] is not None:
+                reference = series_completeness.parse_stored_books(meta["hc_books"])
+                if reference is None:
+                    meta = None
             series_progress = {
                 "count": len(siblings),
                 "owned": sum(1 for r in siblings if r["owned"]),
                 "top": max(whole) if whole else None,
                 "gaps": find_gaps(positions),
                 "hc_total": meta["hc_total"] if meta else None,
+                "reference_source": series_completeness.reference_source(reference),
             }
         # The list-price line reads history only for the live item on screen;
         # the template also gates it on feature_on('price_alerts').

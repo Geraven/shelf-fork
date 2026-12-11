@@ -47,7 +47,7 @@ def series_list(db, *, name: str | None = None, q: str | None = None) -> list[di
         params.append(series_names.key(name))
     rows = db.execute(
         "SELECT i.id, i.title, i.authors, i.cover_path, i.series_name, "
-        "i.series_position, i.series_label, i.owned, i.reading_status, i.media_type, "
+        "i.series_position, i.series_label, i.owned, i.reading_status, i.media_type, i.hardcover_book_id, "
         f"{lists.WISHLISTED_SQL} AS wishlisted "
         "FROM items_live i " + where +
         "ORDER BY i.series_name COLLATE NOCASE, "
@@ -67,7 +67,10 @@ def series_list(db, *, name: str | None = None, q: str | None = None) -> list[di
         # as never checked: no counts, no ✓ Complete — the same definition the
         # series page and Watch all use (#273).
         raw = meta.pop("hc_books")
-        if raw is not None and series_completeness.parse_stored_books(raw) is None:
+        stored = series_completeness.parse_stored_books(raw) if raw is not None else None
+        meta["reference_source"] = series_completeness.reference_source(stored)
+        meta["reference_books"] = stored if meta["reference_source"] != "hardcover" else None
+        if raw is not None and stored is None:
             meta["hc_total"] = meta["hc_missing"] = meta["hc_checked_at"] = None
     watches = {
         series_names.key(r["series_name"]): r["check_state"]
@@ -117,7 +120,12 @@ def series_list(db, *, name: str | None = None, q: str | None = None) -> list[di
         entry["complete"] = meta["complete"] if meta else None
         entry["hc_total"] = meta["hc_total"] if meta else None
         entry["hc_missing"] = meta["hc_missing"] if meta else None
+        if meta and meta["reference_books"]:
+            books = [item for item in entry["items"] if item["media_type"] in BOOK_MEDIA_TYPES]
+            statuses = series_completeness.classify(meta["reference_books"], books)
+            entry["hc_missing"] = statuses.count("missing")
         entry["hc_checked_at"] = meta["hc_checked_at"] if meta else None
+        entry["reference_source"] = meta["reference_source"] if meta else ""
         entry["book_family"] = any(i["media_type"] in BOOK_MEDIA_TYPES for i in entry["items"])
         entry["watched"] = key in watches
         entry["watch_state"] = watches.get(key) or ""

@@ -1,0 +1,14 @@
+# Tomes parus et manquants
+
+## Scénarios
+
+- En ouvrant une saga de romans, BD ou comics, retrouver ses tomes numérotés dans une source en ligne.
+- Afficher les titres manquants au milieu ou après le dernier tome possédé. Recalculer les statuts à partir de la bibliothèque.
+- Afficher la source et permettre l’actualisation. Garder la dernière réponse valide si une recherche échoue.
+- En cas d’édition ambiguë ou de données insuffisantes, signaler que la liste n’a pas été vérifiée.
+
+## Critères d’acceptation
+
+- Lanfeust Odyssey identifie les tomes 9 et 10 après le tome 8.
+- Le Sorceleur reconnaît la numérotation des romans et Justice League New 52 celle des albums français.
+- La recherche ne modifie aucun exemplaire, ne transforme aucun tome manquant en achat et ne présente pas une liste documentaire partielle comme complète.
