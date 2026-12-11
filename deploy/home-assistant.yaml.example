@@ -1,0 +1,12 @@
+ingress:
+  bibliotheque:
+    title: Bibliothèque
+    icon: mdi:bookshelf
+    work_mode: ingress
+    ui_mode: toolbar
+    url: http://RASPBERRY_LAN_IP:18888
+    rewrite:
+      - mode: header
+        name: "^Content-Security-Policy$"
+        match: "frame-ancestors 'none'"
+        replace: "frame-ancestors 'self'"
