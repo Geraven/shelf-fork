@@ -10119,3 +10119,41 @@ msgstr "密码（至少 8 位）"
 #: app/templates/fragments/settings/users.html:90
 msgid "No API tokens yet."
 msgstr "还没有 API 令牌。"
+
+#: app/routers/series.py:228
+msgid "No verified volume list for this edition. Try again later or check the series name."
+msgstr "未找到此版本经过核实的分卷列表。请稍后再试，或核对系列名称。"
+
+#: app/templates/account.html:56
+msgid "Appearance"
+msgstr "外观"
+
+#: app/templates/account.html:58
+msgid "Theme"
+msgstr "主题"
+
+#: app/templates/account.html:61
+msgid "Light theme"
+msgstr "浅色"
+
+#: app/templates/account.html:62
+msgid "Dark theme"
+msgstr "深色"
+
+#: app/templates/account.html:63
+msgid "Use device theme"
+msgstr "跟随系统"
+
+#: app/templates/item_detail.html:114
+#, python-format
+msgid "%(count)s catalogued volume"
+msgid_plural "%(count)s catalogued volumes"
+msgstr[0] "已收录 %(count)s 卷"
+
+#: app/templates/fragments/series_card.html:86
+msgid "Find volumes"
+msgstr "查找分卷"
+
+#: app/templates/fragments/series_card.html:225
+msgid "No volumes missing from the catalogue results."
+msgstr "在目录结果中没有缺少的分卷。"

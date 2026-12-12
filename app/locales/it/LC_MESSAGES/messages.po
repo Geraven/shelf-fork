@@ -10151,3 +10151,42 @@ msgstr "Password (minimo 8 caratteri)"
 #: app/templates/fragments/settings/users.html:90
 msgid "No API tokens yet."
 msgstr "Ancora nessun token API."
+
+#: app/routers/series.py:228
+msgid "No verified volume list for this edition. Try again later or check the series name."
+msgstr "Nessun elenco di volumi verificato per questa edizione. Riprova più tardi o verifica il nome della serie."
+
+#: app/templates/account.html:56
+msgid "Appearance"
+msgstr "Aspetto"
+
+#: app/templates/account.html:58
+msgid "Theme"
+msgstr "Tema"
+
+#: app/templates/account.html:61
+msgid "Light theme"
+msgstr "Chiaro"
+
+#: app/templates/account.html:62
+msgid "Dark theme"
+msgstr "Scuro"
+
+#: app/templates/account.html:63
+msgid "Use device theme"
+msgstr "Usa il tema del dispositivo"
+
+#: app/templates/item_detail.html:114
+#, python-format
+msgid "%(count)s catalogued volume"
+msgid_plural "%(count)s catalogued volumes"
+msgstr[0] "%(count)s volume a catalogo"
+msgstr[1] "%(count)s volumi a catalogo"
+
+#: app/templates/fragments/series_card.html:86
+msgid "Find volumes"
+msgstr "Cerca i volumi"
+
+#: app/templates/fragments/series_card.html:225
+msgid "No volumes missing from the catalogue results."
+msgstr "Non manca alcun volume tra quelli trovati nel catalogo."

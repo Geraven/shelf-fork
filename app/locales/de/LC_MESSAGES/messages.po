@@ -10154,3 +10154,42 @@ msgstr ""
 #: app/templates/fragments/settings/users.html:90
 msgid "No API tokens yet."
 msgstr ""
+
+#: app/routers/series.py:228
+msgid "No verified volume list for this edition. Try again later or check the series name."
+msgstr "Für diese Ausgabe wurde keine Bandliste bestätigt. Versuche es später erneut oder prüfe den Reihennamen."
+
+#: app/templates/account.html:56
+msgid "Appearance"
+msgstr "Darstellung"
+
+#: app/templates/account.html:58
+msgid "Theme"
+msgstr "Design"
+
+#: app/templates/account.html:61
+msgid "Light theme"
+msgstr "Hell"
+
+#: app/templates/account.html:62
+msgid "Dark theme"
+msgstr "Dunkel"
+
+#: app/templates/account.html:63
+msgid "Use device theme"
+msgstr "Systemeinstellung verwenden"
+
+#: app/templates/item_detail.html:114
+#, python-format
+msgid "%(count)s catalogued volume"
+msgid_plural "%(count)s catalogued volumes"
+msgstr[0] "%(count)s erfasster Band"
+msgstr[1] "%(count)s erfasste Bände"
+
+#: app/templates/fragments/series_card.html:86
+msgid "Find volumes"
+msgstr "Bände suchen"
+
+#: app/templates/fragments/series_card.html:225
+msgid "No volumes missing from the catalogue results."
+msgstr "Unter den gefundenen Katalogeinträgen fehlt kein Band."

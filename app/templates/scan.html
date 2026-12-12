@@ -69,7 +69,7 @@
                 <template x-if="scanResult">
                     <div>
                         <img x-show="scanResult.cover" :src="scanResult.cover ? '/' + scanResult.cover : null" class="w-16 object-cover rounded-sm mx-auto mb-3" alt="">{# base-path: ok — scanResult.cover is the rendered src with one slash stripped by scan.js, so '/' restores the already-prefixed value #}
-                        <p class="text-white font-medium text-lg mb-1" x-text="scanResult.title || scanResult.isbn"></p>
+                        <p class="text-shelf-text font-medium text-lg mb-1" x-text="scanResult.title || scanResult.isbn"></p>
                         <p x-show="scanResult.authors" class="text-shelf-muted text-sm mb-2" x-text="scanResult.authors"></p>
                         <span class="text-xs px-3 py-1 rounded-full inline-block mb-4"
                               :class="scanResult.ok ? 'bg-shelf-success/30 text-shelf-success' :

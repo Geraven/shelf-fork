@@ -83,7 +83,7 @@
                         :disabled="checking"
                         class="px-3 py-1.5 bg-shelf-accent/20 text-shelf-accent2 rounded-lg text-xs hover:bg-shelf-accent/30 transition-colors disabled:opacity-50"
                         data-testid="check-series">
-                    <span x-show="!checking">{% if has_stored %}{{ _('Refresh') }}{% elif has_hardcover %}{{ _('Check completeness') }}{% else %}Rechercher les tomes{% endif %}</span>
+                    <span x-show="!checking">{% if has_stored %}{{ _('Refresh') }}{% elif has_hardcover %}{{ _('Check completeness') }}{% else %}{{ _('Find volumes') }}{% endif %}</span>
                     <span x-show="checking" style="display:none">{{ _('Checking…') }}</span>
                 </button>
                 {% endif %}
@@ -222,7 +222,7 @@
                     <span x-show="result.source === 'gcd'">Grand Comics Database ·</span>
                     <span x-show="result.source !== 'bnf' && result.source !== 'gcd'">{{ _('Hardcover lists') }}</span>
                     <span class="text-shelf-text" x-text="result.total"></span> {{ _('volumes —') }}
-                    <span x-show="(result.source === 'bnf' || result.source === 'gcd') && result.missing === 0 && !result.wishlisted">Aucun tome manquant parmi les notices trouvées.</span>
+                    <span x-show="(result.source === 'bnf' || result.source === 'gcd') && result.missing === 0 && !result.wishlisted">{{ _('No volumes missing from the catalogue results.') }}</span>
                     <span x-show="result.source !== 'bnf' && result.source !== 'gcd' && result.missing === 0 && !result.wishlisted" class="text-shelf-success">{{ _('you have them all!') }}</span>
                     <span x-show="result.missing === 0 && result.wishlisted > 0" class="text-shelf-success">{{ _('none missing;') }} <span x-text="result.wishlisted"></span> {{ _('on your wishlist.') }}</span>
                     <span x-show="result.missing > 0" class="text-shelf-warning"><span x-text="result.missing"></span> {{ _('missing:') }}</span>

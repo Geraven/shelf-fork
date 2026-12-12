@@ -112,6 +112,38 @@ def test_translated_interface_is_on_under_the_prefix(server):
     assert '<html lang="it"' in resp.text
 
 
+def test_french_theme_picker_persists_under_the_prefix(server, browser):
+    ctx = browser.new_context(locale="fr-BE", color_scheme="dark", viewport={"width": 390, "height": 844})
+    try:
+        pg = _login(ctx, server)
+        pg.get_by_test_id("account-menu-button").click()
+        pg.get_by_test_id("account-menu-profile").click()
+        root = pg.locator("html")
+        picker = pg.get_by_test_id("account-theme")
+        expect(root).to_have_attribute("lang", "fr")
+        expect(pg.get_by_role("heading", name="Apparence")).to_be_visible()
+        expect(pg.get_by_label("Thème")).to_have_value("light")
+        expect(pg.locator("body")).to_have_css("background-color", "rgb(246, 247, 251)")
+        expect(pg.get_by_test_id("account-language").locator("option[value=fr]")).to_have_text("Français")
+
+        picker.select_option("dark")
+        expect(pg.locator("body")).to_have_css("background-color", "rgb(15, 17, 23)")
+        pg.reload()
+        expect(picker).to_have_value("dark")
+        expect(root).to_have_attribute("data-shelf-theme", "dark")
+
+        picker.select_option("system")
+        expect(root).to_have_attribute("data-shelf-theme", "dark")
+        pg.emulate_media(color_scheme="light")
+        expect(root).to_have_attribute("data-shelf-theme", "light")
+        pg.reload()
+        expect(picker).to_have_value("system")
+        expect(root).to_have_attribute("data-shelf-theme", "light")
+        assert_page_clean(pg)
+    finally:
+        ctx.close()
+
+
 def test_trailing_slash_stays_inside_the_prefix(server, browser):
     """Starlette's slash redirect is absolute and prefix-free (diff review F4)."""
     ctx = browser.new_context()

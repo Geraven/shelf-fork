@@ -225,7 +225,7 @@ async def check_series(name: str = "", online: bool = False, _=Depends(require_r
     if books is None and token:
         books = await hardcover.get_series_books(name, token)
     if books is None:
-        message = ("Aucune liste de tomes vérifiée pour cette édition. Réessaie plus tard ou vérifie le nom de la série."
+        message = (i18n.gettext("No verified volume list for this edition. Try again later or check the series name.")
                    if online else i18n.gettext("Series not found on Hardcover (or lookup failed)"))
         return {"ok": False, "message": message}
 

@@ -52,6 +52,19 @@
         </div>
     </section>
 
+    <section class="bg-shelf-card border border-shelf-border rounded-xl p-6 mb-6">
+        <h2 class="text-lg font-bold">{{ _('Appearance') }}</h2>
+        <div class="mt-4">
+            <label for="account-theme" class="block text-sm font-medium text-shelf-muted mb-1">{{ _('Theme') }}</label>
+            <select id="account-theme" data-shelf-theme-picker data-testid="account-theme"
+                    class="w-full bg-shelf-bg border border-shelf-border rounded-lg px-3 py-2 text-sm text-shelf-text focus:outline-hidden focus:border-shelf-accent focus:ring-1 focus:ring-shelf-accent">
+                <option value="light">{{ _('Light theme') }}</option>
+                <option value="dark">{{ _('Dark theme') }}</option>
+                <option value="system">{{ _('Use device theme') }}</option>
+            </select>
+        </div>
+    </section>
+
     <section class="bg-shelf-card border border-shelf-border rounded-xl p-6 mb-6" data-testid="account-section-password">
         <h2 class="text-lg font-bold">{{ _('Password') }}</h2>
         <div class="mt-4">
