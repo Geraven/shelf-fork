@@ -42,7 +42,7 @@
                     { facingMode: 'environment' },
                     opts.html5Config,
                     function (decodedText) { opts.onDecode(decodedText); },
-                    function () { /* per-frame decode misses are normal */ }
+                    function () { if (opts.onMiss) opts.onMiss(); }
                 );
             },
 
@@ -116,7 +116,9 @@
 
                 paused = false;
                 return reader.decodeFromConstraints(constraints, resolveEl(opts.videoEl), function (result) {
-                    if (result && !paused) opts.onDecode(result.getText());
+                    if (paused) return;
+                    if (result) opts.onDecode(result.getText());
+                    else if (opts.onMiss) opts.onMiss();
                 });
             }).then(function (handle) {
                 controls = handle;

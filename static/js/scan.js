@@ -48,6 +48,19 @@ function scanPage() {
         })(),
         isZxingFallback: false,
         manualOpen: false,
+        isbnReady: false,
+        isbnAction: 'review',
+        isbnSavedAction: 'review',
+        isbnDeferred: false,
+        isbnScans: [],
+        isbnResults: [],
+        isbnBusy: false,
+        isbnCapturing: false,
+        isbnCodeInFrame: '',
+        isbnSeenAt: 0,
+        isbnCapture: null,
+        isbnNotice: '',
+        isbnLabels: {},
         recentScansRequest: 0,
 
         modes: [
@@ -241,6 +254,7 @@ function scanPage() {
                 localStorage.setItem('shelf_scan_mode', 'add');
             }
             this.loadRecentScans(this.mode);
+            this.loadIsbnScans();
 
             if (seedCode) {
                 var isbnInput = document.getElementById('isbn-input');
@@ -379,7 +393,8 @@ function scanPage() {
                     html5ElId: 'camera-reader',
                     videoEl: 'zxing-video',
                     html5Config: { fps: 10, qrbox: { width: 280, height: 100 }, aspectRatio: 1.5 },
-                    onDecode: (decodedText) => this.onScan(decodedText)
+                    onDecode: (decodedText) => this.onScan(decodedText),
+                    onMiss: () => this.onIsbnFrameMiss()
                 });
                 this.isZxingFallback = this.scanner.engine === 'zxing';
                 this.scanLoading = this.isZxingFallback;
@@ -410,6 +425,7 @@ function scanPage() {
             this.cameraActive = false;
             this.scanPaused = false;
             this.scanResult = false;
+            this.isbnCodeInFrame = '';
         },
 
         async resumeScanning() {
@@ -424,6 +440,14 @@ function scanPage() {
 
         async onScan(code) {
             if (this.scanPaused) return;
+            if (this.mode === 'add' && this.isbnReady) {
+                var normalized = code.toUpperCase().replace(/[-\s]/g, '');
+                var isIsbn = /^(?:\d{9}[\dX]|97[89]\d{10})$/.test(normalized);
+                if (this.isbnDeferred || (isIsbn && this.isbnAction !== 'review')) {
+                    if (isIsbn) await this.captureIsbn(normalized);
+                    return;
+                }
+            }
 
             // Client-side validation
             if (this.mode === 'lend' && !this.borrowerId) {
@@ -529,6 +553,150 @@ function scanPage() {
                 this.scanResult = { ok: false, warn: false, info: false, label: t('error'), title: t('Scan failed'), isbn: code };
             }
             this.scanLoading = false;
+        },
+
+        async isbnRequest(path, method, data) {
+            var headers = { 'X-CSRF-Token': window.csrfToken() };
+            if (data !== undefined) headers['Content-Type'] = 'application/json';
+            var response = await fetch(shelfUrl('/api/isbn-scans' + (path ? '/' + path : '')), {
+                method: method, headers: headers, body: JSON.stringify(data)
+            });
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            return response.json();
+        },
+
+        async loadIsbnScans() {
+            var labels = document.querySelector('[data-isbn-labels]');
+            if (!labels) return;
+            this.isbnLabels = JSON.parse(labels.dataset.isbnLabels);
+            try {
+                var state = await this.isbnRequest('', 'GET');
+                this.isbnAction = this.isbnSavedAction = state.action;
+                this.isbnScans = state.scans.map(scan => ({ ...scan, selected: true }));
+                this.isbnReady = true;
+            } catch (error) {
+                this.isbnNotice = this.isbnLabels.error;
+            }
+        },
+
+        async saveIsbnPreference() {
+            this.isbnBusy = true;
+            try {
+                var state = await this.isbnRequest('preference', 'PUT', { action: this.isbnAction });
+                this.isbnSavedAction = state.action;
+            } catch (error) {
+                this.isbnAction = this.isbnSavedAction;
+                this.isbnNotice = this.isbnLabels.error;
+            } finally {
+                this.isbnBusy = false;
+            }
+        },
+
+        onIsbnFrameMiss() {
+            if (Date.now() - this.isbnSeenAt > 700) this.isbnCodeInFrame = '';
+        },
+
+        async captureIsbn(code) {
+            this.isbnSeenAt = Date.now();
+            if (this.isbnCodeInFrame === code || this.isbnCapturing) return;
+            this.isbnCodeInFrame = code;
+            this.isbnCapturing = true;
+            var deferred = this.isbnDeferred;
+            try {
+                if (!this.isbnCapture || this.isbnCapture.isbn !== code) {
+                    this.isbnCapture = {
+                        isbn: code, capture_key: crypto.randomUUID(), action: this.isbnAction,
+                        media_type: this.mediaType, location_id: this.location ? Number(this.location) : null
+                    };
+                }
+                var scan = await this.isbnRequest('', 'POST', this.isbnCapture);
+                this.isbnCapture = null;
+                scan.selected = true;
+                if (!this.isbnScans.some(entry => entry.id === scan.id)) this.isbnScans.push(scan);
+                this.isbnNotice = this.isbnLabels.captured + ' · ' + scan.isbn;
+                if (!deferred) await this.processIsbn(scan);
+            } catch (error) {
+                this.isbnNotice = this.isbnLabels.captureError + ' · ' + code;
+            } finally {
+                this.isbnCapturing = false;
+            }
+        },
+
+        isbnResultLabel(result) {
+            if (!result) return '';
+            if (result.status === 'updated') {
+                if (result.cover && result.description) return this.isbnLabels.updated;
+                return result.cover ? this.isbnLabels.coverUpdated : this.isbnLabels.descriptionUpdated;
+            }
+            return this.isbnLabels[result.status] || this.isbnLabels.error;
+        },
+
+        async processIsbn(scan) {
+            var result = await this.isbnRequest([scan.id, 'process'].join('/'), 'POST', { action: scan.action });
+            var visible = this.isbnScans.find(entry => entry.id === scan.id);
+            if (visible) visible.result = result;
+            this.isbnNotice = scan.isbn + ' · ' + this.isbnResultLabel(result);
+            if (['added', 'restored', 'copy_added', 'updated', 'promoted', 'discarded'].includes(result.status)) {
+                this.isbnScans = this.isbnScans.filter(entry => entry.id !== scan.id);
+                this.isbnResults.unshift({ id: scan.id, isbn: scan.isbn, result: result });
+            }
+        },
+
+        async processIsbnSelection(scans) {
+            if (this.isbnBusy || this.isbnCapturing) return;
+            this.isbnBusy = true;
+            try {
+                for (var scan of scans) {
+                    try {
+                        await this.processIsbn(scan);
+                    } catch (error) {
+                        scan.result = { status: 'retry' };
+                        this.isbnNotice = this.isbnLabels.error;
+                    }
+                }
+            } finally {
+                this.isbnBusy = false;
+            }
+        },
+
+        processSelectedIsbns() {
+            return this.processIsbnSelection(this.isbnScans.filter(scan => scan.selected));
+        },
+
+        processOneIsbn(scan) {
+            return this.processIsbnSelection([scan]);
+        },
+
+        setIsbnSelection(scan, event) {
+            scan.selected = event.target.checked;
+        },
+
+        setIsbnAction(scan, event) {
+            scan.action = event.target.value;
+        },
+
+        async discardIsbn(scan) {
+            if (this.isbnBusy || this.isbnCapturing) return;
+            this.isbnBusy = true;
+            try {
+                await this.isbnRequest(String(scan.id), 'DELETE');
+                this.isbnScans = this.isbnScans.filter(entry => entry.id !== scan.id);
+            } catch (error) {
+                this.isbnNotice = this.isbnLabels.error;
+            } finally {
+                this.isbnBusy = false;
+            }
+        },
+
+        canEnterPendingIsbn(scan) {
+            return scan.result?.status === 'not_found';
+        },
+
+        enterPendingIsbn(scan) {
+            var input = document.getElementById('isbn-input');
+            input.value = scan.isbn;
+            input.form.requestSubmit();
+            document.getElementById('scan-results').scrollIntoView();
         }
     }
 }

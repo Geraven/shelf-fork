@@ -10190,3 +10190,107 @@ msgstr "Mot de passe (min. 8 caractères)"
 #: app/templates/fragments/settings/users.html:90
 msgid "No API tokens yet."
 msgstr "Pas encore de jetons API."
+
+#: app/templates/scan.html
+msgid "ISBN queued"
+msgstr "ISBN ajouté à la file"
+
+#: app/templates/scan.html
+msgid "ISBN could not be saved. Scan it again."
+msgstr "ISBN non enregistré. Scannez-le à nouveau."
+
+#: app/templates/scan.html
+msgid "Could not load or process ISBN scans."
+msgstr "Impossible de charger ou de traiter les scans ISBN."
+
+#: app/templates/scan.html
+msgid "Book added"
+msgstr "Livre ajouté"
+
+#: app/templates/scan.html
+msgid "Now owned"
+msgstr "Ajouté aux livres possédés"
+
+#: app/templates/scan.html
+msgid "Book already in the library. Choose how to process this scan."
+msgstr "Livre déjà dans la bibliothèque. Choisissez le traitement de ce scan."
+
+#: app/templates/scan.html
+msgid "Copy added"
+msgstr "Exemplaire ajouté"
+
+#: app/templates/scan.html
+msgid "Cover and synopsis updated"
+msgstr "Couverture et résumé actualisés"
+
+#: app/templates/scan.html
+msgid "Cover updated"
+msgstr "Couverture actualisée"
+
+#: app/templates/scan.html
+msgid "Synopsis updated"
+msgstr "Résumé actualisé"
+
+#: app/templates/scan.html
+msgid "No new cover or synopsis for this ISBN"
+msgstr "Aucune nouvelle couverture ni aucun nouveau résumé pour cet ISBN"
+
+#: app/templates/scan.html
+msgid "ISBN not found. Enter the book details manually or retry."
+msgstr "ISBN introuvable. Saisissez la fiche à la main ou réessayez."
+
+#: app/templates/scan.html
+msgid "Several entries match this ISBN. Choose the correct media type or enter it manually."
+msgstr "Plusieurs fiches correspondent à cet ISBN. Vérifiez le type de média ou saisissez la fiche à la main."
+
+#: app/templates/scan.html
+msgid "Could not process this ISBN. Try again."
+msgstr "Impossible de traiter cet ISBN. Réessayez."
+
+#: app/templates/scan.html
+msgid "Scan removed"
+msgstr "Scan retiré"
+
+#: app/templates/scan.html
+msgid "If the ISBN is already in the library"
+msgstr "Si l’ISBN est déjà dans la bibliothèque"
+
+#: app/templates/scan.html
+msgid "Review each scan"
+msgstr "Décider au cas par cas"
+
+#: app/templates/scan.html
+msgid "Add a copy"
+msgstr "Ajouter un exemplaire"
+
+#: app/templates/scan.html
+msgid "Refresh the existing entry"
+msgstr "Actualiser la fiche"
+
+#: app/templates/scan.html
+msgid "Process camera scans later"
+msgstr "Traiter les scans à la caméra plus tard"
+
+#: app/templates/scan.html
+msgid "Pending ISBN scans"
+msgstr "Scans ISBN à traiter"
+
+#: app/templates/scan.html
+msgid "Process selected scans"
+msgstr "Traiter les scans sélectionnés"
+
+#: app/templates/scan.html
+msgid "Process ISBN scan"
+msgstr "Traiter le scan ISBN"
+
+#: app/templates/scan.html
+msgid "Remove scan"
+msgstr "Retirer le scan"
+
+#: app/templates/scan.html
+msgid "Add manually"
+msgstr "Saisir à la main"
+
+#: app/templates/scan.html
+msgid "Processed ISBN scans"
+msgstr "Scans ISBN traités"

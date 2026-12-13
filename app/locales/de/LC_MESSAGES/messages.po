@@ -10193,3 +10193,107 @@ msgstr "Bände suchen"
 #: app/templates/fragments/series_card.html:225
 msgid "No volumes missing from the catalogue results."
 msgstr "Unter den gefundenen Katalogeinträgen fehlt kein Band."
+
+#: app/templates/scan.html
+msgid "ISBN queued"
+msgstr ""
+
+#: app/templates/scan.html
+msgid "ISBN could not be saved. Scan it again."
+msgstr ""
+
+#: app/templates/scan.html
+msgid "Could not load or process ISBN scans."
+msgstr ""
+
+#: app/templates/scan.html
+msgid "Book added"
+msgstr ""
+
+#: app/templates/scan.html
+msgid "Now owned"
+msgstr ""
+
+#: app/templates/scan.html
+msgid "Book already in the library. Choose how to process this scan."
+msgstr ""
+
+#: app/templates/scan.html
+msgid "Copy added"
+msgstr ""
+
+#: app/templates/scan.html
+msgid "Cover and synopsis updated"
+msgstr ""
+
+#: app/templates/scan.html
+msgid "Cover updated"
+msgstr ""
+
+#: app/templates/scan.html
+msgid "Synopsis updated"
+msgstr ""
+
+#: app/templates/scan.html
+msgid "No new cover or synopsis for this ISBN"
+msgstr ""
+
+#: app/templates/scan.html
+msgid "ISBN not found. Enter the book details manually or retry."
+msgstr ""
+
+#: app/templates/scan.html
+msgid "Several entries match this ISBN. Choose the correct media type or enter it manually."
+msgstr ""
+
+#: app/templates/scan.html
+msgid "Could not process this ISBN. Try again."
+msgstr ""
+
+#: app/templates/scan.html
+msgid "Scan removed"
+msgstr ""
+
+#: app/templates/scan.html
+msgid "If the ISBN is already in the library"
+msgstr ""
+
+#: app/templates/scan.html
+msgid "Review each scan"
+msgstr ""
+
+#: app/templates/scan.html
+msgid "Add a copy"
+msgstr ""
+
+#: app/templates/scan.html
+msgid "Refresh the existing entry"
+msgstr ""
+
+#: app/templates/scan.html
+msgid "Process camera scans later"
+msgstr ""
+
+#: app/templates/scan.html
+msgid "Pending ISBN scans"
+msgstr ""
+
+#: app/templates/scan.html
+msgid "Process selected scans"
+msgstr ""
+
+#: app/templates/scan.html
+msgid "Process ISBN scan"
+msgstr ""
+
+#: app/templates/scan.html
+msgid "Remove scan"
+msgstr ""
+
+#: app/templates/scan.html
+msgid "Add manually"
+msgstr ""
+
+#: app/templates/scan.html
+msgid "Processed ISBN scans"
+msgstr ""

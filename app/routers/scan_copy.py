@@ -21,6 +21,14 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api")
 
 
+def add_scanned_copy(db, item, location):
+    """Keep the original physical copy when older records lack a copy row."""
+    item_id = item["id"]
+    if not db.execute("SELECT 1 FROM copies_live WHERE item_id = ?", (item_id,)).fetchone():
+        item_copies.add_copy(db, item_id, {"location_id": item["location_id"]})
+    return item_copies.add_copy(db, item_id, {"location_id": location})
+
+
 @router.post("/items/{item_id}/scan-copy")
 async def scan_add_copy(
     request: Request,
@@ -59,9 +67,7 @@ async def scan_add_copy(
             error = i18n.gettext("This item is not owned yet — add a copy once you own it")
         else:
             try:
-                if not db.execute("SELECT 1 FROM copies_live WHERE item_id = ?", (item_id,)).fetchone():
-                    item_copies.add_copy(db, item_id, {"location_id": item["location_id"]})
-                copy_id = item_copies.add_copy(db, item_id, {"location_id": location})
+                copy_id = add_scanned_copy(db, item, location)
             except (ValueError, sqlite3.IntegrityError) as exc:
                 db.rollback()
                 logger.warning("Scan copy add refused for item %s: %s", item_id, exc)

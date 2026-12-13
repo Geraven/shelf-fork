@@ -16,6 +16,7 @@ rather than `from ... import resolve_missing_cover`. Tests patch these by
 attribute, and a from-import binds a copy that patching cannot reach.
 """
 
+from contextlib import nullcontext
 import json
 import logging
 import sqlite3
@@ -123,7 +124,7 @@ async def _lookup_metadata(isbn13: str, hc_token: str | None, client: httpx.Asyn
     return metadata, source, hc_ids, provider_result.combine(legs, provider="isbn-cascade")
 
 def _save_item(metadata: dict, isbn13: str, media_type: str, location_id: int | None,
-               source: str, hc_ids: dict, *, owned: bool = True) -> int:
+               source: str, hc_ids: dict, *, owned: bool = True, connection=None) -> int:
     """Insert from scan metadata; `isbn13` is boundary-validated by every
     caller, and the funnel derives `isbn10`. Returns the new item ID.
 
@@ -135,7 +136,7 @@ def _save_item(metadata: dict, isbn13: str, media_type: str, location_id: int | 
     transactions left an owned row behind.
     """
     extra = {} if owned else {"owned": 0, "wishlisted": True}
-    with get_db() as db:
+    with (get_db() if connection is None else nullcontext(connection)) as db:
         return insert_item(
             db,
             **extra,

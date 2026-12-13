@@ -32,6 +32,87 @@
     <div id="audit-strip" x-show="mode === 'inventory'" style="display:none"
          class="bg-shelf-card rounded-xl border border-shelf-border p-4 mb-6" data-testid="audit-strip"></div>
 
+    <section x-show="mode === 'add'" style="display:none" class="bg-shelf-card border border-shelf-border rounded-lg p-4 mb-4"
+             data-isbn-labels='{{ {
+                 "captured": _("ISBN queued"),
+                 "captureError": _("ISBN could not be saved. Scan it again."),
+                 "error": _("Could not load or process ISBN scans."),
+                 "added": _("Book added"),
+                 "restored": _("Restored from Trash"),
+                 "promoted": _("Now owned"),
+                 "duplicate": _("Book already in the library. Choose how to process this scan."),
+                 "copy_added": _("Copy added"),
+                 "updated": _("Cover and synopsis updated"),
+                 "coverUpdated": _("Cover updated"),
+                 "descriptionUpdated": _("Synopsis updated"),
+                 "no_update": _("No new cover or synopsis for this ISBN"),
+                 "not_found": _("ISBN not found. Enter the book details manually or retry."),
+                 "not_owned": _("This item is not owned yet — add a copy once you own it"),
+                 "ambiguous": _("Several entries match this ISBN. Choose the correct media type or enter it manually."),
+                 "retry": _("Could not process this ISBN. Try again."),
+                 "discarded": _("Scan removed")
+             } | tojson }}'>
+        <div x-show="isbnReady" class="flex flex-wrap items-end gap-4">
+            <div class="flex flex-col gap-1 text-sm">
+                <label for="isbn-existing-action">{{ _('If the ISBN is already in the library') }}</label>
+                <select id="isbn-existing-action" x-model="isbnAction" @change="saveIsbnPreference()"
+                        :disabled="isbnBusy || isbnCapturing"
+                        class="border border-shelf-border rounded-lg bg-shelf-bg px-3 py-2">
+                    <option value="review">{{ _('Review each scan') }}</option>
+                    <option value="copy">{{ _('Add a copy') }}</option>
+                    <option value="refresh">{{ _('Refresh the existing entry') }}</option>
+                </select>
+            </div>
+            <label class="flex items-center gap-2 text-sm pb-2">
+                <input type="checkbox" x-model="isbnDeferred" :disabled="isbnBusy || isbnCapturing">
+                {{ _('Process camera scans later') }}
+            </label>
+        </div>
+        <p x-show="isbnNotice" x-text="isbnNotice" class="text-sm text-shelf-muted mt-2" role="status"></p>
+        <details x-show="isbnScans.length" class="mt-4">
+            <summary class="cursor-pointer font-medium">{{ _('Pending ISBN scans') }} (<span x-text="isbnScans.length"></span>)</summary>
+            <button type="button" @click="processSelectedIsbns()" :disabled="isbnBusy || isbnCapturing"
+                    class="my-3 px-3 py-2 rounded-lg bg-shelf-accent text-white text-sm">
+                {{ _('Process selected scans') }}
+            </button>
+            <ul class="space-y-2">
+                <template x-for="scan in isbnScans" :key="scan.id">
+                    <li class="rounded-lg border border-shelf-border p-3 text-sm">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <label class="flex items-center gap-2">
+                                <input type="checkbox" :checked="scan.selected"
+                                       @change="setIsbnSelection(scan, $event)" :disabled="isbnBusy || isbnCapturing">
+                                <span x-text="scan.isbn"></span>
+                            </label>
+                            <select :value="scan.action" @change="setIsbnAction(scan, $event)" :disabled="isbnBusy || isbnCapturing"
+                                    aria-label="{{ _('If the ISBN is already in the library') }}"
+                                    class="border border-shelf-border rounded bg-shelf-bg p-1">
+                                <option value="review">{{ _('Review each scan') }}</option>
+                                <option value="copy">{{ _('Add a copy') }}</option>
+                                <option value="refresh">{{ _('Refresh the existing entry') }}</option>
+                            </select>
+                            <button type="button" @click="processOneIsbn(scan)" :disabled="isbnBusy || isbnCapturing"
+                                    class="text-shelf-accent2 underline">{{ _('Process ISBN scan') }}</button>
+                            <button type="button" @click="discardIsbn(scan)" :disabled="isbnBusy || isbnCapturing"
+                                    class="text-shelf-muted underline">{{ _('Remove scan') }}</button>
+                        </div>
+                        <p x-show="scan.result" x-text="isbnResultLabel(scan.result)" class="text-shelf-muted mt-1"></p>
+                        <button type="button" x-show="canEnterPendingIsbn(scan)" @click="enterPendingIsbn(scan)"
+                                class="text-shelf-accent2 underline mt-1">{{ _('Add manually') }}</button>
+                    </li>
+                </template>
+            </ul>
+        </details>
+        <details x-show="isbnResults.length" class="mt-4">
+            <summary class="cursor-pointer font-medium">{{ _('Processed ISBN scans') }} (<span x-text="isbnResults.length"></span>)</summary>
+            <ul class="mt-2 space-y-1">
+                <template x-for="scan in isbnResults" :key="scan.id">
+                    <li class="text-sm"><span x-text="scan.isbn"></span> · <span x-text="isbnResultLabel(scan.result)"></span></li>
+                </template>
+            </ul>
+        </details>
+    </section>
+
     <!-- Camera Scanner -->
     <div class="mb-6">
         <button @click="toggleCamera()" type="button"

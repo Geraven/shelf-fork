@@ -4,6 +4,7 @@ import httpx
 
 from app.config import HTTP_TIMEOUT
 from app.services import authors as authors_svc
+from app.services.isbn import canonical_isbn_pair
 from app.services import outbound, provider_result
 
 logger = logging.getLogger(__name__)
@@ -26,7 +27,7 @@ def _api_headers(api_key: str | None) -> dict[str, str]:
 
 async def lookup(
     isbn: str, client: httpx.AsyncClient,
-    *, api_key: str | None = None,
+    *, api_key: str | None = None, exact_isbn: bool = False,
 ) -> provider_result.ProviderResult:
     """Look up a book by ISBN via Google Books API.
 
@@ -63,6 +64,17 @@ async def lookup(
         if not items:
             return provider_result.no_match("google", status=resp.status_code)
 
+        if exact_isbn:
+            expected = canonical_isbn_pair(isbn)
+            items = [
+                item for item in items
+                if expected and any(
+                    canonical_isbn_pair(identifier.get("identifier")) == expected
+                    for identifier in item.get("volumeInfo", {}).get("industryIdentifiers", [])
+                )
+            ]
+            if not items:
+                return provider_result.no_match("google", status=resp.status_code)
         info = items[0].get("volumeInfo", {})
         if not info.get("title"):
             return provider_result.no_match("google", status=resp.status_code)

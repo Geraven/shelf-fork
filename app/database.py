@@ -1006,6 +1006,36 @@ MIGRATIONS: Sequence[tuple[int, str, str | Callable[[sqlite3.Connection], None]]
         SELECT 'feature.journal', '0'
         WHERE EXISTS (SELECT 1 FROM settings
                       WHERE key = 'feature.stats' AND value = '0')"""),
+    (123, "Add ISBN scan preferences", """
+CREATE TABLE isbn_scan_preferences (
+    household_id INTEGER NOT NULL,
+    user_id INTEGER NOT NULL,
+    action TEXT NOT NULL CHECK (action IN ('review', 'copy', 'refresh')),
+    PRIMARY KEY (household_id, user_id),
+    FOREIGN KEY (household_id, user_id) REFERENCES household_members ON DELETE CASCADE
+)
+"""),
+    (124, "Add pending ISBN scans", """
+CREATE TABLE pending_isbn_scans (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    household_id INTEGER NOT NULL,
+    user_id INTEGER NOT NULL,
+    capture_key TEXT NOT NULL,
+    isbn TEXT NOT NULL,
+    action TEXT NOT NULL CHECK (action IN ('review', 'copy', 'refresh')),
+    media_type TEXT NOT NULL,
+    location_id INTEGER REFERENCES locations(id) ON DELETE SET NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    result TEXT,
+    finished INTEGER NOT NULL DEFAULT 0,
+    UNIQUE (household_id, user_id, capture_key),
+    FOREIGN KEY (household_id, user_id) REFERENCES household_members ON DELETE CASCADE
+)
+"""),
+    (125, "Index pending ISBN scans by owner", """
+CREATE INDEX idx_pending_isbn_scans_owner
+    ON pending_isbn_scans(household_id, user_id, finished, id)
+"""),
 )
 
 MIGRATION_TABLES = """

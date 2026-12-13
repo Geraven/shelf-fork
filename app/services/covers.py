@@ -1,3 +1,4 @@
+from functools import partial
 import logging
 import os
 import re
@@ -38,25 +39,26 @@ ALLOWED_COVER_DOMAINS = {
 ALLOWED_COVER_SUFFIXES = (".us.archive.org", ".ca.archive.org")
 
 
-async def download_cover(item_id: int, isbn: str | None, cover_url: str | None, cover_id: int | None, client: httpx.AsyncClient, hardcover_cover_url: str | None = None) -> str | None:
+async def download_cover(item_id: int, isbn: str | None, cover_url: str | None, cover_id: int | None, client: httpx.AsyncClient, hardcover_cover_url: str | None = None, *, destination=None) -> str | None:
     """Download a cover image and return the relative path, or None on failure."""
     name = f"{item_id}.jpg"
+    download = _download if destination is None else partial(_download, destination=destination)
 
     # Try Open Library cover by cover ID first (best quality)
     if cover_id:
         url = f"https://covers.openlibrary.org/b/id/{cover_id}-L.jpg"
-        if await _download(url, name, client):
+        if await download(url, name, client):
             return f"covers/{item_id}.jpg"
 
     # Try Open Library cover by ISBN
     if isbn:
         url = f"https://covers.openlibrary.org/b/isbn/{isbn}-L.jpg"
-        if await _download(url, name, client):
+        if await download(url, name, client):
             return f"covers/{item_id}.jpg"
 
     # Try Hardcover cover image
     if hardcover_cover_url and is_allowed_cover_url(hardcover_cover_url):
-        if await _download(hardcover_cover_url, name, client):
+        if await download(hardcover_cover_url, name, client):
             return f"covers/{item_id}.jpg"
 
     # Try the DNB/MVB cover service for German-group ISBNs (probe 2026-08-20:
@@ -64,7 +66,7 @@ async def download_cover(item_id: int, isbn: str | None, cover_url: str | None, 
     # non-German ISBNs never pay the extra call
     if isbn and isbn.startswith("9783"):
         url = f"https://portal.dnb.de/opac/mvb/cover?isbn={isbn}"
-        if await _download(url, name, client):
+        if await download(url, name, client):
             return f"covers/{item_id}.jpg"
 
     # Try Amazon product image (reliable for most books, but only for 978-prefix ISBNs)
@@ -72,12 +74,12 @@ async def download_cover(item_id: int, isbn: str | None, cover_url: str | None, 
         isbn10 = _isbn13_to_isbn10_for_amazon(isbn)
         if isbn10 != isbn:  # only if conversion succeeded
             url = f"https://images-na.ssl-images-amazon.com/images/P/{isbn10}.01._SCLZZZZZZZ_SX500_.jpg"
-            if await _download(url, name, client):
+            if await download(url, name, client):
                 return f"covers/{item_id}.jpg"
 
     # Try provided cover URL (e.g., from Google Books)
     if cover_url and is_allowed_cover_url(cover_url):
-        if await _download(cover_url, name, client):
+        if await download(cover_url, name, client):
             return f"covers/{item_id}.jpg"
 
     # Last resort for Portuguese-group ISBNs: the National Library's own scan
@@ -87,7 +89,7 @@ async def download_cover(item_id: int, isbn: str | None, cover_url: str | None, 
     # place.
     if isbn and national.provider_for(isbn) is porbase:
         url = await porbase.cover_url(isbn, client)
-        if url and await _download(url, name, client):
+        if url and await download(url, name, client):
             return f"covers/{item_id}.jpg"
 
     return None
@@ -127,7 +129,7 @@ def validate_uploaded_cover(content: bytes) -> bool:
 _COVER_NAME = re.compile(r"(\d+|preview_\d{13})\.jpg")
 
 
-def store_cover(name: str, content: bytes, *, min_size: int = MIN_COVER_SIZE) -> str | None:
+def store_cover(name: str, content: bytes, *, min_size: int = MIN_COVER_SIZE, destination=None) -> str | None:
     """Validate `content` and write it as `COVERS_DIR/<name>`. The one cover writer.
 
     Every byte that lands in the covers directory comes through here (a test
@@ -148,14 +150,15 @@ def store_cover(name: str, content: bytes, *, min_size: int = MIN_COVER_SIZE) ->
     if len(content) < min_size or len(content) > MAX_COVER_SIZE or not _looks_like_image(content):
         logger.debug("Cover write refused for %s: size=%d bytes or not an image", name, len(content))
         return None
-    COVERS_DIR.mkdir(parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=COVERS_DIR, prefix=".", suffix=".part")
+    directory = COVERS_DIR if destination is None else destination
+    directory.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=directory, prefix=".", suffix=".part")
     try:
         with os.fdopen(fd, "wb") as f:
             f.write(content)
         # mkstemp creates 0600; the files it replaces were written 0644.
         os.chmod(tmp, 0o644)
-        os.replace(tmp, COVERS_DIR / name)
+        os.replace(tmp, directory / name)
     except BaseException:
         try:
             os.unlink(tmp)
@@ -652,6 +655,7 @@ async def _download(
     *,
     min_size: int = _DOWNLOAD_MIN_SIZE,
     retry_timeouts: bool = True,
+    destination=None,
 ) -> bool:
     """Download an image URL as `COVERS_DIR/<name>`. Returns True on success.
 
@@ -676,7 +680,8 @@ async def _download(
         if content is None:
             logger.debug("Cover download rejected for %s: over %d bytes", url, MAX_COVER_SIZE)
             return False
-        return store_cover(name, content, min_size=min_size) is not None
+        options = {} if destination is None else {"destination": destination}
+        return store_cover(name, content, min_size=min_size, **options) is not None
     except Exception:
         logger.debug("Cover download error for %s", url, exc_info=True)
         return False
