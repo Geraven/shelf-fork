@@ -109,7 +109,7 @@ def test_home_search_keeps_the_selected_book_category_and_series_scope(server, b
         expect(results).not_to_contain_text("Space Novel")
         assert "series_scope=standalone" in page.url
         sidebar = page.get_by_test_id("library-main-nav")
-        expect(sidebar.get_by_role("link")).to_have_count(6)
+        expect(sidebar.get_by_role("link")).to_have_count(8)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         page.set_viewport_size({"width": 1440, "height": 940})
         expect(sidebar.get_by_role("link", name="À acheter")).to_be_visible()
@@ -126,14 +126,13 @@ def test_mobile_library_tabs_stay_in_one_row_under_ingress(server, browser, widt
         page = _login(ctx, server)
         nav = page.get_by_test_id("library-main-nav")
         links = nav.get_by_role("link")
-        expect(links).to_have_count(6)
+        expect(links).to_have_count(8)
         sizes = [link.bounding_box() for link in links.all()]
         assert {box["y"] for box in sizes} == {sizes[0]["y"]}
         assert all(box["height"] >= 44 and box["width"] >= 44 for box in sizes)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         expect(nav.get_by_text("Récents", exact=True)).to_be_visible()
-        if width == 390:
-            assert nav.evaluate("(el) => el.scrollWidth <= el.clientWidth")
+        assert nav.evaluate("(el) => el.scrollWidth > el.clientWidth")
 
         last = nav.get_by_role("link", name="À acheter")
         last.focus()
@@ -162,7 +161,7 @@ def test_tools_and_administration_share_library_navigation_under_ingress(server,
         links = page.get_by_test_id("library-tools-panel")
         nav = page.get_by_test_id("library-main-nav")
         for key, path in (
-            ("catalogue", "/catalogue"), ("browse", "/browse"),
+            ("browse", "/browse"),
             ("journal", "/journal"), ("stats", "/stats"), ("shelf-fill", "/shelf-fill"),
         ):
             tools.click()
@@ -464,3 +463,91 @@ def test_wrapup_fonts_and_komga_action(server, browser):
     expect(pg.locator("canvas[data-font]")).to_have_attribute("data-font", "inter", timeout=10_000)
     assert_page_clean(pg)
     ctx.close()
+
+
+def test_series_navigation_keeps_the_rayon_and_hub_filters_under_ingress(server, browser):
+    item_id = insert_item(server["data_dir"], isbn="9789020009477", title="Ingress Atlas One",
+                          media_type="comic", series_name="Ingress Atlas", series_position=1)
+    with browser.new_context(locale="en-US", viewport={"width": 390, "height": 844}) as ctx:
+        page = _login(ctx, server)
+        reference = {
+            "ok": True, "source": "bnf", "total": 1, "missing": 0, "wishlisted": 0,
+            "books": [{"title": "Ingress Atlas One", "status": "owned", "number": "1",
+                       "series_position": 1, "local_item_id": item_id}],
+        }
+        page.route("**/api/series/check?*", lambda route: route.fulfill(json=reference))
+        nav = page.get_by_test_id("library-main-nav")
+        nav.locator('[data-nav-tab="catalogue"]').click()
+        expect(page.get_by_test_id("catalogue-results")).to_contain_text("Ingress Atlas")
+        nav.get_by_role("link", name="Comic books").click()
+        page.get_by_role("link", name="Series", exact=True).last.click()
+        page.get_by_role("link", name="List", exact=True).click()
+        catalogue_url = page.url
+        page.get_by_test_id("catalogue-results").get_by_role("link", name="Ingress Atlas").click()
+        series_url = page.url
+        page.get_by_test_id("series-volume-sequence").get_by_role("button", name="Ingress Atlas One").click()
+        page.wait_for_url(f"**/item/{item_id}?*")
+        expect(page.get_by_test_id("item-back")).to_have_text("← Ingress Atlas")
+        page.get_by_test_id("item-back").click()
+        page.wait_for_url(series_url)
+        page.get_by_test_id("series-back").click()
+        expected_catalogue = urlsplit(catalogue_url)
+        page.wait_for_url(lambda url: urlsplit(url).path == expected_catalogue.path
+                          and parse_qs(urlsplit(url).query) == parse_qs(expected_catalogue.query))
+
+        nav.locator('[data-nav-tab="series"]').click()
+        page.locator(".library-series-groups").get_by_role("link", name="Comic books").click()
+        page.get_by_test_id("filter-incomplete").click()
+        page.locator('a[title="Ingress Atlas One"]').click()
+        expect(page.get_by_test_id("item-back")).to_have_text("← Back to series")
+        page.get_by_test_id("item-back").click()
+        expected = {"book_group": ["comics"], "completion": ["incomplete"]}
+        assert parse_qs(urlsplit(page.url).query) == expected
+        expect(page.get_by_test_id("filter-incomplete")).to_have_attribute("aria-pressed", "true")
+        assert_page_clean(page)
+
+
+def test_series_context_survives_cover_upload_and_reading_status_under_ingress(server, browser):
+    item_id = insert_item(server["data_dir"], isbn="9789020009514", title="Le Faucon éternel",
+                          authors="David Gemmell", series_name="La Reine Faucon",
+                          series_position=2, owned=1)
+    with browser.new_context(locale="en-US", viewport={"width": 390, "height": 844}) as ctx:
+        page = _login(ctx, server)
+        api = f"{PREFIX}/api/items/{item_id}"
+        # Isolate the external cover search. The upload, redirect and status
+        # change all run against the real application.
+        page.route("**/cover-search", lambda route: route.fulfill(
+            content_type="text/html",
+            body=(f'<form hx-post="{api}/cover-upload" hx-swap="none" enctype="multipart/form-data">'
+                  '<input type="file" name="cover"><button type="submit">Upload cover</button></form>'),
+        ))
+        filters = {"book_group":["books"], "series_scope":["series"], "layout":["list"],
+                   "order":["authors"], "direction":["desc"], "q":["Faucon"]}
+        page.goto(server["url"] + "/catalogue?book_group=books&series_scope=series&layout=list"
+                  "&order=authors&direction=desc&q=Faucon")
+        page.get_by_test_id("catalogue-results").get_by_role("link", name="La Reine Faucon").click()
+        series_url = page.url
+        page.get_by_test_id("series-volume-sequence").get_by_role("button", name="Le Faucon éternel").click()
+        item_url = page.url
+
+        page.get_by_role("button", name="Find cover").click()
+        page.locator("#cover-candidates input[type=file]").set_input_files({
+            "name": "cover.jpg", "mimeType": "image/jpeg", "buffer": b"\xff\xd8\xff\xe0" + b"0" * 200,
+        })
+        with page.expect_navigation():
+            page.get_by_role("button", name="Upload cover").click()
+        assert page.url == item_url
+        expect(page.locator(f'img[src$="/covers/{item_id}.jpg"]')).to_be_visible()
+
+        with page.expect_response(lambda response: response.url.endswith(f"{api}/reading-status")) as response:
+            page.locator('#reading-status-section button[hx-vals*="reading"]').click()
+        assert response.value.ok
+        assert page.url == item_url
+        expect(page.get_by_test_id("item-back")).to_have_attribute("href", urlsplit(series_url).path + "?" + urlsplit(series_url).query)
+
+        page.get_by_role("link", name="La Reine Faucon", exact=True).click()
+        page.wait_for_url(series_url)
+        page.get_by_test_id("series-back").click()
+        assert urlsplit(page.url).path == f"{PREFIX}/catalogue"
+        assert parse_qs(urlsplit(page.url).query) == filters
+        assert_page_clean(page)

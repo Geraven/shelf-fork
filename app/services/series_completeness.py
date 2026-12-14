@@ -12,7 +12,7 @@ import json
 import math
 from dataclasses import asdict
 
-from app.services import buy_links, series_number
+from app.services import buy_links, published_series, series_number, series_reference
 
 _TYPOGRAPHIC = str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"'})
 
@@ -50,7 +50,10 @@ def _status(row):
 
 
 def _matches(books, local):
-    if reference_source(books) != "hardcover":
+    source = reference_source(books)
+    if source == "bibliography":
+        return _bibliography_matches(books, local)
+    if source != "hardcover":
         # The provider matched the edition using titles and positions.
         # A labelled part such as 2a cannot stand in for the whole tome 2.
         ranked = {"owned": 2, "wishlist": 1, "missing": 0}
@@ -61,7 +64,19 @@ def _matches(books, local):
                 previous = by_position.get(key)
                 if previous is None or ranked[_status(row)] > ranked[_status(previous)]:
                     by_position[key] = row
-        return [by_position.get(position(book["series_position"])) for book in books]
+        # A catalogue match may have been confirmed by an unnumbered record.
+        # Adopt it only when its title identifies exactly one reference volume.
+        titles = [series_reference.title_key(book["title"]) for book in books]
+        unnumbered = {}
+        for row in sorted(local, key=lambda row: ranked[_status(row)]):
+            if row["series_position"] is None:
+                unnumbered[series_reference.title_key(row["title"])] = row
+        matches = []
+        for book, title in zip(books, titles):
+            numbered = by_position.get(position(book["series_position"]))
+            exact = unnumbered.get(title) if title and titles.count(title) == 1 else None
+            matches.append(max((numbered, exact), key=lambda row: ranked[_status(row)]))
+        return matches
     by_hc_id = {r["hardcover_book_id"]: r for r in local if r["hardcover_book_id"]}
     by_title = {title_key(r["title"]): r for r in local}
     # Position fallback: a volume catalogued from another provider (ISBN scan,
@@ -102,6 +117,38 @@ def _matches(books, local):
     return matches
 
 
+def _bibliography_matches(books, local):
+    # Match titles before positions. Multiple French parts can have the same
+    # position, and imported records can have no position at all.
+    candidates = sorted(local, key=lambda row: {"owned": 0, "wishlist": 1, "missing": 2}[_status(row)])
+    keys = [published_series.volume_titles(book) for book in books]
+    matches = [
+        next((row for row in candidates if published_series.volume_title(row["title"]) in titles), None)
+        for titles in keys
+    ]
+    claimed = {row["id"] for row in matches if row}
+    for index, book in enumerate(books):
+        if matches[index] and matches[index]["owned"]:
+            continue
+        if book.get("series_label"):
+            continue
+        for row in candidates:
+            if row["id"] in claimed or dict(row).get("series_label"):
+                continue
+            if position(row["series_position"]) != position(book["series_position"]):
+                continue
+            # Number-only placeholders are common in CSV imports. For a
+            # named work, trust its title over its potentially imported number.
+            words = published_series.volume_title(row["title"]).split()
+            if len(words) < 2 or words[-2] != "tome" or not words[-1].isdigit():
+                continue
+            if matches[index] is None or row["owned"]:
+                matches[index] = row
+                claimed.add(row["id"])
+                break
+    return matches
+
+
 def local_volumes(local, excluded_numbers=(), excluded_ids=()):
     """Visible volumes that have no matching reference entry, one per local slot."""
     volumes = {}
@@ -135,7 +182,7 @@ def build_result(name, books, local, cfg) -> dict:
             cover_url = None
         row = {
             **b, "status": status, "series_name": name, "display_cover_url": cover_url,
-            "number": series_number.display(position(b["series_position"]), None) or "",
+            "number": series_number.display(position(b["series_position"]), b.get("series_label")) or "",
         }
         if match:
             row["local_item_id"] = match["id"]
@@ -143,7 +190,7 @@ def build_result(name, books, local, cfg) -> dict:
         if status == "missing":
             row["buy_links"] = [
                 asdict(l) for l in buy_links.for_book(
-                    cfg, title=b["title"], authors=b.get("authors") or "", isbn13=None)
+                    cfg, title=b["title"], authors=b.get("authors") or "", isbn13=b.get("isbn"))
             ] if cfg else []
         out.append(row)
 
@@ -155,15 +202,20 @@ def build_result(name, books, local, cfg) -> dict:
     links = [l for b in out for l in b.get("buy_links", ())]
     disclosure = {"bookshop": any(l["store"] == "bookshop" for l in links)} if links else None
 
-    additional = local_volumes(
-        local, {book["number"] for book in out}, {book.get("local_item_id") for book in out},
-    )
+    source = reference_source(books)
+    excluded_ids = {book.get("local_item_id") for book in out}
+    if source == "bibliography":
+        known_titles = {title for book in books for title in published_series.volume_titles(book)}
+        excluded_ids.update(row["id"] for row in local if published_series.volume_title(row["title"]) in known_titles)
+    additional = [
+        volume for volume in local_volumes(local, {book["number"] for book in out}, excluded_ids)
+        if volume["status"] != "missing"
+    ]
     result = {"ok": True, "series": name, "total": len(out), "missing": missing,
               "wishlisted": wishlisted,
               "books": out, "buy_links_disclosure": disclosure}
     if additional:
         result["local_volumes"] = additional
-    source = reference_source(books)
     if source != "hardcover":
         result["source"] = source
     return result
@@ -171,7 +223,7 @@ def build_result(name, books, local, cfg) -> dict:
 
 def reference_source(books) -> str:
     source = books[0].get("source") if books else None
-    return source if source in ("bnf", "gcd") and all(b.get("source") == source for b in books) else "hardcover"
+    return source if source in ("bnf", "gcd", "bibliography") and all(b.get("source") == source for b in books) else "hardcover"
 
 
 def parse_stored_books(raw) -> list | None:

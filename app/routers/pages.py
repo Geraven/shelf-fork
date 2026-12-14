@@ -96,15 +96,13 @@ async def index(
         items = home_items(db, filters=filters)
 
     display = _library_display(request, "/", filters)
-    items["recent_items"] = library_catalogue.order_entries(
-        items["recent_items"], display["layout"], display["sort_field"], display["descending"],
-    )
     response = request.app.state.templates.TemplateResponse(request, "home.html", {
         **items,
         **display,
         "scope_links": {key: urlencode({**filters, "series_scope": key, "layout": display["layout"]})
                         for key in ("", *browse_filters.SERIES_SCOPES)},
         "home_filters": filters,
+        "entry_query": nav.library_back({**request.query_params, **filters, "from": "recent"})["query"],
         "search_path": "/catalogue",
         "book_groups": browse_filters.BOOK_GROUPS,
         "series_scopes": browse_filters.SERIES_SCOPES,
@@ -132,6 +130,9 @@ async def catalogue(request: Request, page: int = 1, _=Depends(require_role("vie
     response = request.app.state.templates.TemplateResponse(request, "library_catalogue.html", {
         **display,
         "entries": entries[start:start + CATALOGUE_PAGE_SIZE],
+        "entry_query": nav.library_back(
+            {**request.query_params, "from": filters.get("book_group", "catalogue"), "page": page}
+        )["query"],
         "page": page, "last_page": last_page,
         "filters": filters, "query": query,
         "search_query": urlencode({"q": query}) if query else "",
@@ -153,6 +154,7 @@ async def to_buy(request: Request, _=Depends(require_role("viewer")),
                  and bool(get_setting(db, "hardcover_token")))
     return request.app.state.templates.TemplateResponse(request, "library_to_buy.html", {
         "cards": cards, "query": query, "search_path": "/to-buy", "radar": radar,
+        "entry_query": nav.library_back({"from": "buy", "q": query})["query"],
     })
 
 
@@ -370,13 +372,12 @@ async def intake(request: Request, _=Depends(require_role("editor")),
 async def item_detail(
     request: Request,
     item_id: RowId,
-    from_: str = Query("", alias="from"),
     borrow: str = Query(""),
     user=Depends(require_role("viewer")),
 ):
     from_borrow = borrow
-    back = nav.back_target(from_)
     with get_db() as db:
+        back = nav.item_back(request.query_params, db=db)
         item = db.execute(
             f"SELECT i.*, l.name as location_name, "
             f"{lists.WISHLISTED_SQL} AS wishlisted "
@@ -386,7 +387,7 @@ async def item_detail(
             (item_id,),
         ).fetchone()
         if not item:
-            return RedirectResponse(url="/browse")
+            return RedirectResponse(url=back["path"])
 
         # Checkout info
         current_checkout = db.execute(
@@ -564,20 +565,19 @@ async def item_detail(
 async def item_edit(
     request: Request,
     item_id: RowId,
-    from_: str = Query("", alias="from"),
     error: str | None = Query(None),
     trashed: int | None = Query(None),
     _=Depends(require_role("editor")),
 ):
-    back = nav.back_target(from_)
     trashed_title = None
     with get_db() as db:
+        back = nav.item_back(request.query_params, db=db)
         item = db.execute(
             f"SELECT i.*, {lists.WISHLISTED_SQL} AS wishlisted FROM items_live i WHERE i.id = ?",
             (item_id,),
         ).fetchone()
         if not item:
-            return RedirectResponse(url="/browse")
+            return RedirectResponse(url=back["path"])
         # An identifier_in_trash refusal names the blocking row by id; the
         # title is resolved here and escaped by the template, so nothing the
         # user typed is ever echoed back through the query string (G58).

@@ -793,11 +793,24 @@ def _parse_series_entries(entries: list) -> list[dict]:
          removes). Relative floor only — an obscure series where every book
          has a handful of readers keeps all its rows.
     """
+    today = date.today()
     books = []
     seen_ids = set()
     for entry in entries or []:
         book = (entry or {}).get("book") or {}
         if not book.get("title") or not book.get("id"):
+            continue
+        release_date = None
+        raw_date = book.get("release_date")
+        if isinstance(raw_date, str):
+            try:
+                release_date = date.fromisoformat(raw_date[:10])
+            except ValueError:
+                pass
+        release_year = book.get("release_year")
+        if release_date and release_date > today:
+            continue
+        if isinstance(release_year, int) and release_year > today.year:
             continue
         if book["id"] in seen_ids:
             continue
@@ -823,7 +836,8 @@ def _parse_series_entries(entries: list) -> list[dict]:
             "title": book["title"],
             "authors": authors,
             "cover_url": cover_url,
-            "year": book.get("release_year"),
+            "year": release_year,
+            "release_date": release_date.isoformat() if release_date else None,
             "series_position": entry.get("position"),
             "_users": book.get("users_count") or 0,
         })
@@ -864,6 +878,7 @@ async def get_series_books(series_name: str, token: str, client: httpx.AsyncClie
           book {
             id
             title
+            release_date
             release_year
             cached_image
             canonical_id

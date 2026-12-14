@@ -14,9 +14,13 @@ routers already enforce and always wins over the visibility config.
 
 import json
 import logging
+from urllib.parse import parse_qsl, quote, urlencode, urlsplit
+
+from app import browse_filters
 
 from app.features import FEATURES, feature_enabled
 from app.i18n import N_
+from app.services import series_names
 
 logger = logging.getLogger(__name__)
 
@@ -321,3 +325,74 @@ def back_target(key: str | None) -> dict:
         return {"key": key, "path": path, "label": label}
     path, label = DEFAULT_BACK_TARGET
     return {"key": "", "path": path, "label": label}
+
+
+def library_back(params, *, default=""):
+    """Build an internal link and the state to carry through catalogue pages."""
+    back = back_target(params.get("from") or default)
+    key = back["key"]
+    state = {}
+    if key in (*browse_filters.BOOK_GROUPS, "catalogue", "recent"):
+        for field, choices in (
+            ("series_scope", browse_filters.SERIES_SCOPES),
+            ("layout", ("covers", "titles", "list")),
+            ("order", ("title", "authors", "publish_year")),
+            ("direction", ("asc", "desc")),
+        ):
+            if params.get(field) in choices:
+                state[field] = params[field]
+        page = str(params.get("page", ""))
+        if page.isascii() and page.isdecimal() and len(page) <= 9 and int(page) > 1:
+            state["page"] = page
+    if key in ("recent", "series") and params.get("book_group") in browse_filters.BOOK_GROUPS:
+        state["book_group"] = params["book_group"]
+    if key == "series" and params.get("completion") in ("complete", "incomplete"):
+        state["completion"] = params["completion"]
+    query = params.get("q", "").strip()[:1000]
+    if query and key in (*browse_filters.BOOK_GROUPS, "catalogue", "buy", "series"):
+        state["q"] = query
+    if state:
+        separator = "&" if "?" in back["path"] else "?"
+        back["path"] += separator + urlencode(state)
+    back["query"] = urlencode({"from": key, **state}) if key else ""
+    return back
+
+
+def item_back(params, *, db=None):
+    back = library_back(params)
+    back["origin_query"] = back["query"]
+    series = params.get("via_series", "").strip()[:1000]
+    if back["key"] and series and series not in (".", "..") and feature_enabled("series"):
+        if db is not None and not db.execute(
+            "SELECT 1 FROM items_live WHERE " + series_names.MATCH_SQL.format(col="series_name") + " LIMIT 1",
+            (series_names.key(series),),
+        ).fetchone():
+            return back
+        query = back["query"]
+        back["path"] = f"/series/{quote(series, safe='')}?{query}"
+        back["label"] = series
+        back["series_detail"] = True
+        back["query"] = f"{query}&{urlencode({'via_series': series})}"
+    return back
+
+
+def item_page_params(request, item_id):
+    """Use HTMX's page context only when the action came from this item's page."""
+    try:
+        current = urlsplit(request.headers.get("HX-Current-URL", ""))
+    except ValueError:
+        return None
+    if not current.path.endswith(f"/item/{item_id}"):
+        return None
+    return dict(parse_qsl(current.query[:12000]))
+
+
+def item_url(item_id, params, **notice):
+    """Build a local item URL from validated navigation parameters."""
+    query = item_back(params)["query"]
+    suffix = "&".join(part for part in (query, urlencode(notice)) if part)
+    return f"/item/{item_id}" + (f"?{suffix}" if suffix else "")
+
+
+def htmx_item_url(request, item_id):
+    return item_url(item_id, item_page_params(request, item_id) or {})

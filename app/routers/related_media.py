@@ -1,5 +1,7 @@
 """Manual-first Related Media UI over Shelf's existing item-links graph."""
 
+from urllib.parse import parse_qsl
+
 from fastapi import APIRouter, Depends, Form, Query, Request
 from fastapi.responses import HTMLResponse
 
@@ -38,6 +40,12 @@ def _panel_context(db, item_id: int) -> dict | None:
     return {"item": item, "related_items": related, "linked_items": linked_items}
 
 
+def _back(request):
+    state = request.query_params.get("navigation", "")[:12000]
+    params = dict(parse_qsl(state)) if state else request.query_params
+    return nav.item_back(params)
+
+
 def _render_panel(request: Request, item_id: int, *, refresh_also_available: bool = False):
     with get_db() as db:
         context = _panel_context(db, item_id)
@@ -45,7 +53,7 @@ def _render_panel(request: Request, item_id: int, *, refresh_also_available: boo
         return HTMLResponse(i18n.gettext("Item not found"), status_code=404)
     context.update({
         "media_types": MEDIA_TYPES,
-        "back": nav.back_target(request.query_params.get("from")),
+        "back": _back(request),
         "also_available_oob": refresh_also_available,
     })
     return request.app.state.templates.TemplateResponse(
@@ -84,7 +92,7 @@ async def related_media_search(
         request,
         "fragments/related_media_search.html",
         {"item_id": item_id, "candidates": candidates, "query": q.strip(),
-         "back": nav.back_target(request.query_params.get("from"))},
+         "back": _back(request)},
     )
 
 

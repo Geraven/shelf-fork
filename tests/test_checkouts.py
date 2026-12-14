@@ -432,3 +432,20 @@ class TestOpenLoans:
         rows = get_open_loans(db)
         assert [r["title"] for r in rows] == ["B", "C", "A"]
         assert rows[0]["id"] < rows[1]["id"]
+
+
+def test_checkout_and_checkin_keep_the_item_navigation(admin_client, db):
+    item_id = _insert_item(db, title="Loan Context", isbn=None, series_name="Loan Series")
+    borrower = _insert_borrower(db, "Context Reader")
+    db.commit()
+
+    context = "?from=books&series_scope=series&layout=list&via_series=Loan+Series"
+    expected = f"/item/{item_id}{context}"
+    checked_out = admin_client.post(f"/api/items/{item_id}/checkout{context}",
+                                    data={"borrower_id": borrower}, follow_redirects=False)
+    assert checked_out.status_code == 303
+    assert checked_out.headers["location"] == expected
+    checkout = db.execute("SELECT id FROM checkouts WHERE item_id = ?", (item_id,)).fetchone()[0]
+    returned = admin_client.post(f"/api/checkouts/{checkout}/checkin{context}", follow_redirects=False)
+    assert returned.status_code == 303
+    assert returned.headers["location"] == expected

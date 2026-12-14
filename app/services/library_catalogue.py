@@ -4,7 +4,7 @@ from unicodedata import combining, normalize
 
 from app import browse_filters
 from app.config import BOOK_MEDIA_TYPES
-from app.services import lists, series_completeness, series_names, series_number
+from app.services import lists, published_series, series_completeness, series_names, series_number
 
 
 SORT_FIELDS = ("title", "authors", "publish_year")
@@ -58,6 +58,7 @@ def catalogue(db, filters, query, *, group_series):
         key = series_names.key(item["series_name"] or "") if group_series else ""
         grouped[key or item["id"]].append(item)
     references = _reference_lists(db) if group_series else {}
+    unassigned = published_series.unassigned_volumes(db) if group_series else []
 
     query = search_text(query)
     entries = []
@@ -74,7 +75,8 @@ def catalogue(db, filters, query, *, group_series):
         first = volumes[0]
         cover = next((item["cover_path"] for item in volumes if item["cover_path"]), None)
         authors = next((item["authors"] for item in volumes if item["authors"]), None)
-        books = references.get(key)
+        bibliography = published_series.for_series(first["series_name"], volumes)
+        books = published_series.released(bibliography or references.get(key))
         years = [
             year for year in (item["publish_year"] for item in volumes) if isinstance(year, int) and year > 0
         ]
@@ -82,7 +84,8 @@ def catalogue(db, filters, query, *, group_series):
         owned = _owned_count(volumes)
         if books:
             # Compare the same set of volumes on both sides of the counter.
-            owned = series_completeness.classify(books, volumes).count("owned")
+            holdings = published_series.include_unassigned(books, volumes, unassigned) if bibliography else volumes
+            owned = series_completeness.classify(books, holdings).count("owned")
         entries.append({
             **first, "title": first["series_name"].strip(" "), "series": first["series_name"].strip(" "),
             "cover_path": cover, "authors": authors, "publish_year": min(years) if years else None,
@@ -94,17 +97,18 @@ def catalogue(db, filters, query, *, group_series):
 def acquisitions(db, series_entries, query=""):
     query = search_text(query)
     references = _reference_lists(db)
+    unassigned = published_series.unassigned_volumes(db)
     cards = []
     for series in series_entries:
         local = [item for item in series["items"] if item["media_type"] in BOOK_MEDIA_TYPES]
         if not local:
             continue
-        books = references.get(series_names.key(series["name"]))
-        if books:
-            result = series_completeness.build_result(series["name"], books, local, None)
-            volumes = result["books"] + result.get("local_volumes", [])
-        else:
-            volumes = series_completeness.local_volumes(local)
+        bibliography = published_series.for_series(series["name"], local)
+        books = published_series.released(bibliography or references.get(series_names.key(series["name"])))
+        if bibliography:
+            local = published_series.include_unassigned(books, local, unassigned)
+        result = series_completeness.build_result(series["name"], books or [], local, None)
+        volumes = result["books"] + result.get("local_volumes", [])
         volumes.sort(key=lambda b: series_number.sort_key(
             series_completeness.position(b["series_position"]), b["number"],
         ))
@@ -114,8 +118,6 @@ def acquisitions(db, series_entries, query=""):
             *(item["authors"] or "" for item in local),
         ]):
             continue
-        known = {volume["number"] for volume in volumes}
-        gaps = [n for n in series["gaps"] if str(n) not in known] if not series["complete"] else []
-        if missing or gaps:
-            cards.append({"name": series["name"], "volumes": volumes, "missing": missing, "gaps": gaps})
+        if missing:
+            cards.append({"name": series["name"], "volumes": volumes, "missing": missing})
     return sorted(cards, key=lambda card: card["name"].casefold())

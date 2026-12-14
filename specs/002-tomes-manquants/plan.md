@@ -17,3 +17,7 @@ avec les titres possédés se fait dans Shelf.
 
 Le service laisse jusqu’à 15 secondes à la BnF par requête,
 avec un maximum de 30 secondes pour la recherche dans chaque catalogue.
+
+## Compteurs et achats
+
+Rapprocher le catalogue et les achats avec la même liste de publications. Fournir des références attribuées pour les cycles dont les volumes sont vérifiés, conserver la recherche BnF/GCD pour le reste, et ignorer les entrées datées dans le futur.

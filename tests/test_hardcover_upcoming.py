@@ -207,3 +207,11 @@ async def test_query_reaches_api_url_through_outbound_acquire(monkeypatch):
     assert route.call_count == 1 and res.found
     body = json.loads(route.calls[0].request.content)
     assert "release_date" in body["query"] and body["variables"] == {"name": "S"}
+
+
+def test_series_completeness_excludes_announced_editions_before_deduplication():
+    entries = [
+        _book(1, "Released", pos=1, users=50, rd="2020-05-04"),
+        _book(2, "Announced reissue", pos=1, users=1000, rd="9999-12-01"),
+    ]
+    assert [b["hardcover_book_id"] for b in hc._parse_series_entries(entries)] == [1]

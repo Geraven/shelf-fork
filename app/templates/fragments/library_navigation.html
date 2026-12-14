@@ -3,6 +3,9 @@
         {{ library_icon('recent') }}<span class="library-nav-long">{{ _('Recently added') }}</span>
         <span class="library-nav-short">{{ _('Recent') }}</span>
     </a>
+    <a href="{{ base_path }}/catalogue{% if search_query %}?{{ search_query }}{% endif %}" data-nav-tab="catalogue" {% if library_section == 'catalogue' %}aria-current="page"{% endif %}>
+        {{ library_icon('list') }}<span>{{ _('All') }}</span>
+    </a>
     {% for key, label in (library_book_groups|default({})).items() %}
     <a href="{{ base_path }}/catalogue?book_group={{ key }}{% if search_query %}&amp;{{ search_query }}{% endif %}"
        {% if library_section == key %}aria-current="page"{% endif %}>
@@ -10,6 +13,11 @@
     </a>
     {% endfor %}
     {% if feature_on is defined and feature_on('series') %}
+    {% if nav_tabs|selectattr('key', 'equalto', 'series')|list %}
+    <a href="{{ base_path }}/series" data-nav-tab="series" {% if library_section == 'series' %}aria-current="page"{% endif %}>
+        {{ library_icon('series') }}<span>{{ _('Series') }}</span>
+    </a>
+    {% endif %}
     <a href="{{ base_path }}/to-buy" class="library-buy-nav" data-nav-tab="to-buy" {% if library_section == 'buy' %}aria-current="page"{% endif %}>
         {{ library_icon('buy') }}<span>{{ _('To buy') }}</span>
     </a>

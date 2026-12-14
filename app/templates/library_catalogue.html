@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% set group = filters.get('book_group', '') %}
-{% set library_section = group %}
+{% set library_section = group or 'catalogue' %}
 {% set scope = filters.get('series_scope', '') %}
-{% set heading = _('Novels') if group == 'books' else _(book_groups[group]) if group else _('Collection') %}
+{% set heading = _('Novels') if group == 'books' else _(book_groups[group]) if group else _('All') %}
 {% block title %}{{ heading }} — {{ _('Library') }}{% endblock %}
 {% block content %}
 {% from "fragments/library_entries.html" import entries_view with context %}

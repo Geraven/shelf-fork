@@ -62,7 +62,9 @@ document.addEventListener('alpine:init', function () {
                 // On the page the stored list is labelled on each load, so its
                 // own count is the current one; the stored hc_missing is only
                 // as new as the last check (QA Observation 1).
-                if (this.onPage && this.result) this.hcMissing = this.result.missing;
+                if (this.onPage && this.result) {
+                    this.hcMissing = this.result.missing + (this.result.source === 'bibliography' ? this.result.wishlisted : 0);
+                }
                 this.hcCheckedAt = this.$el.dataset.hcCheckedAt || '';
                 this.watched = this.$el.dataset.watched === '1';
                 this.watchState = this.$el.dataset.watchState || '';
@@ -202,7 +204,9 @@ document.addEventListener('alpine:init', function () {
                         // list the grouping just changed — reload rather than
                         // regroup client-side (same call bulkUpdate() makes).
                         if (self.onPage) {
-                            setTimeout(() => { location.href = shelfUrl('/series/' + encodeURIComponent(d.name)); }, 600);
+                            const origin = rootEl.dataset.seriesOrigin;
+                            const path = '/series/' + encodeURIComponent(d.name) + (origin ? '?' + origin : '');
+                            setTimeout(() => { location.href = shelfUrl(path); }, 600);
                         } else {
                             setTimeout(() => location.reload(), 600);
                         }
@@ -240,7 +244,7 @@ document.addEventListener('alpine:init', function () {
                         showToast(t('Removed {books} from the series').replace('{books}', self._books(d.count)));
                         // The page's series no longer exists: land on the list.
                         if (self.onPage) {
-                            setTimeout(() => { location.href = shelfUrl('/series'); }, 600);
+                            setTimeout(() => { location.href = shelfUrl(rootEl.dataset.seriesReturn); }, 600);
                         } else {
                             setTimeout(() => location.reload(), 600);
                         }
@@ -327,7 +331,7 @@ document.addEventListener('alpine:init', function () {
             },
             showVolume(book) {
                 if (book.local_item_id) {
-                    window.location.href = shelfUrl('/item/' + book.local_item_id + '?from=series');
+                    window.location.href = shelfUrl('/item/' + book.local_item_id + '?' + rootEl.dataset.volumeQuery);
                     return;
                 }
                 this.volumeDetail = book;
@@ -349,10 +353,10 @@ document.addEventListener('alpine:init', function () {
                         // the badge now rather than making the user reload. The
                         // dataset is updated too — the filter chips read the
                         // card elements, not this component's state.
-                        self.hcMissing = d.missing;
+                        self.hcMissing = d.missing + (d.source === 'bibliography' ? d.wishlisted : 0);
                         self.hcCheckedAt = '';
                         if (rootEl) {
-                            rootEl.dataset.hcMissing = String(d.missing);
+                            rootEl.dataset.hcMissing = String(self.hcMissing);
                             rootEl.dataset.hcTotal = String(d.total);
                         }
                     })
@@ -438,10 +442,25 @@ document.addEventListener('alpine:init', function () {
             filter: 'all',
             init() {
                 rootEl = this.$el;
+                this.applyFilter(rootEl.dataset.completion || 'all');
             },
             setFilter(value) {
+                this.applyFilter(value);
+                const page = new URL(window.location.href);
+                if (value === 'all') page.searchParams.delete('completion');
+                else page.searchParams.set('completion', value);
+                history.replaceState(history.state, '', page);
+                this.$refs.completionInput.value = value === 'all' ? '' : value;
+                this.$refs.completionInput.disabled = value === 'all';
+                for (const link of rootEl.querySelectorAll('[data-series-context]')) {
+                    const destination = new URL(link.href);
+                    if (value === 'all') destination.searchParams.delete('completion');
+                    else destination.searchParams.set('completion', value);
+                    link.href = destination.href;
+                }
+            },
+            applyFilter(value) {
                 this.filter = value;
-                if (!rootEl) return;
                 var cards = rootEl.querySelectorAll('[data-testid="series-card"]');
                 Array.prototype.forEach.call(cards, function (card) {
                     var missing = card.dataset.hcMissing;

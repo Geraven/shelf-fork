@@ -13,6 +13,11 @@
 {% set has_stored = on_page and stored is not none %}
     <div class="{{ 'library-panel library-series-panel' if on_page else 'bg-shelf-card rounded-xl border border-shelf-border p-5' }}"
          x-data="seriesCard"
+         data-volume-query="{{ volume_query if on_page else entry_query }}"
+         {% if on_page %}
+         data-series-return="{{ back.path }}"
+         data-series-origin="{{ back.query if request.query_params.get('from') else '' }}"
+         {% endif %}
          data-series-host="{{ series_host|default('list') }}"
          data-series-name="{{ s.name }}" data-description="{{ s.description or '' }}"
          data-item-count="{{ s['items']|length }}"
@@ -20,8 +25,8 @@
          data-hc-total="{{ s.hc_total if s.hc_total is not none else '' }}"
          data-hc-missing="{{ s.hc_missing if s.hc_missing is not none else '' }}"
          data-hc-checked-at="{{ s.hc_checked_at or '' }}"
-         data-reference-source="{{ s.reference_source }}"
-         data-auto-check="{{ '1' if on_page and s.book_family else '' }}"
+         data-reference-source="{{ stored.source|default('hardcover') if has_stored else s.reference_source }}"
+         data-auto-check="{{ '1' if on_page and s.book_family and (not has_stored or stored.source != 'bibliography') else '' }}"
          data-watched="{{ '1' if s.watched else '' }}"
          data-watch-state="{{ s.watch_state }}"
          {#- Single-quoted on purpose: tojson escapes ' < > &, so the JSON
@@ -35,7 +40,7 @@
                 <h2 class="text-lg font-semibold">
                     {#- The page's <h1> carries the name; only the badges stay here. #}
                     {%- if not on_page %}
-                    <a href="{{ base_path }}/series/{{ s.name|path_segment }}" class="wrap-anywhere hover:text-shelf-accent2 transition-colors"
+                    <a href="{{ base_path }}/series/{{ s.name|path_segment }}?{{ entry_query }}" data-series-context class="wrap-anywhere hover:text-shelf-accent2 transition-colors"
                        data-testid="series-card-link">{{ s.name }}</a>
                     {%- endif %}
                     {# Completeness badge (#15). Nothing renders when nothing is
@@ -50,8 +55,10 @@
                           class="ml-1 align-middle inline-block whitespace-nowrap px-2 py-0.5 rounded-full text-xs font-medium bg-shelf-warning/20 text-shelf-warning"></span>
                 </h2>
                 <p class="text-xs text-shelf-muted mt-0.5">
-                    {{ _('%(n)s owned', n=s.owned_count) }}{% if s.wishlist_count %} · {{ _('%(n)s wishlisted', n=s.wishlist_count) }}{% endif %}
-                    {% if s.gaps %}
+                    {% if not on_page and s.reference_source == 'bibliography' %}
+                    {{ _('%(owned)s / %(total)s volumes owned', owned=s.owned_count, total=s.hc_total) }}
+                    {% else %}{{ _('%(n)s owned', n=s.owned_count) }}{% endif %}{% if s.wishlist_count %} · {{ _('%(n)s wishlisted', n=s.wishlist_count) }}{% endif %}
+                    {% if s.gaps and not has_stored and s.reference_source != 'bibliography' %}
                     · <span class="text-shelf-warning">{{ _('possibly missing') }}
                         {%- for g in s.gaps[:8] %} #{{ g }}{% if not loop.last %},{% endif %}{% endfor %}
                         {%- if s.gaps|length > 8 %} {{ _('+%(n)s more', n=s.gaps|length - 8) }}{% endif %}</span>
@@ -194,7 +201,7 @@
             <ol class="volume-sequence" aria-label="{{ _('Volume order') }}" tabindex="0">
                 {% for item in s['items'] %}
                 <li class="volume-step" data-status="{{ 'owned' if item.owned else 'wishlist' if item.wishlisted else 'missing' }}">
-                    <a class="volume-thumb" href="{{ base_path }}/item/{{ item.id }}?from=series" aria-label="{{ item.title }}">
+                    <a class="volume-thumb" href="{{ base_path }}/item/{{ item.id }}?{{ volume_query if on_page else entry_query }}"{% if not on_page %} data-series-context{% endif %} aria-label="{{ item.title }}">
                         {% if item.cover_path %}<img class="volume-cover" src="{{ base_path }}/{{ item.cover_path }}" alt="" loading="lazy">
                         {% else %}<span class="volume-cover volume-placeholder">{{ item.title }}</span>{% endif %}
                     </a>
@@ -213,7 +220,7 @@
         {% endif %}
         <div class="flex gap-3 mt-4 overflow-x-auto pb-2">
             {% for item in s['items'] %}
-            <a href="{{ base_path }}/item/{{ item.id }}?from=series" class="shrink-0 w-20 group" title="{{ item.title }}">
+            <a href="{{ base_path }}/item/{{ item.id }}?{{ volume_query if on_page else entry_query }}"{% if not on_page %} data-series-context{% endif %} class="shrink-0 w-20 group" title="{{ item.title }}">
                 <div class="relative">
                     {% if item.cover_path %}
                     <img src="{{ base_path }}/{{ item.cover_path }}" alt="" class="w-20 h-30 object-cover rounded-lg border border-shelf-border group-hover:border-shelf-accent/50" style="height:120px" loading="lazy" data-cover-shape="{{ cover_shape(item.media_type) }}">
@@ -246,10 +253,10 @@
                 <p class="text-sm text-shelf-muted mb-2">
                     <span x-show="result.source === 'bnf'">BnF ·</span>
                     <span x-show="result.source === 'gcd'">Grand Comics Database ·</span>
-                    <span x-show="result.source !== 'bnf' && result.source !== 'gcd'">{{ _('Hardcover lists') }}</span>
+                    <span x-show="!result.source">{{ _('Hardcover lists') }}</span>
                     <span class="text-shelf-text" x-text="result.total"></span> {{ _('volumes —') }}
-                    <span x-show="(result.source === 'bnf' || result.source === 'gcd') && result.missing === 0 && !result.wishlisted">{{ _('No volumes missing from the catalogue results.') }}</span>
-                    <span x-show="result.source !== 'bnf' && result.source !== 'gcd' && result.missing === 0 && !result.wishlisted" class="text-shelf-success">{{ _('you have them all!') }}</span>
+                    <span x-show="result.source && result.missing === 0 && !result.wishlisted">{{ _('No volumes missing from the catalogue results.') }}</span>
+                    <span x-show="!result.source && result.missing === 0 && !result.wishlisted" class="text-shelf-success">{{ _('you have them all!') }}</span>
                     <span x-show="result.missing === 0 && result.wishlisted > 0" class="text-shelf-success">{{ _('none missing;') }} <span x-text="result.wishlisted"></span> {{ _('on your wishlist.') }}</span>
                     <span x-show="result.missing > 0" class="text-shelf-warning"><span x-text="result.missing"></span> {{ _('missing:') }}</span>
                 </p>
@@ -318,10 +325,10 @@
                 <p class="library-meta library-source">
                     <span x-show="result.source === 'bnf'">BnF ·</span>
                     <span x-show="result.source === 'gcd'">Grand Comics Database ·</span>
-                    <span x-show="result.source !== 'bnf' && result.source !== 'gcd'">{{ _('Hardcover lists') }}</span>
+                    <span x-show="!result.source">{{ _('Hardcover lists') }}</span>
                     <span x-text="result.total"></span> {{ _('Volumes') }}
                     <span x-show="result.missing === 0 && result.wishlisted" class="text-shelf-success"> · {{ _('none missing;') }} <span x-text="result.wishlisted"></span> {{ _('on your wishlist.') }}</span>
-                    <span x-show="(result.source === 'bnf' || result.source === 'gcd') && result.missing === 0 && !result.wishlisted"> · {{ _('No volumes missing from the catalogue results.') }}</span>
+                    <span x-show="result.source && result.missing === 0 && !result.wishlisted"> · {{ _('No volumes missing from the catalogue results.') }}</span>
                 </p>
                 {% endif %}
                 <template x-if="result.buy_links_disclosure">

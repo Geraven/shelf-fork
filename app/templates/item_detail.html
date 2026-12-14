@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% set library_section = back.key if back.key in library_book_groups or back.key in ('recent', 'buy') else '' %}
+{% set library_section = back.key %}
 {% block title %}{{ item.title }} — Shelf{% endblock %}
 {% block head %}
 {% if feature_on('romm') %}
@@ -12,7 +12,7 @@
 {% block content %}
 <div class="max-w-4xl mx-auto">
     <!-- Back link -->
-    <a href="{{ base_path }}{{ back.path }}" class="library-back">&larr; {{ _(back.label) }}</a>
+    <a href="{{ base_path }}{{ back.path }}" class="library-back" data-testid="item-back">&larr; {{ back.label if back.series_detail else _(back.label) }}</a>
 
     <div class="bg-shelf-card rounded-xl border border-shelf-border p-6">
         <div class="flex flex-col sm:flex-row gap-6">
@@ -106,7 +106,7 @@
                     {% if item.series_name %}
                     <div><span class="text-shelf-muted">{{ _('Series:') }}</span>
                         {% if feature_on('series') %}
-                        <a href="{{ base_path }}/series/{{ item.series_name|path_segment }}" class="text-shelf-accent2 hover:text-shelf-accent transition-colors">{{ item.series_name }}</a>{% if item.series_position is not none %} #{{ item|series_number }}{% endif %}
+                        <a href="{{ base_path }}/series/{{ item.series_name|path_segment }}{% if back.origin_query %}?{{ back.origin_query }}{% endif %}" class="text-shelf-accent2 hover:text-shelf-accent transition-colors">{{ item.series_name }}</a>{% if item.series_position is not none %} #{{ item|series_number }}{% endif %}
                         {% else %}
                         <span data-testid="series-name">{{ item.series_name }}</span>{% if item.series_position is not none %} #{{ item|series_number }}{% endif %}
                         {% endif %}
@@ -186,7 +186,7 @@
                 {# Outside #item-tags: tag mutations swap that fragment
                    whole, and a loader inside it would reload (and briefly
                    duplicate) this panel on every add/remove. #}
-                <div hx-get="{{ base_path }}/api/related-media/items/{{ item_id }}/panel{% if back.key %}?from={{ back.key }}{% endif %}" hx-trigger="load" hx-swap="outerHTML">
+                <div hx-get="{{ base_path }}/api/related-media/items/{{ item_id }}/panel{% if back.query %}?navigation={{ back.query|urlencode }}{% endif %}" hx-trigger="load" hx-swap="outerHTML">
                     <div class="mt-4 text-xs text-shelf-muted">{{ _('Loading related media…') }}</div>
                 </div>
 
@@ -280,7 +280,7 @@
                         {% endif %}
                         </p>
                         {% if user and user.role in ('admin', 'editor') %}
-                        <form action="{{ base_path }}/api/checkouts/{{ current_checkout.id }}/checkin" method="post" class="mt-2">
+                        <form action="{{ base_path }}/api/checkouts/{{ current_checkout.id }}/checkin{% if back.query %}?{{ back.query }}{% endif %}" method="post" class="mt-2">
                             <button type="submit" class="px-3 py-1 bg-shelf-success/20 text-shelf-success rounded-sm text-xs hover:bg-shelf-success/30 transition-colors">
                                 {{ _('Check In') }}
                             </button>
@@ -294,7 +294,7 @@
                     </button>
                     <div x-show="showLendForm" x-transition class="mt-2" style="display:none">
                         {% if borrowers %}
-                        <form action="{{ base_path }}/api/items/{{ item.id }}/checkout" method="post" class="flex flex-wrap gap-2 items-end">
+                        <form action="{{ base_path }}/api/items/{{ item.id }}/checkout{% if back.query %}?{{ back.query }}{% endif %}" method="post" class="flex flex-wrap gap-2 items-end">
                             <select name="borrower_id" required class="bg-shelf-bg border border-shelf-border rounded-lg px-2 py-1 text-sm text-shelf-text">
                                 {% for b in borrowers %}
                                 <option value="{{ b.id }}">{{ b.name }}{% if b.user_id %} ({{ _('Shelf account') }}){% endif %}</option>
@@ -313,7 +313,7 @@
                         {% endif %}
                     </div>
                     {% elif can_request_borrow and not own_borrow_request %}
-                    <form action="{{ base_path }}/api/items/{{ item.id }}/borrow-request" method="post"
+                    <form action="{{ base_path }}/api/items/{{ item.id }}/borrow-request{% if back.query %}?{{ back.query }}{% endif %}" method="post"
                           class="flex flex-wrap gap-2 items-end" data-testid="borrow-request-form">
                         <input type="text" name="note" maxlength="500" placeholder="{{ _('Note (optional)') }}"
                                aria-label="{{ _('Note (optional)') }}"
@@ -367,7 +367,7 @@
                 <!-- Actions -->
                 <div class="flex gap-3">
                     {% if user and user.role in ('admin', 'editor') %}
-                    <a href="{{ base_path }}/item/{{ item.id }}/edit{% if back.key %}?from={{ back.key }}{% endif %}" class="px-4 py-2 bg-shelf-accent text-white rounded-lg text-sm hover:bg-shelf-accent2 transition-colors">
+                    <a href="{{ base_path }}/item/{{ item.id }}/edit{% if back.query %}?{{ back.query }}{% endif %}" class="px-4 py-2 bg-shelf-accent text-white rounded-lg text-sm hover:bg-shelf-accent2 transition-colors">
                         {{ _('Edit') }}
                     </a>
                     <a href="{{ base_path }}/scan?add=manual&from={{ item.id }}" class="px-4 py-2 bg-shelf-card border border-shelf-border text-shelf-text rounded-lg text-sm hover:bg-shelf-hover transition-colors">
@@ -375,7 +375,7 @@
                     </a>
                     {% endif %}
                     {% if user and user.role in ('admin', 'editor') %}
-                    <button hx-delete="{{ base_path }}/api/items/{{ item.id }}" hx-confirm="Move '{{ item.title }}' to Trash?" data-after-request="goto-browse"
+                    <button hx-delete="{{ base_path }}/api/items/{{ item.id }}" hx-confirm="Move '{{ item.title }}' to Trash?" hx-swap="none"
                             class="px-4 py-2 bg-shelf-error/20 text-shelf-error rounded-lg text-sm hover:bg-shelf-error/30 transition-colors">
                         {{ _('Delete') }}
                     </button>

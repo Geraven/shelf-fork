@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
 from app.row_ids import RowId
-from app import household, i18n, live_user
+from app import household, i18n, live_user, nav
 from app.auth import require_role
 from app.database import get_db, get_setting
 from app.features import require_feature
@@ -224,11 +224,12 @@ async def checkout_item(
             (item_id, borrower_id, due, notes.strip() or None, request.state.user["id"]),
         )
 
-    return RedirectResponse(url=f"/item/{item_id}", status_code=303)
+    return RedirectResponse(url=nav.item_url(item_id, request.query_params), status_code=303)
 
 
 @router.post("/checkouts/{checkout_id}/checkin")
 async def checkin_item(
+    request: Request,
     checkout_id: RowId,
     _=Depends(require_role("editor")),
     __=Depends(require_feature("lending")),
@@ -256,7 +257,7 @@ async def checkin_item(
             return JSONResponse(
                 {"ok": False, "message": i18n.gettext("Checkout already checked in")}, status_code=409
             )
-    return RedirectResponse(url=f"/item/{checkout['item_id']}", status_code=303)
+    return RedirectResponse(url=nav.item_url(checkout["item_id"], request.query_params), status_code=303)
 
 
 @router.get("/checkouts/overdue")

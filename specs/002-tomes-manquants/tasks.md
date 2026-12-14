@@ -9,3 +9,9 @@
 
 - [x] T003 [US2] Lancer la recherche à l’ouverture d’une saga et afficher ses résultats avec les composants existants.
 - [x] T004 Vérifier les tests ciblés et comparer quatre recherches réelles à l’inventaire.
+
+## Compter les volumes parus
+
+- [x] T005 Alimenter le catalogue et les achats à partir de références sourcées par saison ou édition.
+- [x] T006 Rapprocher les titres non numérotés et compter les parties séparément.
+- [x] T007 Vérifier le catalogue, les achats et les sources sur les cas signalés.

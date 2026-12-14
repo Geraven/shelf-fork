@@ -445,8 +445,6 @@ document.body.addEventListener('htmx:afterRequest', function (evt) {
         if (sr) sr.innerHTML = '';
     } else if (action === 'reload' && ok) {
         location.reload();
-    } else if (action === 'goto-browse' && ok) {
-        window.location = shelfUrl('/browse');
     }
 });
 

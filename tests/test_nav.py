@@ -422,7 +422,7 @@ def test_everything_uses_the_library_navigation(admin_client, db):
     html = admin_client.get("/browse").text
     assert 'data-testid="library-main-nav"' in html
     assert 'data-testid="library-tools-panel"' in html
-    assert 'data-nav-tab="series"' not in html
+    assert html.count('data-nav-tab="series"') == 1
     for key in ("music", "periodicals", "stats", "journal", "intake", "shelf-fill"):
         assert html.count(f'data-nav-tab="{key}"') == 1, key
 

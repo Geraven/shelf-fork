@@ -28,7 +28,7 @@ from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse
 
 from app.row_ids import RowId
-from app import i18n
+from app import i18n, nav
 from app.auth import require_role
 from app import config as app_config
 from app.config import HTTP_TIMEOUT
@@ -377,16 +377,16 @@ _REFRESH_FIELDS = ("authors", "publisher", "publish_year", "description", "durat
                    "min_players", "max_players", "min_age", "bgg_id", "original_title")
 
 
-def _refresh_reply(message: str, ok: bool, item_id: int):
+def _refresh_reply(message: str, redirect: str | None = None):
     resp = HTMLResponse("")
-    resp.headers["HX-Trigger"] = items_common._toast_header(message, "success" if ok else "error")
-    if ok:
-        resp.headers["HX-Redirect"] = f"/item/{item_id}"
+    resp.headers["HX-Trigger"] = items_common._toast_header(message, "success" if redirect else "error")
+    if redirect:
+        resp.headers["HX-Redirect"] = redirect
     return resp
 
 
 @router.post("/board-games/{item_id}/refresh")
-async def refresh_board_game(item_id: RowId, _=Depends(require_role("editor"))):
+async def refresh_board_game(request: Request, item_id: RowId, _=Depends(require_role("editor"))):
     """Fill a board game in from BGG: empty fields and a missing cover.
 
     For a game typed in by hand, or one filed while BGG was down. A game with no BGG id is matched by its
@@ -403,7 +403,7 @@ async def refresh_board_game(item_id: RowId, _=Depends(require_role("editor"))):
         return HTMLResponse("Not found", status_code=404)
     bgg_token, _key = _credentials()
     if not bgg_token:
-        return _refresh_reply(i18n.gettext("Add a BoardGameGeek token in Settings first"), False, item_id)
+        return _refresh_reply(i18n.gettext("Add a BoardGameGeek token in Settings first"))
 
     async with httpx.AsyncClient(timeout=HTTP_TIMEOUT) as client:
         if item["bgg_id"]:
@@ -418,12 +418,12 @@ async def refresh_board_game(item_id: RowId, _=Depends(require_role("editor"))):
             if result.found and meta is None:
                 return _refresh_reply(
                     i18n.gettext("BoardGameGeek has no single game called “%(title)s” — use Find cover, or correct the title")
-                    % {"title": item["title"]}, False, item_id)
+                    % {"title": item["title"]})
         if meta is None:
             return _refresh_reply(
                 i18n.gettext("Could not reach BoardGameGeek — check connectivity and try again.")
                 if result.outcome == "transport_failed"
-                else i18n.gettext("Failed to fetch game details from BoardGameGeek"), False, item_id)
+                else i18n.gettext("Failed to fetch game details from BoardGameGeek"))
 
         local = bgg.localize(meta, i18n.library_locale())
         new = _item_fields(local)
@@ -442,4 +442,4 @@ async def refresh_board_game(item_id: RowId, _=Depends(require_role("editor"))):
             if cover_path:
                 with get_db() as db:
                     covers.set_item_cover(db, item_id, cover_path, touch=False)
-    return _refresh_reply(i18n.gettext("Updated from BoardGameGeek"), True, item_id)
+    return _refresh_reply(i18n.gettext("Updated from BoardGameGeek"), nav.htmx_item_url(request, item_id))

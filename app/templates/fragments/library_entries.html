@@ -1,11 +1,12 @@
 {% macro entry_link(entry, classes='') %}
 <a class="{{ classes }}"
-   {% if entry.series %}href="{{ base_path }}/series/{{ entry.series|path_segment }}{% if library_section %}?from={{ library_section }}{% endif %}"
-   {% else %}href="{{ base_path }}/item/{{ entry.id }}?from={{ library_section or 'catalogue' }}"{% endif %}>{{ caller() }}</a>
+   {% if entry.series %}href="{{ base_path }}/series/{{ entry.series|path_segment }}?{{ entry_query }}"
+   {% else %}href="{{ base_path }}/item/{{ entry.id }}?{{ entry_query }}"{% endif %}>{{ caller() }}</a>
 {% endmacro %}
 
 {% macro series_count(entry) -%}
-{{ _('%(owned)s / %(total)s volumes owned', owned=entry.owned, total=entry.known_total or '?') if entry.series else '—' }}
+{% if entry.series and entry.known_total %}{{ _('%(owned)s / %(total)s volumes owned', owned=entry.owned, total=entry.known_total) }}
+{% elif entry.series %}{{ _('%(n)s owned', n=entry.owned) }}{% else %}—{% endif %}
 {%- endmacro %}
 
 {% macro entries_view(entries, test_id, empty_message) %}
@@ -41,8 +42,9 @@
         <thead>
             <tr>
                 {% for key, label in [('title', _('Title')), ('authors', _('Author')), ('publish_year', _('Year'))] %}
-                <th scope="col"{% if sort_field == key %} aria-sort="{{ 'descending' if descending else 'ascending' }}"{% endif %}>
-                    <a href="{{ base_path }}{{ library_page }}?{{ sort_links[key] }}">{{ label }}{% if sort_field == key %} <span aria-hidden="true">{{ '↓' if descending else '↑' }}</span>{% endif %}</a>
+                <th scope="col"{% if library_section != 'recent' and sort_field == key %} aria-sort="{{ 'descending' if descending else 'ascending' }}"{% endif %}>
+                    {% if library_section == 'recent' %}{{ label }}
+                    {% else %}<a href="{{ base_path }}{{ library_page }}?{{ sort_links[key] }}">{{ label }}{% if sort_field == key %} <span aria-hidden="true">{{ '↓' if descending else '↑' }}</span>{% endif %}</a>{% endif %}
                 </th>
                 {% endfor %}
                 <th scope="col">{{ _('Volumes') }}</th>
@@ -51,7 +53,15 @@
         <tbody>
             {% for entry in entries %}
             <tr class="library-book-row">
-                <th scope="row">{% call entry_link(entry) %}{{ entry.title }}{% endcall %}</th>
+                <th scope="row">
+                    {% call entry_link(entry, 'library-row-title') %}
+                    <span class="library-row-cover" aria-hidden="true">
+                        {% if entry.cover_path %}<img src="{{ base_path }}/{{ entry.cover_path }}" alt="" loading="lazy">
+                        {% else %}{{ library_icon('books') }}{% endif %}
+                    </span>
+                    <span>{{ entry.title }}</span>
+                    {% endcall %}
+                </th>
                 <td>{{ entry.authors or '—' }}</td>
                 <td>{{ entry.publish_year or '—' }}</td>
                 <td>{{ series_count(entry) }}</td>

@@ -15,7 +15,7 @@ from fastapi.responses import HTMLResponse
 from starlette.responses import StreamingResponse
 
 from app.row_ids import RowId
-from app import i18n
+from app import i18n, nav
 from app.i18n import N_
 from app.auth import require_role
 from app.config import BOOK_MEDIA_TYPES, HTTP_TIMEOUT
@@ -232,7 +232,7 @@ async def cover_select(
                                                            "cover_edition_language": provenance[1]})
         resp = HTMLResponse("")
         resp.headers["HX-Trigger"] = items_common._toast_header("Cover updated")
-        resp.headers["HX-Redirect"] = f"/item/{item_id}"
+        resp.headers["HX-Redirect"] = nav.htmx_item_url(request, item_id)
         return resp
 
     templates = request.app.state.templates
@@ -275,6 +275,7 @@ async def cover_select(
 
 @router.post("/items/{item_id}/cover-url")
 async def cover_from_url(
+    request: Request,
     item_id: RowId,
     url: str = Form(...),
     return_to: str | None = Form(None),
@@ -300,7 +301,7 @@ async def cover_from_url(
     resp = HTMLResponse("")
     resp.headers["HX-Trigger"] = items_common._toast_header("Cover updated")
     if return_to != "edit":
-        resp.headers["HX-Redirect"] = f"/item/{item_id}"
+        resp.headers["HX-Redirect"] = nav.htmx_item_url(request, item_id)
     return resp
 
 
@@ -341,11 +342,11 @@ async def cover_upload(request: Request, item_id: RowId, _=Depends(require_role(
         covers.set_item_cover(db, item_id, cover_path, touch=True)
     resp = HTMLResponse("")
     resp.headers["HX-Trigger"] = items_common._toast_header("Cover updated")
-    resp.headers["HX-Redirect"] = f"/item/{item_id}"
+    resp.headers["HX-Redirect"] = nav.htmx_item_url(request, item_id)
     return resp
 
 @router.post("/items/{item_id}/cover-remove")
-async def cover_remove(item_id: RowId, _=Depends(require_role("editor"))):
+async def cover_remove(request: Request, item_id: RowId, _=Depends(require_role("editor"))):
     """Clear an item's cover. Returns no body.
 
     The file stays on disk — covers overwrite `{item_id}.jpg` in place, so
@@ -374,7 +375,7 @@ async def cover_remove(item_id: RowId, _=Depends(require_role("editor"))):
 
     resp = HTMLResponse("")
     resp.headers["HX-Trigger"] = items_common._toast_header("Cover removed")
-    resp.headers["HX-Redirect"] = f"/item/{item_id}"
+    resp.headers["HX-Redirect"] = nav.htmx_item_url(request, item_id)
     return resp
 
 # These two sweeps are deliberately NOT filtered on `cover_review_dismissed`.

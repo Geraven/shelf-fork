@@ -165,8 +165,8 @@ def test_catalogue_layouts_keep_grouping_and_minimal_cover_captions(admin_client
     url = "/catalogue?book_group=comics&series_scope=series&q=Adventure"
     covers = admin_client.get(url).text
     assert 'data-layout="covers"' in covers
-    assert covers.count('href="/series/River?from=comics"') == 1
-    assert "Author One · 2017" in covers and "2 / ? volumes owned" in covers
+    assert covers.count('href="/series/River?from=comics&amp;series_scope=series&amp;q=Adventure"') == 1
+    assert "Author One · 2017" in covers and "2 owned" in covers and "2 / ?" not in covers
     assert "Independent Comic" not in covers
     assert 'data-layout="titles"' in admin_client.get(url + "&layout=titles").text
     assert 'data-layout="titles"' in admin_client.get(url).text
@@ -213,3 +213,63 @@ def test_to_buy_recalculates_owned_volumes_and_keeps_reference_order(admin_clien
     assert "River Book 2" in response.text and "River Book 4" in response.text
     assert '#2 · To buy' in response.text and '#4 · To buy' in response.text
     assert 'href="/series/River?from=buy"' in response.text
+
+
+def test_to_buy_uses_verified_publications_and_recognizes_ungrouped_owned_title(admin_client, db):
+    _insert_item(db, title="La Quête des héros perdus", isbn=None, authors="David Gemmell",
+                 owned=1, series_name="Cycle de Drenaï")
+    druss = _insert_item(db, title="Druss la légende", isbn=None, authors="David Gemmell", owned=1)
+    _insert_item(db, title="Unverified volume", isbn=None, series_name="No reference",
+                 series_position=3, owned=1)
+    db.commit()
+
+    catalogue = admin_client.get("/catalogue?book_group=books&series_scope=series").text
+    assert "2 / 11 volumes owned" in catalogue
+    purchases = admin_client.get("/to-buy").text
+    assert f'href="/item/{druss}?from=buy" aria-label="Druss la légende"' in purchases
+    assert "Waylander" in purchases
+    assert "No reference" not in purchases
+
+
+def test_series_returns_follow_the_origin_and_restore_catalogue_filters(admin_client, db):
+    from html import unescape
+
+    item = _insert_item(db, title="Navigation BD", isbn=None, series_name="Navigation BD",
+                        series_position=1, media_type="comic", owned=1, cover_path="covers/test.jpg")
+    tags.attach_tags(db, item, ["BD"])
+    _insert_item(db, title="Navigation Novel", isbn=None, series_name="Navigation Novel", series_position=1)
+    db.commit()
+
+    whole_catalogue = admin_client.get("/catalogue?layout=list").text
+    assert "Navigation BD" in whole_catalogue and "Navigation Novel" in whole_catalogue
+    assert "/covers/test.jpg" in whole_catalogue
+
+    url = "/catalogue?book_group=bd&series_scope=series&layout=list&order=authors&direction=desc&q=Navigation"
+    listing = admin_client.get(url).text
+    series_url = unescape(re.search(r'href="(/series/Navigation%20BD[^"]+)"', listing).group(1))
+    series = admin_client.get(series_url).text
+    album_url = unescape(re.search(rf'href="(/item/{item}\?[^"]+)"', series).group(1))
+    album = admin_client.get(album_url).text
+    assert unescape(re.search(r'href="([^"]+)" class="library-back" data-testid="item-back"', album).group(1)) == series_url
+    assert "Back to series" not in album
+    assert unescape(re.search(r'href="([^"]+)" class="library-back" data-testid="series-back"', series).group(1)) == url
+
+    hub = admin_client.get("/series?book_group=bd&q=Navigation&completion=incomplete").text
+    assert 'data-series-name="Navigation BD"' in hub and 'data-series-name="Navigation Novel"' not in hub
+    direct_album_url = unescape(re.search(rf'href="(/item/{item}\?[^"]+)"', hub).group(1))
+    from_hub = admin_client.get(direct_album_url).text
+    assert "Back to series" in from_hub
+    assert 'href="/series?book_group=bd&amp;completion=incomplete&amp;q=Navigation"' in from_hub
+
+
+def test_series_hub_uses_verified_volumes_for_completeness(admin_client, db):
+    for title in ("Reine des batailles", "Le Faucon éternel"):
+        _insert_item(db, title=title, isbn=None, authors="David Gemmell", owned=1, series_name="La Reine Faucon")
+    _insert_item(db, title="L'Épée de l'orage", isbn=None, authors="David Gemmell", owned=1, series_name="Rigante")
+    db.commit()
+
+    hub = admin_client.get("/series").text
+    assert "2 / 2 volumes owned" in hub
+    assert "1 / 4 volumes owned" in hub
+    assert re.search(r'data-series-name="La Reine Faucon"[^>]+data-hc-missing="0"', hub)
+    assert re.search(r'data-series-name="Rigante"[^>]+data-hc-missing="3"', hub)

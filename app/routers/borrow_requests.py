@@ -20,7 +20,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from starlette.background import BackgroundTask
 
 from app.row_ids import RowId
-from app import i18n
+from app import i18n, nav
 from app.auth import require_role
 from app.database import get_db
 from app.features import require_feature
@@ -66,6 +66,7 @@ def _redirect(url: str, result: br.Result) -> RedirectResponse:
 
 @router.post("/items/{item_id}/borrow-request")
 async def request_item(
+    request: Request,
     item_id: RowId,
     note: str = Form(""),
     user=Depends(require_role("viewer")),
@@ -85,8 +86,8 @@ async def request_item(
         # The same answer `require_role` gives an /api/ path.
         return HTMLResponse("Forbidden", status_code=403)
     if result.code == br.UNAVAILABLE:
-        return RedirectResponse(url=f"/item/{item_id}?borrow=unavailable", status_code=303)
-    return _redirect(f"/item/{item_id}?borrow=requested", result)
+        return RedirectResponse(url=nav.item_url(item_id, request.query_params, borrow=br.UNAVAILABLE), status_code=303)
+    return _redirect(nav.item_url(item_id, request.query_params, borrow=br.REQUESTED), result)
 
 
 @router.post("/borrow-requests/{request_id}/approve")

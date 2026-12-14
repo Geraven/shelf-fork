@@ -195,3 +195,18 @@ class TestUpdateItemRedirect:
         )
         assert resp.status_code == 303
         assert resp.headers["location"] == f"/item/{item_id}?from=stats"
+
+
+def test_series_volume_deletion_returns_to_the_series_until_the_last_volume(editor_client, db):
+    one = _insert_item(db, title="First volume", isbn=None, series_name="Example Saga")
+    two = _insert_item(db, title="Second volume", isbn=None, series_name="Example Saga")
+    db.commit()
+
+    def delete_volume(item):
+        page = f"http://testserver/item/{item}?from=books&series_scope=series&via_series=Example+Saga"
+        result = editor_client.delete(f"/api/items/{item}", headers={"HX-Current-URL": page})
+        assert result.status_code == 200
+        return result.headers["HX-Redirect"]
+
+    assert delete_volume(one) == "/series/Example%20Saga?from=books&series_scope=series"
+    assert delete_volume(two) == "/catalogue?book_group=books&series_scope=series"

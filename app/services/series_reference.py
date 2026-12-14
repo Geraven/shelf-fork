@@ -90,8 +90,9 @@ def select_volumes(rows, local):
     def score(books):
         return sum(
             _same_title(books[pos]["title"], item["title"])
-            for item in local
             if (pos := item["series_position"]) in books
+            else pos is None and any(_same_title(book["title"], item["title"]) for book in books.values())
+            for item in local
         )
 
     ranked = sorted(groups.values(), key=lambda group: (score(group), len(group)), reverse=True)

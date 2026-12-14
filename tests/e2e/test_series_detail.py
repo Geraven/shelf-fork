@@ -151,7 +151,7 @@ def test_remove_all_on_the_page_lands_on_the_list(live_server, authed_page):
     card.get_by_test_id("remove-all").click()
     with authed_page.expect_navigation():
         card.get_by_test_id("remove-all-confirm").click()
-    assert authed_page.url == f"{base}/series"
+    assert authed_page.url == f"{base}/catalogue?series_scope=series"
     expect(authed_page.locator(f'[data-testid="series-card"][data-series-name="{name}"]')).to_have_count(0)
 
 
@@ -165,7 +165,7 @@ def test_the_list_card_title_opens_the_page(live_server, authed_page):
     card = authed_page.locator(f'[data-testid="series-card"][data-series-name="{name}"]')
     with authed_page.expect_navigation():
         card.get_by_test_id("series-card-link").click()
-    assert unquote(authed_page.url) == f"{base}/series/{name}"
+    assert unquote(authed_page.url) == f"{base}/series/{name}?from=series"
     expect(authed_page.get_by_test_id("series-title")).to_have_text(name)
 
 

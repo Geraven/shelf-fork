@@ -12,3 +12,9 @@
 - Lanfeust Odyssey identifie les tomes 9 et 10 après le tome 8.
 - Le Sorceleur reconnaît la numérotation des romans et Justice League New 52 celle des albums français.
 - La recherche ne modifie aucun exemplaire, ne transforme aucun tome manquant en achat et ne présente pas une liste documentaire partielle comme complète.
+
+## Nombre de volumes parus
+
+- Le compteur compare les volumes possédés aux volumes déjà parus dans le cycle, la saison et le découpage identifiés. Il reste utilisable pour une série en cours.
+- Sans liste de référence, afficher seulement le nombre de volumes possédés. Un intervalle de numérotation seul ne crée pas de suggestion d’achat.
+- Deux parties imprimées peuvent partager un numéro et compter séparément. Les rééditions d’une même partie ne comptent qu’une fois.

@@ -20,7 +20,7 @@ def test_tools_closes_on_escape_outside_click_and_account(destination, live_serv
     page.keyboard.press("Enter")
     expect(panel).to_be_visible()
     page.keyboard.press("Tab")
-    expect(panel.locator('[data-nav-tab="catalogue"]')).to_be_focused()
+    expect(panel.locator('[data-nav-tab="browse"]')).to_be_focused()
     page.keyboard.press("Escape")
     expect(panel).to_be_hidden()
     expect(button).to_be_focused()

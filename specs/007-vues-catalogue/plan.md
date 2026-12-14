@@ -9,3 +9,9 @@ Intégration de la maquette validée. Fournir un habillage commun aux pages d’
 Partager le gabarit et les couleurs entre les écrans applicatifs. Conserver la page de vérification en librairie autonome pour le cache hors ligne et lui appliquer la même palette, les mêmes titres et un retour direct. Réutiliser la liste des destinations autorisées pour Outils et Compte. Respecter les URL existantes et les jetons de thème communs. Vérifier les parcours sur téléphone et ordinateur sous Ingress, le catalogue avancé, le journal, les statistiques, les permissions et le mode hors ligne.
 
 Sur téléphone, transformer la grille des catégories en une ligne de liens. Donner à chaque lien une zone tactile d’au moins 44 px et remettre le lien actif dans la partie visible après une navigation, sans faire défiler la page.
+
+## Navigation contextuelle
+
+Réutiliser les pages et les filtres existants. Construire les destinations de retour à partir d’une section autorisée et de paramètres connus, avec le nom de la série encodé dans le chemin local. Transmettre le même contexte aux liens détaillés et à la frise. Garder le fonctionnement avec le préfixe Ingress. Vérifier les deux hiérarchies et la restauration des filtres.
+
+Réutiliser le contexte validé du catalogue dans les redirections de couverture et de prêt. Les actions HTMX restées sur place conservent l’URL. Les retours après suppression ou dissolution mènent à une page encore disponible.

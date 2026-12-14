@@ -2,15 +2,7 @@
 {% set library_section = origin %}
 {% block title %}{{ series.name }} — {{ _('Library') }}{% endblock %}
 {% block content %}
-{% if origin == 'buy' %}
-<a href="{{ base_path }}/to-buy" class="library-back" data-testid="series-back">&larr; {{ _('To buy') }}</a>
-{% elif origin == 'recent' %}
-<a href="{{ base_path }}/" class="library-back" data-testid="series-back">&larr; {{ _('Recently added') }}</a>
-{% elif origin in library_book_groups %}
-<a href="{{ base_path }}/catalogue?book_group={{ origin }}" class="library-back" data-testid="series-back">&larr; {{ _('Novels') if origin == 'books' else _(library_book_groups[origin]) }}</a>
-{% else %}
-<a href="{{ base_path }}/catalogue?series_scope=series" class="library-back" data-testid="series-back">&larr; {{ _('Back to collection') }}</a>
-{% endif %}
+<a href="{{ base_path }}{{ back.path }}" class="library-back" data-testid="series-back">&larr; {{ _(back.label) }}</a>
 <header class="library-detail-head">
     <div class="library-cover cover-card" data-cover-shape="{{ cover_shape(series_cover.media_type if series_cover else '') }}">
         {% if series_cover %}<img src="{{ base_path }}/{{ series_cover.cover_path }}" alt="">
@@ -22,7 +14,10 @@
         <p class="library-meta">{{ series_author or '' }}{{ ' · ' if series_author and series_year else '' }}{{ series_year or '' }}</p>
         {% endif %}
         {% if series.book_family %}
-        <p class="library-count">{{ _('%(owned)s / %(total)s volumes owned', owned=stored.total - stored.missing - stored.wishlisted if stored and stored.total else series.owned_count, total=stored.total if stored and stored.total else '?') }}</p>
+        <p class="library-count">{% if stored and stored.total %}{{ _('%(owned)s / %(total)s volumes owned', owned=stored.total - stored.missing - stored.wishlisted, total=stored.total) }}{% else %}{{ _('%(n)s owned', n=series.owned_count) }}{% endif %}</p>
+        {% endif %}
+        {% if stored and stored.source == 'bibliography' and stored.books %}
+        <a class="library-back" href="{{ stored.books[0].reference_url }}">{{ _('Source') }}</a>
         {% endif %}
     </div>
 </header>

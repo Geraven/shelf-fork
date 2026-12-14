@@ -6,18 +6,19 @@ Hardcover entries can be added to the wishlist through add-to-shelf.
 """
 import json
 import logging
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 
-from app import browse_filters, household, i18n
+from app import browse_filters, household, i18n, nav
 from app.auth import require_role
 from app.features import feature_enabled, require_feature
 from app.config import BOOK_MEDIA_TYPES
 from app.database import gc_orphaned_series_meta, get_db, get_setting
 from app.routers import items_common
 from app.services import lists
-from app.services import buy_links, hardcover, series_completeness, series_names, series_reference
+from app.services import buy_links, hardcover, published_series, series_completeness, series_names, series_reference
 from app.services.series_list import find_gaps, series_list  # noqa: F401  find_gaps re-exported: pages.py:28, tests/test_series.py:8
 
 logger = logging.getLogger(__name__)
@@ -88,13 +89,31 @@ async def series_page(request: Request, q: str = "", _=Depends(require_role("vie
                       __=Depends(require_feature("series"))):
     templates = request.app.state.templates
     q = q.strip()[:MAX_SERIES_NAME]
+    group = request.query_params.get("book_group", "")
+    if group not in browse_filters.BOOK_GROUPS:
+        group = ""
+    completion = request.query_params.get("completion", "")
+    if completion not in ("complete", "incomplete"):
+        completion = ""
+    state = {key: value for key, value in {"book_group": group, "completion": completion}.items() if value}
+    links = {key: urlencode({k: v for k, v in {**state, "q": q, "book_group": key}.items() if v})
+             for key in ("", *browse_filters.BOOK_GROUPS)}
     unassigned_total = 0
     unassigned_items: list[dict] = []
     with get_db() as db:
-        series = series_list(db, q=q or None)
-        all_series_names = _all_series_names(db) if q else [s["name"] for s in series]
+        series = series_list(db, q=q or None, book_group=group)
+        ungrouped = published_series.unassigned_volumes(db)
+        for entry in series:
+            volumes = [item for item in entry["items"] if item["media_type"] in BOOK_MEDIA_TYPES]
+            reference = published_series.released(published_series.for_series(entry["name"], volumes))
+            if reference:
+                holdings = published_series.include_unassigned(reference, volumes, ungrouped)
+                owned = series_completeness.classify(reference, holdings).count("owned")
+                entry.update(owned_count=owned, hc_total=len(reference), hc_missing=len(reference) - owned,
+                             hc_checked_at=None, reference_source="bibliography")
+        all_series_names = _all_series_names(db) if q or group else [s["name"] for s in series]
         has_hardcover = bool(get_setting(db, "hardcover_token"))
-        if not q:
+        if not q and not group:
             _unassigned_where = (
                 "(series_name IS NULL OR TRIM(series_name) = '') "
                 f"AND media_type IN ({','.join('?' * len(UNASSIGNED_MEDIA_TYPES))})"
@@ -117,6 +136,11 @@ async def series_page(request: Request, q: str = "", _=Depends(require_role("vie
             "series_list": series,
             "series_names": all_series_names,
             "q": q,
+            "group": group,
+            "group_links": links,
+            "clear_query": urlencode(state),
+            "completion": completion,
+            "entry_query": nav.library_back({**state, "from": "series", "q": q})["query"],
             "has_hardcover": has_hardcover,
             # The radar needs both flags; every watch control hides otherwise.
             "radar_on": feature_enabled("release_radar") and feature_enabled("hardcover"),
@@ -148,7 +172,7 @@ async def series_detail_page(request: Request, name: str, _=Depends(require_role
         # legacy padded name opens its page with its items.
         # Book rows only, as in the check route (#271).
         local = db.execute(
-            "SELECT id, title, owned, hardcover_book_id, series_position, series_label, cover_path, "
+            "SELECT id, title, authors, owned, hardcover_book_id, series_position, series_label, cover_path, "
             f"{lists.WISHLISTED_SQL} AS wishlisted FROM items_live i "
             f"WHERE {_MATCH_SERIES} AND i.media_type IN {_BOOK_FAMILY_IN}",
             (name, *BOOK_FAMILY_TYPES),
@@ -162,12 +186,21 @@ async def series_detail_page(request: Request, name: str, _=Depends(require_role
         has_hardcover = bool(get_setting(db, "hardcover_token"))
         cfg = buy_links.configured(db) if feature_enabled("buy_links") else None
 
-    books = series_completeness.parse_stored_books(row["hc_books"]) if row is not None and row["hc_books"] else None
+        cached = series_completeness.parse_stored_books(row["hc_books"]) if row is not None and row["hc_books"] else None
+        bibliography = published_series.for_series(entry["name"], local)
+        books = published_series.released(bibliography or cached)
+        if bibliography:
+            local = published_series.include_unassigned(books, local, published_series.unassigned_volumes(db))
     stored = series_completeness.build_result(entry["name"], books, local, cfg) if books is not None else None
 
     origin = request.query_params.get("from", "")
-    if origin not in (*browse_filters.BOOK_GROUPS, "buy", "recent"):
-        origin = ""
+    if origin not in (*browse_filters.BOOK_GROUPS, "catalogue", "series", "buy", "recent"):
+        origin = "catalogue"
+    state = {**request.query_params, "from": origin}
+    if not request.query_params.get("from"):
+        state.setdefault("series_scope", "series")
+    back = nav.library_back(state)
+    volume_query = f'{back["query"]}&' + urlencode({"via_series": entry["name"]})
     summary_items = entry["items"]
     years = [item["publish_year"] for item in summary_items if isinstance(item["publish_year"], int) and item["publish_year"] > 0]
     return templates.TemplateResponse(
@@ -175,6 +208,8 @@ async def series_detail_page(request: Request, name: str, _=Depends(require_role
         {
             "series": entry,
             "origin": origin,
+            "back": back,
+            "volume_query": volume_query,
             "series_cover": next((item for item in summary_items if item["cover_path"]), None),
             "series_author": next((item["authors"] for item in summary_items if item["authors"]), None),
             "series_year": min(years) if years else None,
@@ -202,7 +237,7 @@ async def check_series(name: str = "", online: bool = False, _=Depends(require_r
         cfg = buy_links.configured(db) if on else None
         # Only the book family has a bibliographic reference list.
         local = db.execute(
-            "SELECT id, title, owned, hardcover_book_id, series_position, series_label, cover_path, media_type, language, "
+            "SELECT id, title, authors, owned, hardcover_book_id, series_position, series_label, cover_path, media_type, language, "
             "EXISTS (SELECT 1 FROM item_tags it JOIN tags_live t ON t.id = it.tag_id "
             "WHERE it.item_id = i.id AND LOWER(t.name) IN ('bd', 'comic', 'comics', 'manga', 'mangas')) AS comic_tag, "
             f"{lists.WISHLISTED_SQL} AS wishlisted FROM items_live i "
@@ -222,6 +257,11 @@ async def check_series(name: str = "", online: bool = False, _=Depends(require_r
             return JSONResponse({"ok": False, "message": i18n.gettext(
                 "Only a series with a book in it can be checked on Hardcover.")},
                 status_code=409)
+        bibliography = published_series.for_series(name, local)
+        if bibliography:
+            books = published_series.released(bibliography)
+            local = published_series.include_unassigned(books, local, published_series.unassigned_volumes(db))
+            return series_completeness.build_result(name, books, local, cfg)
 
     if online and not local:
         return {"ok": False, "message": i18n.gettext("Series not found")}
@@ -233,7 +273,8 @@ async def check_series(name: str = "", online: bool = False, _=Depends(require_r
         )
     if books is None and token:
         books = await hardcover.get_series_books(name, token)
-    if books is None:
+    books = published_series.released(books)
+    if not books:
         message = (i18n.gettext("No verified volume list for this edition. Try again later or check the series name.")
                    if online else i18n.gettext("Series not found on Hardcover (or lookup failed)"))
         return {"ok": False, "message": message}

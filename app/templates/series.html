@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}{{ _('Series') }} — Shelf{% endblock %}
+{% set library_section = 'series' %}
+{% block title %}{{ _('Series') }} — {{ _('Library') }}{% endblock %}
 {% block content %}
 {% set can_edit = user and user.role in ('admin', 'editor') %}
 {% set radar = radar_on and has_hardcover %}
@@ -9,19 +10,31 @@
     {% include "fragments/series_release_actions.html" %}
 </div>
 
-{% if series_list or q %}
+<div x-data="seriesFilter" data-completion="{{ completion }}">
+<nav aria-label="{{ _('Book category') }}" class="library-segments library-series-groups">
+    {% for key, label in [('', _('All'))] + (library_book_groups.items()|list) %}
+    <a href="{{ base_path }}/series{% if group_links[key] %}?{{ group_links[key] }}{% endif %}"
+       {% if group == key %}aria-current="page"{% endif %} data-series-context>
+        {{ _('Novels') if key == 'books' else _(label) }}
+    </a>
+    {% endfor %}
+</nav>
+
+{% if series_list or q or group %}
 <form method="get" action="{{ base_path }}/series" class="flex flex-wrap items-center gap-2 mb-4" role="search" data-testid="series-search-form">
+    {% if group %}<input type="hidden" name="book_group" value="{{ group }}">{% endif %}
+    <input type="hidden" name="completion" value="{{ completion }}" x-ref="completionInput"{% if not completion %} disabled{% endif %}>
     <input type="search" name="q" value="{{ q }}" maxlength="1000" placeholder="{{ _('Search series') }}" aria-label="{{ _('Search series') }}"
            class="px-3 py-1.5 bg-shelf-card border border-shelf-border rounded-lg text-sm w-64 max-w-full" data-testid="series-search">
     <button type="submit" class="px-3 py-1.5 bg-shelf-card border border-shelf-border text-shelf-muted rounded-lg text-sm hover:text-shelf-text hover:border-shelf-accent/50 transition-colors" data-testid="series-search-submit">{{ _('Search') }}</button>
-    {% if q %}<a href="{{ base_path }}/series" class="text-sm text-shelf-accent2 hover:underline" data-testid="series-search-clear">{{ _('Clear') }}</a>{% endif %}
+    {% if q %}<a href="{{ base_path }}/series{% if clear_query %}?{{ clear_query }}{% endif %}" data-series-context class="text-sm text-shelf-accent2 hover:underline" data-testid="series-search-clear">{{ _('Clear') }}</a>{% endif %}
 </form>
+{% endif %}
 {% if q %}
 <p class="text-sm text-shelf-muted mb-4 wrap-anywhere" data-testid="series-search-count">{% set n = series_list|length %}{{ ngettext('%(num)s series matches “%(q)s”', '%(num)s series match “%(q)s”', n, num=n, q=q) }}</p>
 {% endif %}
-{% endif %}
 
-{% if not series_list and q %}
+{% if not series_list and (q or group) %}
 <div class="text-center py-16 text-shelf-muted" data-testid="series-search-empty">
     <p class="text-lg mb-1">{{ _('No series match your search.') }}</p>
 </div>
@@ -32,16 +45,15 @@
 </div>
 {% endif %}
 
-<div x-data="seriesFilter">
 {% if series_list %}
 <div class="flex items-center gap-2 mb-4" data-testid="series-filter">
-    <button @click="setFilter('all')" data-testid="filter-all"
+    <button @click="setFilter('all')" :aria-pressed="filter === 'all'" data-testid="filter-all"
             :class="filter === 'all' ? 'bg-shelf-accent/20 text-shelf-accent2' : 'text-shelf-muted hover:text-shelf-text'"
             class="px-3 py-1 rounded-lg text-xs border border-shelf-border transition-colors">{{ _('All') }}</button>
-    <button @click="setFilter('complete')" data-testid="filter-complete"
+    <button @click="setFilter('complete')" :aria-pressed="filter === 'complete'" data-testid="filter-complete"
             :class="filter === 'complete' ? 'bg-shelf-accent/20 text-shelf-accent2' : 'text-shelf-muted hover:text-shelf-text'"
             class="px-3 py-1 rounded-lg text-xs border border-shelf-border transition-colors">{{ _('Complete') }}</button>
-    <button @click="setFilter('incomplete')" data-testid="filter-incomplete"
+    <button @click="setFilter('incomplete')" :aria-pressed="filter === 'incomplete'" data-testid="filter-incomplete"
             :class="filter === 'incomplete' ? 'bg-shelf-accent/20 text-shelf-accent2' : 'text-shelf-muted hover:text-shelf-text'"
             class="px-3 py-1 rounded-lg text-xs border border-shelf-border transition-colors">{{ _('Incomplete') }}</button>
 </div>
@@ -61,7 +73,7 @@
         <p class="text-sm text-shelf-muted mt-2">{{ _("These books don't belong to a series yet. Open one and set a series on its edit page to move it into a series card.") }}</p>
         <div class="flex gap-3 mt-4 overflow-x-auto pb-2">
             {% for item in unassigned_items %}
-            <a href="{{ base_path }}/item/{{ item.id }}?from=series" class="shrink-0 w-20 group" title="{{ item.title }}">
+            <a href="{{ base_path }}/item/{{ item.id }}?{{ entry_query }}" data-series-context class="shrink-0 w-20 group" title="{{ item.title }}">
                 <div class="relative">
                     {% if item.cover_path %}
                     <img src="{{ base_path }}/{{ item.cover_path }}" alt="" class="w-20 h-30 object-cover rounded-lg border border-shelf-border group-hover:border-shelf-accent/50" style="height:120px" loading="lazy">

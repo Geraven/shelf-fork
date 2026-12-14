@@ -375,32 +375,33 @@ def test_back_context_survives_lazy_panel_search_link_and_unlink(
     db.commit()
     query = "?" + urlencode({"from": origin})
     suffix = f"?from={key}" if key else ""
+    transport = "?" + urlencode({"navigation": f"from={key}"}) if key else ""
     base = f"/api/related-media/items/{a}"
 
     detail = editor_client.get(f"/item/{a}{query}")
-    assert f'hx-get="{base}/panel{suffix}"' in detail.text
+    assert f'hx-get="{base}/panel{transport}"' in detail.text
     assert _format_block(detail.text).hrefs == [f"/item/{b}{suffix}"]
 
-    panel = editor_client.get(f"{base}/panel{query}")
-    assert f'hx-get="{base}/search{suffix}"' in panel.text
-    assert f'hx-delete="{base}/links/{b}{suffix}"' in panel.text
+    panel = editor_client.get(f"{base}/panel{transport or query}")
+    assert f'hx-get="{base}/search{transport}"' in panel.text
+    assert f'hx-delete="{base}/links/{b}{transport}"' in panel.text
     assert "hx-swap-oob" not in panel.text
 
-    search = editor_client.get(f"{base}/search", params={"q": "Novel ebook", "from": origin})
+    search = editor_client.get(f"{base}/search", params={"q": "Novel ebook", **({"navigation": f"from={key}"} if key else {"from": origin})})
     assert f'value="{c}"' in search.text
-    assert f'hx-post="{base}/links{suffix}"' in search.text
+    assert f'hx-post="{base}/links{transport}"' in search.text
 
     linked = editor_client.post(
-        f"{base}/links{query}", data={"other_item_id": str(c), "link_type": "format"},
+        f"{base}/links{transport or query}", data={"other_item_id": str(c), "link_type": "format"},
     )
     assert linked.status_code == 200
-    assert f'hx-get="{base}/search{suffix}"' in linked.text
-    assert f'hx-delete="{base}/links/{c}{suffix}"' in linked.text
+    assert f'hx-get="{base}/search{transport}"' in linked.text
+    assert f'hx-delete="{base}/links/{c}{transport}"' in linked.text
     assert set(_format_block(linked.text, oob=True).hrefs) == {
         f"/item/{b}{suffix}", f"/item/{c}{suffix}",
     }
 
-    unlinked = editor_client.delete(f"{base}/links/{c}{query}")
+    unlinked = editor_client.delete(f"{base}/links/{c}{transport or query}")
     assert unlinked.status_code == 200
     assert _format_block(unlinked.text, oob=True).hrefs == [f"/item/{b}{suffix}"]
     if not key:

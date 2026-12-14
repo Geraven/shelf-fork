@@ -119,3 +119,31 @@ class TestBuildResult:
         assert all("status" not in b and "series_name" not in b and "buy_links" not in b
                    for b in books)
         assert result["books"][0] is not books[0]
+
+
+def test_published_series_matches_split_editions_without_counting_duplicates():
+    from app.services import published_series
+
+    rows = [
+        {**_local(1, "Justicière — Première partie", 3), "series_label": "3a", "authors": "Brandon Sanderson"},
+        {**_local(2, "Justicière, partie 1", 3), "series_label": "3 (partie 1)", "authors": "Brandon Sanderson"},
+    ]
+    books = published_series.for_series("Les Archives de Roshar", rows)
+    result = sc.build_result("Les Archives de Roshar", books, rows, None)
+    assert result["total"] == 10
+    assert result["missing"] == 9
+    assert result["books"][4]["status"] == "owned"
+    assert result["books"][5]["status"] == "missing"
+    assert result["books"][5]["number"] == "3 (partie 2)"
+    assert not result.get("local_volumes")
+
+
+def test_published_books_exclude_future_entries_and_match_unnumbered_holdings():
+    from app.services import published_series
+
+    rows = [{**_local(1, "L’épée de l’orage"), "authors": "David Gemmell"}]
+    books = published_series.for_series("Rigante", rows)
+    future = {"title": "Upcoming", "release_date": "9999-12-01"}
+    assert published_series.released(books + [future]) == books
+    assert sc.classify(books, rows) == ["owned", "missing", "missing", "missing"]
+    assert published_series.for_series("Rigante", [{**rows[0], "authors": "Another Author"}]) is None

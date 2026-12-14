@@ -8,10 +8,12 @@ from tests.e2e.conftest import insert_item
 pytestmark = pytest.mark.e2e
 
 
-@pytest.mark.parametrize("origin", ["", "?from=stats"])
+@pytest.mark.parametrize("origin", [
+    "", "?from=stats", "?from=books&series_scope=series&q=Format&via_series=Format+Saga",
+])
 def test_first_format_link_and_last_unlink_need_no_reload(live_server, authed_page, origin):
     page = authed_page
-    item_id = insert_item(live_server["data_dir"], title="Format refresh novel")
+    item_id = insert_item(live_server["data_dir"], title="Format refresh novel", series_name="Format Saga")
     audio_id = insert_item(
         live_server["data_dir"], title="Format refresh audio", media_type="audiobook",
     )

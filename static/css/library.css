@@ -400,6 +400,20 @@
 .library-table tbody th { width: 45%; font-weight: 640; }
 .library-table tbody tr:last-child > * { border-bottom: 0; }
 .library-table a:hover { text-decoration: underline; }
+.library-table :is(th, td) { overflow-wrap: anywhere; }
+.library-row-title { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .65rem; }
+.library-row-cover {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    aspect-ratio: 2 / 3;
+    border-radius: .25rem;
+    overflow: hidden;
+    background: var(--library-side);
+    color: var(--library-muted);
+}
+.library-row-cover img { width: 100%; height: 100%; object-fit: cover; }
+.library-series-groups { margin-bottom: .85rem; flex-wrap: wrap; }
 
 .library-pagination { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1.5rem; }
 .library-pagination a,
@@ -582,7 +596,9 @@
     .library-book .library-meta, .library-book .library-count { font-size: 0.69rem; }
     .library-controls { gap: 0.4375rem; padding-bottom: 0.75rem; margin-bottom: 0.9375rem; }
     .library-segments a { padding-inline: 0.4375rem; font-size: 0.75rem; }
-    .library-table { min-width: 32rem; }
+    .library-table :is(th, td) { padding: .5rem .3rem; font-size: .75rem; }
+    .library-row-title { gap: .35rem; }
+    .library-row-cover { width: 1.375rem; }
     .library-panel { padding: 0.875rem; }
     .library-detail-head { grid-template-columns: 5.125rem minmax(0, 1fr); gap: 0.8125rem; }
     .library-series-results .volume-step { width: 4.5rem; }

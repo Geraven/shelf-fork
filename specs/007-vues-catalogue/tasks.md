@@ -33,3 +33,19 @@ Validation locale de la phase 4 : 65 parcours Chromium sur le dernier rendu, don
 - [x] T013 Mettre en place les onglets mobiles et vérifier leur géométrie, l’accès à À acheter et le retour à l’accueil sous Ingress.
 
 Validé dans Chromium. Douze parcours couvrent la rangée sur mobile, les six onglets visibles à 390 px en français, le défilement à 320 px et la navigation sous Ingress.
+
+## Phase 6 — Tout, Séries et retours contextuels
+
+- [x] T014 Ajouter Tout et Séries au menu, puis filtrer la vue Séries par rayon.
+- [x] T015 Propager le contexte du catalogue et de Séries jusque dans les fiches et les retours.
+- [x] T016 Ajouter les vignettes dans Liste et stabiliser l’ordre des ajouts récents.
+- [x] T017 Vérifier les parcours catalogue, Séries, lots d’albums et le préfixe Ingress.
+
+Validation locale de la phase 6. Onze parcours Chromium ont couvert les menus, les filtres et la navigation avec le préfixe Ingress simulé. Le parcours de la frise chargée depuis une référence a également été rejoué. Les tests de navigation serveur couvrent les retours du catalogue et de Séries.
+
+## Phase 7 — Retours après une action
+
+- [x] T018 Préserver les retours des fiches pendant les modifications et les changements de couverture.
+- [x] T019 Vérifier les liens de série, les statuts, les prêts et les actions connexes sous Ingress.
+
+Validation locale de la phase 7. Le parcours Romans → La Reine Faucon → Le Faucon éternel a été rejoué dans Chromium sous Ingress après téléversement d’une couverture et changement de statut. Les tests serveur couvrent les quatre variantes de couverture, les prêts et la suppression du dernier tome.

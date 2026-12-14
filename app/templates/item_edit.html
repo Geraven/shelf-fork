@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% set library_section = back.key %}
 {% block title %}{{ _('Edit %(title)s', title=item.title) }} — Shelf{% endblock %}
 {% block head %}
 <script src="{{ base_path }}/static/vendor/html5-qrcode-2.3.8.min.js"></script>
@@ -6,7 +7,7 @@
 {% endblock %}
 {% block content %}
 <div class="max-w-4xl mx-auto" data-item-edit-sections>
-    <a href="{{ base_path }}/item/{{ item.id }}{% if back.key %}?from={{ back.key }}{% endif %}" class="text-shelf-muted hover:text-shelf-text text-sm mb-4 inline-block">&larr; {{ _('Back to item') }}</a>
+    <a href="{{ base_path }}/item/{{ item.id }}{% if back.query %}?{{ back.query }}{% endif %}" class="text-shelf-muted hover:text-shelf-text text-sm mb-4 inline-block">&larr; {{ _('Back to item') }}</a>
 
     <div class="flex items-center justify-between gap-4 mb-6">
         <div>
@@ -93,6 +94,7 @@
 
     <form id="item-edit-form" action="{{ base_path }}/api/items/{{ item.id }}" method="post" enctype="multipart/form-data" class="space-y-4">
         <input type="hidden" name="from" value="{{ back.key }}">
+        <input type="hidden" name="navigation" value="{{ back.query }}">
 
         {% macro field(name, label, value, type="text", placeholder="", step="") %}
         <div>
@@ -415,7 +417,7 @@
             <button type="submit" data-testid="save-btn" class="px-6 py-2 bg-shelf-accent text-white rounded-lg text-sm hover:bg-shelf-accent2 transition-colors">
                 {{ _('Save') }}
             </button>
-            <a href="{{ base_path }}/item/{{ item.id }}{% if back.key %}?from={{ back.key }}{% endif %}" class="px-6 py-2 bg-shelf-hover text-shelf-text rounded-lg text-sm hover:bg-shelf-border transition-colors">
+            <a href="{{ base_path }}/item/{{ item.id }}{% if back.query %}?{{ back.query }}{% endif %}" class="px-6 py-2 bg-shelf-hover text-shelf-text rounded-lg text-sm hover:bg-shelf-border transition-colors">
                 {{ _('Cancel') }}
             </a>
         </div>

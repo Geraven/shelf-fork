@@ -173,7 +173,8 @@ class TestLinks:
         item_href = re.search(r'href="(/series/[^"]+)"', viewer_client.get(f"/item/{item}").text)
         card_href = re.search(r'<a href="(/series/[^"]+)"[^>]*data-testid="series-card-link"',
                               viewer_client.get("/series").text)
-        assert item_href.group(1) == card_href.group(1) == want
+        assert item_href.group(1) == want
+        assert card_href.group(1) == want + "?from=series"
         resp = viewer_client.get(want)
         assert resp.status_code == 200
         assert html_lib.unescape(_h1(resp.text)) == name
@@ -182,7 +183,7 @@ class TestLinks:
         _ember(db)
         db.commit()
         body = viewer_client.get("/series").text
-        assert re.search(r'<a href="/series/Ember%20Saga"[^>]*data-testid="series-card-link"', body)
+        assert re.search(r'<a href="/series/Ember%20Saga\?from=series"[^>]*data-testid="series-card-link"', body)
         assert 'data-series-host="list"' in body
 
     def test_the_list_carries_no_stored_result(self, viewer_client, db):

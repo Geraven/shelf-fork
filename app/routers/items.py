@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+from urllib.parse import parse_qsl
 import os
 import sqlite3
 
@@ -1191,13 +1192,16 @@ async def merge_items(request: Request, _=Depends(require_role("admin"))):
 @router.post("/items/{item_id}")
 async def update_item(request: Request, item_id: row_ids.RowId, _=Depends(require_role("editor"))):
     form = await request.form()
-    back_key = nav.back_target(form.get("from"))["key"]
-    redirect_url = f"/item/{item_id}" + (f"?from={back_key}" if back_key else "")
+    navigation = str(form.get("navigation") or "")[:12000]
+    params = dict(parse_qsl(navigation)) if navigation else {"from": form.get("from")}
+    back = nav.item_back(params)
+    suffix = f'?{back["query"]}' if back["query"] else ""
+    redirect_url = f"/item/{item_id}{suffix}"
     from fastapi.responses import RedirectResponse
     # The edit form's error surface: back to the form with `?error=<code>`,
     # rendered as a banner by the template (copy lives there, keyed on the
     # code — G58). Nothing is saved on any refusal.
-    edit_url = f"/item/{item_id}/edit" + (f"?from={back_key}" if back_key else "")
+    edit_url = f"/item/{item_id}/edit{suffix}"
 
     def _refused(code, **extra):
         url = f"{edit_url}{'&' if '?' in edit_url else '?'}error={code}"
@@ -1519,16 +1523,20 @@ async def backfill_synopses_stream(request: Request, _=Depends(require_role("adm
 
 
 @router.delete("/items/{item_id}")
-async def delete_item(item_id: row_ids.RowId, _=Depends(require_role("editor"))):
+async def delete_item(request: Request, item_id: row_ids.RowId, _=Depends(require_role("editor"))):
     """Move one item to Trash. Reversible from the Trash page: its copies,
     loans, tags, links and scan history stay attached and return with it.
     A second call on the same id is a no-op and still answers 200."""
+    origin = nav.item_page_params(request, item_id)
     with get_db() as db:
         row = db.execute("SELECT title FROM items_live WHERE id = ?", (item_id,)).fetchone()
         title = row["title"] if row else "Item"
         item_write.trash_item(db, item_id)
+        destination = nav.item_back(origin, db=db)["path"] if origin is not None else None
     resp = HTMLResponse('{"ok": true}', headers={"Content-Type": "application/json"})
     resp.headers["HX-Trigger"] = items_common._toast_header(f"Moved to Trash: {title[:50]}")
+    if destination:
+        resp.headers["HX-Redirect"] = destination
     return resp
 
 

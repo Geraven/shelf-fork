@@ -1,4 +1,5 @@
 """The series list — one query for the /series page and the v1 API."""
+from app import browse_filters
 from app.config import BOOK_MEDIA_TYPES
 from app.services import lists, series_completeness, series_names, series_number
 
@@ -21,7 +22,7 @@ def find_gaps(positions: list) -> list[int]:
     return [n for n in range(1, max(ints) + 1) if n not in ints]
 
 
-def series_list(db, *, name: str | None = None, q: str | None = None) -> list[dict]:
+def series_list(db, *, name: str | None = None, q: str | None = None, book_group: str = "") -> list[dict]:
     """Every series in the library, largest first, with its items and metadata.
 
     `name` keeps only the series whose name, outer spaces trimmed, equals it,
@@ -45,6 +46,10 @@ def series_list(db, *, name: str | None = None, q: str | None = None) -> list[di
         # TRIM: a legacy row stored with outer spaces still opens its page.
         where += "AND " + series_names.MATCH_SQL.format(col="i.series_name") + " "
         params.append(series_names.key(name))
+    group_where, group_params = browse_filters.build_where({"book_group": book_group})
+    if group_where:
+        where += "AND " + group_where.removeprefix("WHERE ") + " "
+        params.extend(group_params)
     rows = db.execute(
         "SELECT i.id, i.title, i.authors, i.publish_year, i.cover_path, i.series_name, "
         "i.series_position, i.series_label, i.owned, i.reading_status, i.media_type, i.hardcover_book_id, "

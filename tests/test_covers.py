@@ -2,6 +2,8 @@
 import re
 from unittest.mock import AsyncMock
 
+import pytest
+
 from app.services import provider_result
 
 from tests.conftest import _insert_item
@@ -1058,3 +1060,23 @@ class TestFragmentDefaultsReproduceItemDetailMarkup:
         assert len(upload_tags) == 1
         assert 'hx-swap="none"' in upload_tags[0]
         assert "hx-target" not in upload_tags[0]
+
+
+
+@pytest.mark.parametrize("action", ["cover-select", "cover-url", "cover-upload", "cover-remove"])
+def test_cover_actions_keep_the_same_series_context(editor_client, db, monkeypatch, action):
+    from app.services import covers, manual_cover
+
+    item_id = _insert_item(db, title="Context Volume", isbn=None, series_name="Context Saga")
+    db.commit()
+    monkeypatch.setattr(covers, "_download_to_item", AsyncMock(return_value="covers/new.jpg"))
+    monkeypatch.setattr(manual_cover, "download", AsyncMock(return_value="covers/new.jpg"))
+    query = "from=books&series_scope=series&layout=list&q=Faucon&via_series=Context+Saga"
+    page = f"/item/{item_id}?{query}"
+    options = ({"files": {"cover": ("cover.jpg", TestCoverUpload._jpeg(), "image/jpeg")}}
+               if action == "cover-upload" else {"data": {"url": "https://example.test/a.jpg"}})
+    response = editor_client.post(f"/api/items/{item_id}/{action}", **options,
+                                  headers={"HX-Current-URL": "https://proxy.example/ingress/library" + page})
+    assert response.status_code == 200
+    assert response.headers["HX-Redirect"] == page
+    assert 'href="/series/Context%20Saga?from=books&amp;series_scope=series&amp;layout=list&amp;q=Faucon"' in editor_client.get(page).text
