@@ -7,7 +7,7 @@
     <link rel="manifest" href="{{ base_path }}/static/manifest.webmanifest">
     <meta name="shelf-base" content="{{ base_path }}">
     <link rel="apple-touch-icon" href="{{ base_path }}/static/icons/icon-192.png">
-    <meta name="theme-color" content="#f6f7fb">
+    <meta name="theme-color" content="#f4f6f9">
     <script src="{{ base_path }}/static/js/theme.js"></script>
     <link rel="stylesheet" href="{{ base_path }}/static/css/app.css">
     <script src="{{ base_path }}/static/vendor/htmx-2.0.4.min.js"></script>
@@ -47,106 +47,17 @@
     <!-- Loading bar -->
     <div id="htmx-indicator" class="fixed top-0 left-0 h-0.5 bg-shelf-accent z-100 transition-all duration-300" style="width:0;opacity:0"></div>
 
-    {% if library_shell %}
     {% from "fragments/library_icons.html" import icon as library_icon %}
     <div class="library-shell">
         {% include "fragments/library_sidebar.html" %}
         <div class="library-workspace">
-    {% else %}
-    <!-- Nav -->
-    <nav class="bg-shelf-card border-b border-shelf-border sticky top-0 z-50">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center justify-between h-14">
-                <div class="flex items-center gap-1">
-                    <a href="{{ base_path }}/" class="text-lg font-bold text-shelf-accent2 tracking-tight mr-6">Shelf</a>
-
-                    <!-- Disclosure menu: below lg the full tab row overflows
-                         the bar, so it collapses to this. Settings lives under
-                         the signed-in account menu instead of in this row. -->
-                    <div class="relative lg:hidden" x-data="navMenu"
-                         @click.outside="close()" @keydown.escape.window="close()">
-                        <button type="button" @click="toggle()" data-testid="nav-menu-button"
-                                aria-label="{{ _('Main menu') }}" :aria-expanded="open"
-                                class="px-2 py-2 rounded-md text-shelf-muted hover:text-white hover:bg-shelf-hover transition-colors">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
-                        </button>
-                        <div x-show="open" x-cloak data-testid="nav-menu-panel"
-                             class="absolute left-0 top-full mt-2 w-48 bg-shelf-card border border-shelf-border rounded-lg shadow-xl py-1 z-50">
-                            {# Grouping is decided in app.nav.nav_row; a group is a
-                               heading plus its members here, never a nested disclosure.
-                               A divider opens each group and closes it before a plain
-                               tab, so a tab after a group never reads as its member. #}
-                            {% for entry in nav_row(nav_tabs) %}
-                            {% if entry.kind == "group" %}
-                            {% if not loop.first %}<div data-nav-menu-divider class="my-1 border-t border-shelf-border"></div>{% endif %}
-                            <p data-nav-menu-heading="{{ entry.key }}" class="px-4 pt-2 pb-1 text-[10px] uppercase tracking-wider text-shelf-muted">{{ _(entry.label) }}</p>
-                            {% set links = entry.members %}
-                            {% else %}
-                            {% set links = [entry.tab] %}
-                            {% endif %}
-                            {% for tab in links %}
-                            <a href="{{ base_path }}{{ tab.path }}" data-nav-menu-tab="{{ tab.key }}" class="block px-4 py-2 text-sm font-medium {% if request.url.path == tab.path %}bg-shelf-hover text-white{% else %}text-shelf-muted hover:text-white hover:bg-shelf-hover{% endif %} transition-colors">
-                                {{ _(tab.label) }}
-                            </a>
-                            {% endfor %}
-                            {% if entry.kind == "group" and loop.nextitem and loop.nextitem.kind == "tab" %}<div data-nav-menu-divider class="my-1 border-t border-shelf-border"></div>{% endif %}
-                            {% endfor %}
-                        </div>
-                    </div>
-
-                    {# The tab row. Which tabs fold into a group disclosure (and
-                       when a group shows as a plain tab) is app.nav.nav_row. #}
-                    <div class="hidden lg:flex items-center gap-1">
-                        {% for entry in nav_row(nav_tabs) %}
-                        {% if entry.kind == "group" %}
-                        <div class="relative" x-data="navGroup" data-nav-group="{{ entry.key }}"
-                             @click.outside="close()" @keydown.escape.window="close()" @focusout="leave($event)">
-                            <button type="button" @click="toggle()" data-nav-group-button="{{ entry.key }}"
-                                    aria-haspopup="menu" :aria-expanded="open"
-                                    class="flex items-center gap-1 px-3 py-2 rounded-md text-sm font-medium {% if request.url.path in entry.paths %}bg-shelf-hover text-white{% else %}text-shelf-muted hover:text-white hover:bg-shelf-hover{% endif %} transition-colors">
-                                {{ _(entry.label) }}
-                                <svg class="w-3 h-3 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                            </button>
-                            <div x-show="open" x-cloak data-nav-group-panel="{{ entry.key }}" role="menu"
-                                 class="absolute left-0 top-full mt-2 w-48 bg-shelf-card border border-shelf-border rounded-lg shadow-xl py-1 z-50">
-                                {% for tab in entry.members %}
-                                <a href="{{ base_path }}{{ tab.path }}" data-nav-tab="{{ tab.key }}" role="menuitem" class="block px-4 py-2 text-sm font-medium {% if request.url.path == tab.path %}bg-shelf-hover text-white{% else %}text-shelf-muted hover:text-white hover:bg-shelf-hover{% endif %} transition-colors">
-                                    {{ _(tab.label) }}
-                                </a>
-                                {% endfor %}
-                            </div>
-                        </div>
-                        {% else %}
-                        {% set tab = entry.tab %}
-                        <a href="{{ base_path }}{{ tab.path }}" data-nav-tab="{{ tab.key }}" class="px-3 py-2 rounded-md text-sm font-medium {% if request.url.path == tab.path %}bg-shelf-hover text-white{% else %}text-shelf-muted hover:text-white hover:bg-shelf-hover{% endif %} transition-colors">
-                            {{ _(tab.label) }}
-                        </a>
-                        {% endif %}
-                        {% endfor %}
-                    </div>
-                </div>
-                {% if user %}
-                <div class="flex items-center gap-1">
-                <button id="page-launcher-trigger" type="button" hidden aria-controls="page-launcher" aria-haspopup="dialog"
-                        title="{{ _('Go to page (Ctrl/Cmd+K)') }}" class="px-2 py-2 text-xs text-shelf-muted hover:text-white">{{ _('Go to page') }}</button>
-                {% include "fragments/account_menu.html" %}
-                </div>
-                {% endif %}
-            </div>
+            {# Admin-only; injected by the TemplateResponse wrapper. #}
+            {% if trash_nag %}{% include "fragments/trash_nag.html" %}{% endif %}
+            <main class="library-main">
+                {% block content %}{% endblock %}
+            </main>
         </div>
-    </nav>
-    {% endif %}
-
-    {# Admin-only; `trash_nag` is injected by the TemplateResponse wrapper in
-       app/main.py. Guarded so a hand-built environment without the key still
-       renders (G92). #}
-    {% if trash_nag %}{% include "fragments/trash_nag.html" %}{% endif %}
-
-    <!-- Content -->
-    <main class="{{ 'library-main' if library_shell else 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6' }}">
-        {% block content %}{% endblock %}
-    </main>
-    {% if library_shell %}</div></div>{% endif %}
+    </div>
 
     <!-- Toast container -->
     {% if user %}{% include "fragments/page_launcher.html" %}{% endif %}
@@ -154,7 +65,7 @@
 
     <!-- Keyboard shortcut help button -->
     <button id="shortcut-help-trigger"
-            class="{{ 'library-shortcut' if library_shell else '' }} no-print fixed bottom-4 left-4 z-40 w-8 h-8 bg-shelf-card border border-shelf-border rounded-full text-shelf-muted hover:text-shelf-accent2 hover:border-shelf-accent/50 transition-colors flex items-center justify-center text-sm font-bold shadow-lg"
+            class="library-shortcut no-print fixed bottom-4 left-4 z-40 w-8 h-8 bg-shelf-card border border-shelf-border rounded-full text-shelf-muted hover:text-shelf-accent2 hover:border-shelf-accent/50 transition-colors flex items-center justify-center text-sm font-bold shadow-lg"
             title="{{ _('Keyboard shortcuts (?)') }}">?</button>
 
     <!-- Keyboard shortcuts help modal -->

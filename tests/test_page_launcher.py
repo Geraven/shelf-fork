@@ -40,7 +40,8 @@ def test_launcher_is_request_storage_and_interpreter_free():
     assert not re.search(r'\b(fetch|XMLHttpRequest|localStorage|sessionStorage|eval|innerHTML)\b', script)
     assert 'link.textContent = page.label' in script
     assert 'url.href !== expected.href' in script
-    for tab in nav.NAV_TABS:
+    assert "shelfUrl('/series')" not in script
+    for tab in (t for t in nav.NAV_TABS if t["key"] != "series"):
         assert f"shelfUrl('{tab['path']}')" in script
 
 

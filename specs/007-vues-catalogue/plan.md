@@ -3,3 +3,7 @@
 Conserver le catalogue avancé et l’accueil existants. Ajouter une vue serveur navigable par catégorie qui réutilise la classification du catalogue et les séries de la bibliothèque active. Regrouper les titres par série, garder les titres indépendants et paginer les résultats. Mémoriser le mode via un cookie de préférence. Recalculer les acquisitions à partir des tomes locaux et des références déjà vérifiées. Garder la recherche et les actions existantes de la fiche série. Valider les liens sous Ingress et les trois rendus.
 
 Intégration de la maquette validée. Fournir un habillage commun aux pages d’accueil, de catalogue, d’achats et aux fiches, dans les templates et la feuille de style existants. Préserver les outils avancés et le menu du compte à partir des entrées autorisées de Shelf. Utiliser uniquement des destinations de retour connues. Comparer les écrans de test basés sur un échantillon de la maquette à 1440 × 940 et 390 × 844 avec les parcours de production simulés sous Ingress.
+
+## Extension aux outils et à l’administration
+
+Partager le gabarit et les couleurs entre les écrans applicatifs. Conserver la page de vérification en librairie autonome pour le cache hors ligne et lui appliquer la même palette, les mêmes titres et un retour direct. Réutiliser la liste des destinations autorisées pour Outils et Compte. Respecter les URL existantes et les jetons de thème communs. Vérifier les parcours sur téléphone et ordinateur sous Ingress, le catalogue avancé, le journal, les statistiques, les permissions et le mode hors ligne.

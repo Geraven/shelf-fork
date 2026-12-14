@@ -119,6 +119,58 @@ def test_home_search_keeps_the_selected_book_category_and_series_scope(server, b
         ctx.close()
 
 
+@pytest.mark.parametrize("width", (390, 1440))
+def test_tools_and_administration_share_library_navigation_under_ingress(server, browser, width):
+    ctx = browser.new_context(locale="fr-BE", viewport={"width": width, "height": 844})
+    try:
+        page = _login(ctx, server)
+        home = server["url"] + "/"
+        palette = page.locator(".library-shell").evaluate(
+            "(el) => getComputedStyle(el).backgroundColor"
+        )
+        tools = page.get_by_test_id("library-tools-button")
+        links = page.get_by_test_id("library-tools-panel")
+        nav = page.get_by_test_id("library-main-nav")
+        for key, path in (
+            ("catalogue", "/catalogue"), ("browse", "/browse"),
+            ("journal", "/journal"), ("stats", "/stats"), ("shelf-fill", "/shelf-fill"),
+        ):
+            tools.click()
+            expect(links.locator('[data-nav-tab="series"]')).to_have_count(0)
+            links.locator(f'[data-nav-tab="{key}"]').click()
+            page.wait_for_url(server["url"] + path)
+            expect(nav).to_be_visible()
+            expect(page.locator("main h1.library-heading")).to_be_visible()
+            assert page.locator(".library-shell").evaluate(
+                "(el) => getComputedStyle(el).backgroundColor"
+            ) == palette
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+        for key, path in (
+            ("profile", "/account"), ("libraries", "/libraries"),
+            ("sharing", "/library/sharing"), ("settings", "/settings"),
+        ):
+            page.get_by_test_id("account-menu-button").click()
+            page.get_by_test_id(f"account-menu-{key}").click()
+            page.wait_for_url(server["url"] + path)
+            expect(nav).to_be_visible()
+            expect(page.locator("main h1.library-heading")).to_be_visible()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+        tools.click()
+        links.locator('[data-nav-tab="store"]').click()
+        page.wait_for_url(server["url"] + "/store")
+        page.get_by_role("link", name="Bibliothèque").click()
+        page.wait_for_url(home)
+        page.get_by_test_id("library-tools-button").click()
+        links.locator('[data-nav-tab="browse"]').click()
+        page.locator(".library-brand").click()
+        page.wait_for_url(home)
+        assert_page_clean(page)
+    finally:
+        ctx.close()
+
+
 def test_account_menu_shortcut_help_under_the_prefix(server, browser):
     ctx = browser.new_context(locale="en-US")
     try:
@@ -155,7 +207,7 @@ def test_french_theme_picker_persists_under_the_prefix(server, browser):
         expect(root).to_have_attribute("lang", "fr")
         expect(pg.get_by_role("heading", name="Apparence")).to_be_visible()
         expect(pg.get_by_label("Thème")).to_have_value("light")
-        expect(pg.locator("body")).to_have_css("background-color", "rgb(246, 247, 251)")
+        expect(pg.locator("body")).to_have_css("background-color", "rgb(244, 246, 249)")
         expect(pg.get_by_test_id("account-language").locator("option[value=fr]")).to_have_text("Français")
 
         picker.select_option("dark")

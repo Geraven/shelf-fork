@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% set library_shell = true %}
 {% set library_section = back.key if back.key in library_book_groups or back.key in ('recent', 'buy') else '' %}
 {% block title %}{{ item.title }} — Shelf{% endblock %}
 {% block head %}

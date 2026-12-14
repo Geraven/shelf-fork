@@ -1,0 +1,10 @@
+    {% if radar %}
+    <div class="flex flex-wrap items-center gap-3 mb-4">
+        <a href="{{ base_path }}/upcoming" class="library-link" data-testid="upcoming-link">{{ _('Upcoming releases') }}</a>
+        {% if can_edit %}
+        <button type="button" hx-post="{{ base_path }}/api/series/watch-all" hx-swap="none"
+                class="px-3 py-1.5 bg-shelf-card border border-shelf-border text-shelf-muted rounded-lg text-xs hover:text-shelf-text hover:border-shelf-accent/50 transition-colors"
+                data-testid="watch-all">{{ _('Watch all complete series') }}</button>
+        {% endif %}
+    </div>
+    {% endif %}

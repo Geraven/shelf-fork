@@ -6,16 +6,16 @@ other user data reach SVG text nodes. No JS: hover uses native <title>
 tooltips, which keeps the page fully CSP-compliant.
 
 Visual spec (see .devdocs/archive/completed/STATS_DASHBOARD.md): single-hue marks in the
-brand accent (validated against the dark surface), bars <=24px with 4px
+current theme's accent, bars <=24px with 4px
 rounded data-ends, 2px lines, 10%-opacity area fills, hairline gridlines,
 selective labels in text tokens.
 """
 from markupsafe import escape
 
-MARK = "#6366f1"        # validated vs card surface #1a1d27
-GRID = "#262b3d"        # hairline, one step off the surface
-TEXT_MUTED = "#94a3b8"
-TEXT = "#e2e8f0"
+MARK = "var(--color-shelf-accent)"
+GRID = "var(--color-shelf-border)"
+TEXT_MUTED = "var(--color-shelf-muted)"
+TEXT = "var(--color-shelf-text)"
 
 _FONT = 'font-family="inherit"'
 
@@ -175,7 +175,7 @@ def area_chart(points: list[tuple[str, float]], width: int = 460, height: int = 
         f'<polyline points="{line}" fill="none" stroke="{MARK}" stroke-width="2" '
         f'stroke-linecap="round" stroke-linejoin="round"/>'
         f'{hover}'
-        f'<circle cx="{end_x:.1f}" cy="{end_y:.1f}" r="4" fill="{MARK}" stroke="#1a1d27" stroke-width="2"/>'
+        f'<circle cx="{end_x:.1f}" cy="{end_y:.1f}" r="4" fill="{MARK}" stroke="var(--color-shelf-card)" stroke-width="2"/>'
         f'<text x="{end_x + 8:.1f}" y="{end_y + 3.5:.1f}" fill="{TEXT}" font-size="10">'
         f'{value_prefix}{_fmt(end_value)}{value_suffix}</text>'
         f'{"".join(xlabels)}</svg>'

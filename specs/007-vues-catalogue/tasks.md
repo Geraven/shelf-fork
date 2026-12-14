@@ -19,3 +19,11 @@ Validation après correction : 25 scénarios Ingress et séries, 18 scénarios P
 - [x] T007 Reprendre la grille, l’index et le tableau triable sur les pages du catalogue et à l’accueil.
 - [x] T008 Reprendre les fiches et le tableau d’achats de la maquette avec des métadonnées, des frises et des liens réels.
 - [x] T009 Comparer le rendu dans Chromium aux deux tailles visées et vérifier les parcours sous Ingress.
+
+## Phase 4 : Navigation et style communs
+
+- [x] T010 Étendre le gabarit et les menus de la Bibliothèque aux outils et à l’administration.
+- [x] T011 Harmoniser le catalogue avancé, le journal, les statistiques et les réglages. Clarifier les deux outils spécialisés et retirer le doublon de la navigation.
+- [x] T012 Vérifier le retour à l’accueil, le thème, les routes Ingress et les fonctions existantes.
+
+Validation locale de la phase 4 : 65 parcours Chromium sur le dernier rendu, dont la navigation sous Ingress et la librairie hors ligne. La suite de mise en page a couvert six largeurs de 320 à 1024 pixels. 81 tests Python ciblés validés après les derniers ajustements visuels.

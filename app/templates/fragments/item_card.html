@@ -1,6 +1,6 @@
-<div class="relative">
-<a href="{{ base_path }}/item/{{ item.id }}" class="group relative block" data-item-id="{{ item.id }}" @click.prevent="openOrToggle({{ item.id }}, '{{ base_path }}/item/{{ item.id }}', $event)">
-    <div class="cover-card bg-shelf-card rounded-lg overflow-hidden border border-shelf-border group-hover:border-shelf-accent/50 transition-colors shadow-lg"
+<div class="relative min-w-0">
+<a href="{{ base_path }}/item/{{ item.id }}" class="group relative library-book" data-item-id="{{ item.id }}" @click.prevent="openOrToggle({{ item.id }}, '{{ base_path }}/item/{{ item.id }}', $event)">
+    <div class="cover-card library-cover"
          data-cover-shape="{{ cover_shape(item.media_type) }}"
          :class="selectedIds.includes({{ item.id }}) ? 'ring-2 ring-shelf-accent' : ''">
         {% if item.wishlisted %}
@@ -36,21 +36,12 @@
             </div>
         </div>
         {% if item.cover_path %}
-        <img src="{{ base_path }}/{{ item.cover_path }}" alt="{{ item.title }}" loading="lazy">
+        <img src="{{ base_path }}/{{ item.cover_path }}" alt="" loading="lazy">
         {% else %}
-        <div class="w-full h-full flex flex-col items-center justify-center p-4 text-center bg-linear-to-br from-shelf-card to-shelf-hover">
-            <p class="text-shelf-text text-sm font-medium leading-tight mb-1">{{ item.title[:60] }}</p>
-            {% if item.authors %}<p class="text-shelf-muted text-xs">{{ item.authors[:40] }}</p>{% endif %}
-        </div>
+        <div class="library-cover-placeholder" aria-hidden="true">{{ item.title[:60] }}</div>
         {% endif %}
     </div>
-    <!-- Hover overlay with title -->
-    <div class="absolute inset-0 bg-linear-to-t from-black/80 via-transparent to-transparent rounded-lg opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-3">
-        <div class="min-w-0">
-            <p class="text-white text-sm font-medium truncate">{{ item.title }}</p>
-            {% if item.authors %}<p class="text-gray-300 text-xs truncate">{{ item.authors }}</p>{% endif %}
-        </div>
-    </div>
+    <p class="library-book-title">{{ item.title }}</p>
 </a>
 {% include "fragments/card_credit.html" %}
 {% if item.source == 'romm' %}

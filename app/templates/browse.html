@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ _('Browse') }} — Shelf{% endblock %}
+{% block title %}{{ _('Advanced catalogue') }} — {{ _('Library') }}{% endblock %}
 {% block content %}
 <div x-data="browsePage" data-initial-query="{{ initial_query or '' }}" class="flex flex-col">
     <!-- Bulk Action Bar. order-last + sticky, not fixed: it takes its own height in the
@@ -111,78 +111,74 @@
         </div>
     </div>
 
-    <!-- Header + Filters -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-        <!-- flex-wrap: the h1 is whitespace-nowrap and carries the item count,
-             so this row's width grows with the number of digits in it -- a
-             4-digit collection overflowed a 320px viewport while a 1-digit one
-             fitted. Wrapping makes the row count-independent instead of
-             fitting only until the library grows. -->
-        <div class="flex flex-wrap items-center gap-3">
-            <h1 class="text-2xl font-bold whitespace-nowrap">{{ _('Collection') }} <span id="collection-count" class="text-shelf-muted text-lg font-normal">({{ filtered_total }})</span></h1>
-            <!-- View toggle -->
-            <div class="flex items-center shrink-0 bg-shelf-card border border-shelf-border rounded-lg overflow-hidden" data-testid="view-toggle">
-                <button @click="setView('grid')" :class="viewMode === 'grid' ? 'bg-shelf-accent/20 text-shelf-accent2' : 'text-shelf-muted hover:text-shelf-text'"
-                        class="p-1.5 transition-colors" title="{{ _('Grid view') }}" data-testid="view-grid">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
-                </button>
-                <button @click="setView('list')" :class="viewMode === 'list' ? 'bg-shelf-accent/20 text-shelf-accent2' : 'text-shelf-muted hover:text-shelf-text'"
-                        class="p-1.5 transition-colors" title="{{ _('List view') }}" data-testid="view-list">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
-                </button>
-            </div>
-            <!-- Select mode -->
-            <div class="relative shrink-0">
-                <button @click="toggleSelectMode()"
-                        @mouseenter="maybeShowSelectTip()"
-                        @mouseleave="showSelectTip = false"
-                        :class="selectMode ? 'bg-shelf-accent/20 text-shelf-accent2' : 'bg-shelf-card text-shelf-muted'"
-                        class="px-3 py-1 rounded-lg text-xs border border-shelf-border hover:border-shelf-accent/50 transition-colors">
-                    <span x-text="selectModeLabel"></span>
-                </button>
-                <!-- First-use tooltip -->
-                <div x-show="showSelectTip" x-transition
-                     class="absolute top-full left-0 mt-2 w-48 bg-shelf-card border border-shelf-border rounded-lg p-2 shadow-xl z-50 text-xs text-shelf-muted">
-                    {{ _('Tap items to select them for bulk actions such as moving, type/status/series changes, tagging, or deleting.') }}
-                </div>
-            </div>
-            <template x-if="selectMode">
-                <div class="flex items-center gap-1">
-                    <button @click="selectAll()" class="px-2 py-1 rounded-sm text-xs text-shelf-muted hover:text-shelf-accent2 transition-colors">{{ _('Select All') }}</button>
-                    <button @click="deselectAll()" x-show="selectedIds.length > 0" class="px-2 py-1 rounded-sm text-xs text-shelf-muted hover:text-shelf-accent2 transition-colors">{{ _('Deselect All') }}</button>
-                </div>
-            </template>
-            <!-- Column picker (list view only) -->
-            <div class="relative shrink-0" x-show="viewMode === 'list'">
-                <button @click="columnsOpen = !columnsOpen"
-                        :aria-expanded="columnsOpen"
-                        :class="columnsOpen ? 'bg-shelf-accent/20 text-shelf-accent2' : 'bg-shelf-card text-shelf-muted'"
-                        class="px-3 py-1 rounded-lg text-xs border border-shelf-border hover:border-shelf-accent/50 transition-colors"
-                        data-testid="column-picker">
-                    {{ _('Columns') }}
-                </button>
-                <!-- Column visibility panel -->
-                <div x-show="columnsOpen" x-transition
-                     @click.outside="columnsOpen = false"
-                     class="absolute top-full left-0 mt-2 w-48 bg-shelf-card border border-shelf-border rounded-lg p-2 shadow-xl z-50 max-h-112 overflow-y-auto"
-                     data-testid="column-menu">
-                    {% for col in browse_columns if not col.locked %}
-                    <label class="flex items-center gap-2 px-2 py-1.5 rounded-sm text-xs text-shelf-text hover:bg-shelf-hover cursor-pointer">
-                        <input type="checkbox" :checked="visibleCols.{{ col.name }}" @change="toggleCol('{{ col.name }}')"
-                               data-col="{{ col.name }}"
-                               class="rounded-sm border-shelf-border bg-shelf-bg text-shelf-accent focus:ring-shelf-accent">
-                        <span>{{ _(col.label) }}</span>
-                    </label>
-                    {% endfor %}
-                    <div class="border-t border-shelf-border my-1"></div>
-                    <button @click="resetColumns()"
-                            class="w-full text-left px-2 py-1.5 rounded-sm text-xs text-shelf-muted hover:text-shelf-accent2 hover:bg-shelf-hover transition-colors"
-                            data-testid="columns-reset">
-                        {{ _('Reset to defaults') }}
+    <div class="space-y-4 mb-6 pb-4 border-b border-shelf-border">
+        <header class="relative flex flex-wrap items-center justify-between gap-3">
+            <h1 class="library-heading">{{ _('Advanced catalogue') }} <span id="collection-count" class="text-shelf-muted text-lg font-normal">({{ filtered_total }})</span></h1>
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- View toggle -->
+                <div class="flex items-center shrink-0 bg-shelf-card border border-shelf-border rounded-lg overflow-hidden" data-testid="view-toggle">
+                    <button @click="setView('grid')" :class="viewMode === 'grid' ? 'bg-shelf-accent/20 text-shelf-accent2' : 'text-shelf-muted hover:text-shelf-text'"
+                            class="p-1.5 transition-colors" title="{{ _('Grid view') }}" data-testid="view-grid">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+                    </button>
+                    <button @click="setView('list')" :class="viewMode === 'list' ? 'bg-shelf-accent/20 text-shelf-accent2' : 'text-shelf-muted hover:text-shelf-text'"
+                            class="p-1.5 transition-colors" title="{{ _('List view') }}" data-testid="view-list">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
                     </button>
                 </div>
+                <!-- Select mode -->
+                <div class="shrink-0">
+                    <button @click="toggleSelectMode()"
+                            @mouseenter="maybeShowSelectTip()"
+                            @mouseleave="showSelectTip = false"
+                            :class="selectMode ? 'bg-shelf-accent/20 text-shelf-accent2' : 'bg-shelf-card text-shelf-muted'"
+                            class="px-3 py-1 rounded-lg text-xs border border-shelf-border hover:border-shelf-accent/50 transition-colors">
+                        <span x-text="selectModeLabel"></span>
+                    </button>
+                    <!-- First-use tooltip -->
+                    <div x-show="showSelectTip" x-transition
+                         class="absolute top-full right-0 mt-2 w-48 bg-shelf-card border border-shelf-border rounded-lg p-2 shadow-xl z-50 text-xs text-shelf-muted">
+                        {{ _('Tap items to select them for bulk actions such as moving, type/status/series changes, tagging, or deleting.') }}
+                    </div>
+                </div>
+                <template x-if="selectMode">
+                    <div class="flex items-center gap-1">
+                        <button @click="selectAll()" class="px-2 py-1 rounded-sm text-xs text-shelf-muted hover:text-shelf-accent2 transition-colors">{{ _('Select All') }}</button>
+                        <button @click="deselectAll()" x-show="selectedIds.length > 0" class="px-2 py-1 rounded-sm text-xs text-shelf-muted hover:text-shelf-accent2 transition-colors">{{ _('Deselect All') }}</button>
+                    </div>
+                </template>
+                <!-- Column picker (list view only) -->
+                <div class="shrink-0" x-show="viewMode === 'list'">
+                    <button @click="columnsOpen = !columnsOpen"
+                            :aria-expanded="columnsOpen"
+                            :class="columnsOpen ? 'bg-shelf-accent/20 text-shelf-accent2' : 'bg-shelf-card text-shelf-muted'"
+                            class="px-3 py-1 rounded-lg text-xs border border-shelf-border hover:border-shelf-accent/50 transition-colors"
+                            data-testid="column-picker">
+                        {{ _('Columns') }}
+                    </button>
+                    <!-- Column visibility panel -->
+                    <div x-show="columnsOpen" x-transition
+                         @click.outside="columnsOpen = false"
+                         class="absolute top-full right-0 mt-2 w-48 bg-shelf-card border border-shelf-border rounded-lg p-2 shadow-xl z-50 max-h-112 overflow-y-auto"
+                         data-testid="column-menu">
+                        {% for col in browse_columns if not col.locked %}
+                        <label class="flex items-center gap-2 px-2 py-1.5 rounded-sm text-xs text-shelf-text hover:bg-shelf-hover cursor-pointer">
+                            <input type="checkbox" :checked="visibleCols.{{ col.name }}" @change="toggleCol('{{ col.name }}')"
+                                   data-col="{{ col.name }}"
+                                   class="rounded-sm border-shelf-border bg-shelf-bg text-shelf-accent focus:ring-shelf-accent">
+                            <span>{{ _(col.label) }}</span>
+                        </label>
+                        {% endfor %}
+                        <div class="border-t border-shelf-border my-1"></div>
+                        <button @click="resetColumns()"
+                                class="w-full text-left px-2 py-1.5 rounded-sm text-xs text-shelf-muted hover:text-shelf-accent2 hover:bg-shelf-hover transition-colors"
+                                data-testid="columns-reset">
+                            {{ _('Reset to defaults') }}
+                        </button>
+                    </div>
+                </div>
             </div>
-        </div>
+        </header>
         <!-- Filters: shown inline on large screens, collapsible on small -->
         <div class="flex items-center gap-2 sm:hidden">
             <button @click="filtersOpen = !filtersOpen"
@@ -421,7 +417,7 @@
    surfaces a disabled feature deliberately omits. #}
 <noscript>
     <link rel="stylesheet" href="{{ base_path }}/static/css/browse-nojs.css">
-    <h1 class="text-2xl font-bold mb-4">{{ _('Browse') }}</h1>
+    <h1 class="library-heading mb-4">{{ _('Advanced catalogue') }}</h1>
     <form method="GET" action="{{ base_path }}/browse" class="space-y-2 mb-4">
         {% for name, value in initial_filters.items() %}
         {% if value and name not in ('media_type_filter', 'media_types_filter', 'q') %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endif %}

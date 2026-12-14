@@ -4,32 +4,37 @@
             <span class="library-brand-mark">{{ library_icon('library') }}</span>{{ _('Library') }}
         </a>
         {% if user %}
-        <div class="library-account">{% include "fragments/account_menu.html" %}</div>
+        <nav class="library-account" aria-label="{{ _('Account') }}">{% include "fragments/account_menu.html" %}</nav>
         {% endif %}
     </div>
     {% include "fragments/library_navigation.html" %}
     {% if user %}
-    <div class="library-utilities">
+    <nav class="library-utilities" aria-label="{{ _('Tools') }}">
         {% for tab in nav_tabs if tab.key == 'scan' %}
-        <a href="{{ base_path }}/scan" class="library-utility" data-nav-tab="scan">
+        <a href="{{ base_path }}/scan" class="library-utility" data-nav-tab="scan"
+           {% if request.url.path == tab.path %}aria-current="page"{% endif %}>
             {{ library_icon('scan') }}{{ _('Scan') }}
         </a>
         {% endfor %}
-        <details class="library-tools">
-            <summary class="library-utility">{{ library_icon('tools') }}{{ _('Tools') }}</summary>
-            <nav aria-label="{{ _('Tools') }}" class="library-tools-links">
-                <a href="{{ base_path }}/catalogue" data-nav-tab="catalogue">{{ _('Browse collection') }}</a>
-                {% for tab in nav_tabs if tab.menu|default('') != 'account' and tab.key != 'scan' %}
-                <a href="{{ base_path }}{{ tab.path }}" data-nav-tab="{{ tab.key }}">
-                    {{ _('Advanced catalogue') if tab.key == 'browse' else _(tab.label) }}
+        <details class="library-tools" x-data="libraryTools"
+                 @click.outside="close()" @keydown.escape="dismiss()" @focusout="leave($event)">
+            <summary class="library-utility" data-testid="library-tools-button" x-ref="button">{{ library_icon('tools') }}{{ _('Tools') }}</summary>
+            <div class="library-tools-links" data-testid="library-tools-panel">
+                <a href="{{ base_path }}/catalogue" data-nav-tab="catalogue"
+                   {% if request.url.path == '/catalogue' and not library_section %}aria-current="page"{% endif %}>{{ _('Catalogue') }}</a>
+                {% for tab in nav_tabs if tab.menu|default('') != 'account' and tab.key not in ('scan', 'series') %}
+                <a href="{{ base_path }}{{ tab.path }}" data-nav-tab="{{ tab.key }}"
+                   {% if request.url.path == tab.path %}aria-current="page"{% endif %}>
+                    {% if tab.key == 'browse' %}{{ _('Advanced catalogue') }}
+                    {% else %}{{ _(tab.label) }}{% endif %}
                 </a>
                 {% endfor %}
-            </nav>
+            </div>
         </details>
         <button id="page-launcher-trigger" type="button" hidden aria-controls="page-launcher" aria-haspopup="dialog"
                 class="library-utility library-launcher" aria-label="{{ _('Go to page') }}" title="{{ _('Go to page (Ctrl/Cmd+K)') }}">
             {{ library_icon('search') }}
         </button>
-    </div>
+    </nav>
     {% endif %}
 </aside>

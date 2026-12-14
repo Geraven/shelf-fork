@@ -20,14 +20,14 @@
 :root { color-scheme: dark; }
 :root[data-shelf-theme="light"] {
   color-scheme: light;
-  --color-shelf-bg: #f6f7fb;
+  --color-shelf-bg: #f4f6f9;
   --color-shelf-card: #ffffff;
-  --color-shelf-hover: #eceef7;
-  --color-shelf-accent: #4847b8;
-  --color-shelf-accent2: #3e3b9e;
-  --color-shelf-text: #1d2434;
-  --color-shelf-muted: #526074;
-  --color-shelf-border: #cdd4e2;
+  --color-shelf-hover: #e7edf5;
+  --color-shelf-accent: #2f5076;
+  --color-shelf-accent2: #405c7c;
+  --color-shelf-text: #172538;
+  --color-shelf-muted: #516178;
+  --color-shelf-border: #dce2e9;
   --color-shelf-success: #216747;
   --color-shelf-warning: #855100;
   --color-shelf-error: #a92c3f;

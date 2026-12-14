@@ -8,43 +8,29 @@ a nav-relevant setting goes through `nav_page`, which resets the baseline
 after the test so state never leaks into other files.
 """
 import re
-import sqlite3
 
 import pytest
 from playwright.sync_api import expect
 
 from tests.e2e.conftest import (
-    ADMIN_DISPLAY,
     _csrf_headers,
     assert_page_clean,
-    attach_page_guard,
     insert_item,
 )
 
+from tests.e2e.test_responsive import _MEASURE
+
 pytestmark = pytest.mark.e2e
-
-ALL_NAV_KEYS = (
-    "browse", "scan", "intake", "store", "series", "discover", "stats", "settings", "logs",
-    "music", "periodicals", "shelf-fill",
-)
-
-LONG_DISPLAY_NAME = "Probe Administrator With A Long Name XYZ"  # 40 chars: long enough that an uncapped name overflows de at 1024 (the 28-char design probe value does not, once grouped)
-
-
-# ---------------------------------------------------------------------------
-# (a) / (b) — integration-gated visibility
-# ---------------------------------------------------------------------------
-
 
 def test_unconfigured_instance_hides_intake_and_discover(live_server, nav_page):
     nav_page.goto(f"{live_server['url']}/browse")
     nav_page.wait_for_load_state("networkidle")
 
-    # Series and Stats live inside the Explore disclosure; open it first.
-    nav_page.locator('[data-nav-group-button="explore"]').click()
-    for key in ("browse", "store", "series", "stats"):
+    # Open the shared Tools disclosure.
+    nav_page.get_by_test_id("library-tools-button").click()
+    for key in ("browse", "store", "stats"):
         expect(nav_page.locator(f'[data-nav-tab="{key}"]')).to_be_visible()
-    for key in ("intake", "discover"):
+    for key in ("intake", "discover", "series"):
         expect(nav_page.locator(f'[data-nav-tab="{key}"]')).to_have_count(0)
 
 
@@ -58,6 +44,7 @@ def test_hardcover_token_shows_discover_without_restart(live_server, nav_page):
 
     nav_page.goto(f"{live_server['url']}/browse")
     nav_page.wait_for_load_state("networkidle")
+    nav_page.get_by_test_id("library-tools-button").click()
     expect(nav_page.locator('[data-nav-tab="discover"]')).to_be_visible()
 
 
@@ -92,32 +79,32 @@ def test_navigation_card_round_trips(live_server, nav_page):
     nav_page.wait_for_load_state("networkidle")
 
     form = nav_page.locator('form[action="/api/settings/nav"]')
-    series_cb = form.locator("input[name=series]")
-    expect(series_cb).to_be_checked()
+    journal_cb = form.locator("input[name=journal]")
+    expect(journal_cb).to_be_checked()
 
-    series_cb.uncheck()
+    journal_cb.uncheck()
     with nav_page.expect_navigation():
         form.locator('button[type=submit]').click()
 
     nav_page.goto(f"{base}/browse")
     nav_page.wait_for_load_state("networkidle")
-    expect(nav_page.locator('[data-nav-tab="series"]')).to_have_count(0)
+    expect(nav_page.locator('[data-nav-tab="journal"]')).to_have_count(0)
 
     # Checkbox reflects the persisted state on a fresh render...
     nav_page.goto(f"{base}/settings")
     nav_page.wait_for_load_state("networkidle")
     form = nav_page.locator('form[action="/api/settings/nav"]')
-    expect(form.locator("input[name=series]")).not_to_be_checked()
+    expect(form.locator("input[name=journal]")).not_to_be_checked()
 
     # ...and re-checking it restores the tab.
-    form.locator("input[name=series]").check()
+    form.locator("input[name=journal]").check()
     with nav_page.expect_navigation():
         form.locator('button[type=submit]').click()
 
     nav_page.goto(f"{base}/browse")
     nav_page.wait_for_load_state("networkidle")
-    nav_page.locator('[data-nav-group-button="explore"]').click()
-    expect(nav_page.locator('[data-nav-tab="series"]')).to_be_visible()
+    nav_page.get_by_test_id("library-tools-button").click()
+    expect(nav_page.locator('[data-nav-tab="journal"]')).to_be_visible()
 
 
 def test_configure_jumps_to_the_integrations_tab(live_server, nav_page):
@@ -149,133 +136,30 @@ def test_configure_jumps_to_the_integrations_tab(live_server, nav_page):
 
 
 # ---------------------------------------------------------------------------
-# (e) — responsive layout: no horizontal overflow, row/menu swap, menu nav
+# (e) — responsive layout and return paths
 # ---------------------------------------------------------------------------
 
 
-_ROW_METRICS_JS = """() => {
-    const row = document.querySelector('nav .hidden.lg\\\\:flex');
-    const acct = document.querySelector('[data-testid=account-menu-button]');
-    const de = document.documentElement;
-    return {
-        scrollW: de.scrollWidth, clientW: de.clientWidth, innerW: window.innerWidth,
-        rowRight: row.getBoundingClientRect().right,
-        acctLeft: acct.getBoundingClientRect().left,
-        acctRight: acct.getBoundingClientRect().right,
-    };
-}"""
-
-
-@pytest.mark.parametrize("locale,html_lang", [("de-DE", "de"), ("it-IT", "it")])
-def test_nav_row_fits_across_the_lg_seam_in_long_locales(
-    live_server, browser, nav_page, setup_admin, locale, html_lang
-):
-    """The desktop row must fit from the lg seam (1024) to 1440 px in the
-    longest locales, with every tab configured and a long display name.
-
-    Measures the document and the element boxes (G43): the row ends before the
-    account button, and the button ends inside the viewport. Sub-lg overflow is
-    test_responsive.py's job (its VIEWPORTS run up to 1024).
-    """
+@pytest.mark.parametrize("width", (320, 390, 690, 691, 1024, 1440))
+def test_library_navigation_and_tools_fit_the_viewport(live_server, nav_page, width):
     base = live_server["url"]
-    headers = _csrf_headers(nav_page)
-    resp = nav_page.request.post(
-        f"{base}/api/settings/vision", form={"vision_provider": "ollama"}, headers=headers
-    )
-    assert resp.status in (200, 303)
-    resp = nav_page.request.post(
-        f"{base}/api/settings", form={"hardcover_token": "test-hc-token-e2e"}, headers=headers
-    )
-    assert resp.status in (200, 303)
-
+    nav_page.set_viewport_size({"width": width, "height": 844})
     nav_page.goto(f"{base}/browse")
-    nav_page.wait_for_load_state("networkidle")
-    # Confirm the worst case actually landed before measuring anything.
-    for key in ALL_NAV_KEYS:
-        expect(nav_page.locator(f'[data-nav-tab="{key}"]')).to_have_count(1)
-        expect(nav_page.locator(f'[data-nav-menu-tab="{key}"]')).to_have_count(1)
-
-    db_path = str(live_server["data_dir"] / "shelf.db")
-
-    def set_display_name(name):
-        conn = sqlite3.connect(db_path)
-        try:
-            conn.execute("UPDATE users SET display_name = ?", (name,))
-            conn.commit()
-        finally:
-            conn.close()
-
-    failures = []
-    set_display_name(LONG_DISPLAY_NAME)
-    ctx = browser.new_context(locale=locale)
-    try:
-        page = attach_page_guard(ctx.new_page())
-        page.goto(f"{base}/login")
-        page.fill("input[name=username]", setup_admin["username"])
-        page.fill("input[name=password]", setup_admin["password"])
-        page.click("button[type=submit]")
-        page.wait_for_url(f"{base}/", timeout=10_000)
-
-        page.set_viewport_size({"width": 1024, "height": 900})
-        page.goto(f"{base}/browse")
-        page.wait_for_load_state("networkidle")
-        # Guards: the page is translated and carries the long name.
-        expect(page.locator("html")).to_have_attribute("lang", html_lang)
-        expect(page.get_by_test_id("account-menu-button")).to_contain_text(LONG_DISPLAY_NAME)
-
-        for width in range(1024, 1441, 8):
-            page.set_viewport_size({"width": width, "height": 900})
-            page.goto(f"{base}/browse")
-            expect(page.locator('[data-nav-tab="browse"]')).to_be_visible()
-            m = page.evaluate(_ROW_METRICS_JS)
-            problems = []
-            if m["scrollW"] > m["clientW"]:
-                problems.append(f"scrollWidth {m['scrollW']} > clientWidth {m['clientW']}")
-            if m["rowRight"] > m["acctLeft"]:
-                problems.append(f"row right {m['rowRight']:.0f} > account left {m['acctLeft']:.0f}")
-            if m["acctRight"] > m["innerW"]:
-                problems.append(f"account right {m['acctRight']:.0f} > innerWidth {m['innerW']}")
-            if problems:
-                failures.append(f"{locale} {width}px: " + "; ".join(problems))
-        assert_page_clean(page)
-    finally:
-        ctx.close()
-        set_display_name(ADMIN_DISPLAY)
-
-    assert not failures, "nav row does not fit:\n  " + "\n  ".join(failures)
-
-
-def test_desktop_row_and_hamburger_swap_at_1024(live_server, nav_page):
-    base = live_server["url"]
-    desktop_tab = nav_page.locator('[data-nav-tab="browse"]')
-    menu_button = nav_page.locator('[data-testid="nav-menu-button"]')
-
-    nav_page.set_viewport_size({"width": 1024, "height": 900})
-    nav_page.goto(f"{base}/browse")
-    nav_page.wait_for_load_state("networkidle")
-    expect(desktop_tab).to_be_visible()
-    expect(menu_button).to_be_hidden()
-
-    nav_page.set_viewport_size({"width": 1023, "height": 900})
-    nav_page.goto(f"{base}/browse")
-    nav_page.wait_for_load_state("networkidle")
-    expect(desktop_tab).to_be_hidden()
-    expect(menu_button).to_be_visible()
-
-
-def test_menu_opens_and_navigates_at_narrow_width(live_server, nav_page):
-    base = live_server["url"]
-    nav_page.set_viewport_size({"width": 390, "height": 800})
-    nav_page.goto(f"{base}/browse")
-    nav_page.wait_for_load_state("networkidle")
-
-    panel = nav_page.locator('[data-testid="nav-menu-panel"]')
-    expect(panel).to_be_hidden()
-    nav_page.locator('[data-testid="nav-menu-button"]').click()
+    navigation = nav_page.get_by_test_id("library-main-nav")
+    expect(navigation.get_by_role("link", name="Novels")).to_be_visible()
+    nav_page.get_by_test_id("library-tools-button").click()
+    panel = nav_page.get_by_test_id("library-tools-panel")
     expect(panel).to_be_visible()
-
-    nav_page.locator('[data-nav-menu-tab="stats"]').click()
+    expect(panel.locator('[data-nav-tab="browse"]')).to_have_attribute("aria-current", "page")
+    box = panel.bounding_box()
+    assert box["x"] >= 0 and box["x"] + box["width"] <= width
+    geometry = nav_page.evaluate(_MEASURE)
+    assert geometry["scrollWidth"] <= geometry["clientWidth"] + 1, geometry
+    panel.locator('[data-nav-tab="stats"]').click()
     nav_page.wait_for_url(f"{base}/stats")
+    navigation.get_by_role("link", name="Recently added").click()
+    nav_page.wait_for_url(f"{base}/")
+    assert_page_clean(nav_page)
 
 
 # ---------------------------------------------------------------------------

@@ -27,8 +27,7 @@
     // from this map or mapped to the wrong file.
     var SCRIPTS = {
         setupForm: 'components.js',
-        navMenu: 'components.js',
-        navGroup: 'components.js',
+        libraryTools: 'components.js',
         accountMenu: 'components.js',
         accountModal: 'components.js',
         hardcoverAccount: 'components.js',

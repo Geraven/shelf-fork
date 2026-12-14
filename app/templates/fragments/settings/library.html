@@ -65,7 +65,7 @@
             <div>
                 <span class="block text-sm font-medium text-shelf-muted mb-2">{{ _('Show in navigation') }}</span>
                 <div class="space-y-2">
-                    {% for tab in hideable_nav_tab_states %}
+                    {% for tab in hideable_nav_tab_states if tab.key != "series" %}
                     {# The checkbox means "not manually hidden" and stays enabled even when the
                        tab is auto-hidden or its feature is off, so a preference set now survives
                        configuring the integration or re-enabling the feature later. The Configure

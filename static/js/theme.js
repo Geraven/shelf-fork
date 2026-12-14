@@ -12,7 +12,7 @@
     function apply() {
         const dark = preference === 'dark' || (preference === 'system' && device.matches);
         root.dataset.shelfTheme = dark ? 'dark' : 'light';
-        if (themeColor) themeColor.content = dark ? '#0f1117' : '#f6f7fb';
+        if (themeColor) themeColor.content = dark ? '#0f1117' : '#f4f6f9';
     }
 
     try {

@@ -149,8 +149,10 @@ async def to_buy(request: Request, _=Depends(require_role("viewer")),
     query = browse_query.read_values(request.query_params)["q"].strip()
     with get_db() as db:
         cards = library_catalogue.acquisitions(db, series_list(db), query)
+        radar = (feature_enabled("release_radar") and feature_enabled("hardcover")
+                 and bool(get_setting(db, "hardcover_token")))
     return request.app.state.templates.TemplateResponse(request, "library_to_buy.html", {
-        "cards": cards, "query": query, "search_path": "/to-buy",
+        "cards": cards, "query": query, "search_path": "/to-buy", "radar": radar,
     })
 
 

@@ -5,7 +5,7 @@
     <div class="flex items-center justify-between gap-4 mb-6">
         <div>
             <p class="text-xs text-shelf-muted">{{ _('Catalogue') }}</p>
-            <h1 class="text-2xl font-bold mt-1">{{ _('Periodicals') }}</h1>
+            <h1 class="library-heading mt-1">{{ _('Periodicals') }}</h1>
             <p class="text-sm text-shelf-muted mt-1">{{ _('Browse magazines by continuing publication while keeping every concrete issue as its own Shelf item.') }}</p>
         </div>
         {% if user and user.role in ('admin', 'editor') %}

@@ -10412,3 +10412,12 @@ msgstr "Zur Scan-Warteschlange hinzufügen"
 
 msgid "Saving ISBN…"
 msgstr "ISBN wird gespeichert…"
+
+msgid "Arrange a physical shelf"
+msgstr "Ein physisches Regal einsortieren"
+
+msgid "Check a book in a bookstore"
+msgstr "Ein Buch im Buchladen prüfen"
+
+msgid "Scan an ISBN to see whether you already own the book, even offline."
+msgstr "Scannen Sie eine ISBN, um zu prüfen, ob Sie das Buch bereits besitzen. Das geht auch offline."

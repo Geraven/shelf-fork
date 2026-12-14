@@ -20,34 +20,17 @@ document.addEventListener('alpine:init', function () {
         };
     });
 
-    // base.html — responsive nav disclosure. Below lg the tab row is hidden
-    // and this drives the hamburger dropdown; open state is per-page-load
-    // (every tab is a full navigation), so there is nothing to persist.
-    Alpine.data('navMenu', function () {
+    // library_sidebar.html — keep the native details menu usable without JS.
+    Alpine.data('libraryTools', function () {
         return {
-            open: false,
-            toggle() { this.open = !this.open },
-            close() { this.open = false }
-        };
-    });
-
-    // base.html — one tab-row group disclosure (app.nav.nav_row decides which
-    // tabs fold into one). Several roots live on one page, one per group; the
-    // only page-level listener is the template's @keydown.escape.window, and
-    // Escape closing every open group at once is intended (G91), so no host
-    // marker is needed. Every member is a full navigation: nothing to persist.
-    Alpine.data('navGroup', function () {
-        return {
-            open: false,
-            toggle() { this.open = !this.open },
-            close() { this.open = false },
-            // Keyboard focus leaving the group closes it. Only a real element
-            // outside the root counts: a null relatedTarget (a click on
-            // something unfocusable, or Safari not focusing a clicked link)
-            // is left to @click.outside, so it can't close the panel under
-            // a click that is about to land on a member link.
+            close() { this.$root.open = false },
+            dismiss() {
+                if (!this.$root.open) return;
+                this.close();
+                this.$refs.button.focus();
+            },
             leave(e) {
-                if (e.relatedTarget && !this.$root.contains(e.relatedTarget)) this.open = false;
+                if (e.relatedTarget && !this.$root.contains(e.relatedTarget)) this.close();
             }
         };
     });
@@ -61,7 +44,7 @@ document.addEventListener('alpine:init', function () {
             toggle() { this.open = !this.open },
             close() { this.open = false },
             closeAll() { this.open = false },
-            // As navGroup.leave: Tab past the last item closes the menu.
+            // Tab past the last item closes the menu.
             leave(e) {
                 if (e.relatedTarget && !this.$root.contains(e.relatedTarget)) this.open = false;
             }

@@ -399,9 +399,9 @@ def test_active_tab_is_highlighted(admin_client, db):
     html = admin_client.get("/stats").text
     import re
     anchor = re.search(r'<a[^>]*data-nav-tab="stats"[^>]*>', html).group(0)
-    assert "bg-shelf-hover text-white" in anchor
+    assert 'aria-current="page"' in anchor
     other = re.search(r'<a[^>]*data-nav-tab="store"[^>]*>', html).group(0)
-    assert "text-shelf-muted" in other
+    assert 'aria-current="page"' not in other
 
 
 # --- Rendered groups (app.nav.nav_row through base.html) -----------------------
@@ -415,84 +415,39 @@ def _apply_profile(name):
         conn.commit()
 
 
-def test_everything_renders_both_group_disclosures(admin_client, db):
+def test_everything_uses_the_library_navigation(admin_client, db):
     _set(db, "vision_provider", "ollama")
     _set(db, "hardcover_token", "hc-token")
     _apply_profile("everything")
     html = admin_client.get("/browse").text
-    assert html.count('data-nav-group="explore"') == 1
-    assert html.count('data-nav-group="tools"') == 1
-    for key in ("series", "music", "periodicals", "stats", "journal", "intake", "shelf-fill"):
+    assert 'data-testid="library-main-nav"' in html
+    assert 'data-testid="library-tools-panel"' in html
+    assert 'data-nav-tab="series"' not in html
+    for key in ("music", "periodicals", "stats", "journal", "intake", "shelf-fill"):
         assert html.count(f'data-nav-tab="{key}"') == 1, key
 
 
-def test_standard_shows_explore_and_shelf_fill_as_a_plain_tab(admin_client, db):
+def test_standard_lists_shelf_fill_in_tools(admin_client, db):
     _apply_profile("standard")
     html = admin_client.get("/browse").text
-    assert 'data-nav-group="explore"' in html
-    assert 'data-nav-group="tools"' not in html
+    assert 'data-testid="library-tools-panel"' in html
     assert 'data-nav-tab="shelf-fill"' in html
-    assert 'data-nav-menu-heading="tools"' not in html
+    assert 'data-nav-tab="intake"' not in html
 
 
-def test_minimal_renders_no_group(admin_client, db):
+def test_minimal_keeps_catalogue_access(admin_client, db):
     _apply_profile("minimal")
-    assert "data-nav-group=" not in admin_client.get("/browse").text
-
-
-def test_viewer_gets_no_tools_group(viewer_client, db):
-    _set(db, "vision_provider", "ollama")
-    assert 'data-nav-group="tools"' not in viewer_client.get("/browse").text
-
-
-def test_group_button_is_active_on_a_member_page(admin_client, db):
-    import re
-    pattern = r'<button[^>]*data-nav-group-button="explore"[^>]*>'
-    on_member = re.search(pattern, admin_client.get("/series").text).group(0)
-    assert "bg-shelf-hover text-white" in on_member
-    elsewhere = re.search(pattern, admin_client.get("/browse").text).group(0)
-    assert "text-shelf-muted" in elsewhere
-    assert "bg-shelf-hover text-white" not in elsewhere
-
-
-def test_hamburger_heads_each_group_with_its_members(admin_client, db):
     html = admin_client.get("/browse").text
-    heading = html.index('data-nav-menu-heading="explore"')
-    assert html.index('data-nav-menu-tab="series"', heading) > heading
-    panel_end = html.index('<div class="hidden lg:flex items-center gap-1">')
-    assert heading < panel_end
+    assert 'data-nav-tab="catalogue"' in html
+    assert 'data-nav-tab="shelf-fill"' not in html
 
 
-def _hamburger_sequence(html):
-    """The ☰ panel's children in order: tab keys, '#<group>' headings, '|' dividers."""
-    import re
-    start = html.index('data-testid="nav-menu-panel"')
-    end = html.index('<div class="hidden lg:flex items-center gap-1">', start)
-    seq = []
-    for m in re.finditer(
-        r'data-nav-menu-(?:tab="([^"]+)"|heading="([^"]+)"|(divider))', html[start:end]
-    ):
-        tab, heading, divider = m.groups()
-        seq.append(tab or (f"#{heading}" if heading else "|"))
-    return seq
-
-
-def test_hamburger_closes_a_group_before_a_plain_tab(admin_client, db):
-    """A plain tab after a group must not read as its member (qa Observation 1):
-    a divider opens each group after the first entry and closes it before a tab."""
+def test_viewer_gets_read_only_tools(viewer_client, db):
     _set(db, "vision_provider", "ollama")
-    _set(db, "hardcover_token", "hc-token")
-    _apply_profile("everything")
-    seq = _hamburger_sequence(admin_client.get("/browse").text)
-    assert seq == ["browse", "scan", "|", "#explore", "series", "music", "periodicals",
-                   "stats", "journal", "|", "#tools", "intake", "shelf-fill", "|", "store", "discover"]
-
-
-def test_hamburger_divider_after_a_group_before_a_singleton_tab(admin_client, db):
-    _apply_profile("standard")
-    seq = _hamburger_sequence(admin_client.get("/browse").text)
-    assert seq == ["browse", "scan", "|", "#explore", "series", "music", "periodicals",
-                   "stats", "journal", "|", "shelf-fill", "store"]
+    html = viewer_client.get("/browse").text
+    assert 'data-nav-tab="catalogue"' in html
+    for key in ("intake", "shelf-fill", "scan"):
+        assert f'data-nav-tab="{key}"' not in html
 
 
 # --- POST /api/settings/nav --------------------------------------------------
@@ -852,7 +807,7 @@ def test_every_top_level_page_is_reachable_from_the_nav():
 def test_the_brand_link_goes_home(admin_client):
     """The one link that reaches `/`. If it drifts, Home is unreachable again."""
     html = admin_client.get("/browse").text
-    assert '<a href="/" class="text-lg font-bold' in html
+    assert 'class="library-brand" href="/"' in html
 
 
 # --- Cross-links into Browse -------------------------------------------------

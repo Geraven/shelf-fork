@@ -175,7 +175,7 @@ async def series_detail_page(request: Request, name: str, _=Depends(require_role
         {
             "series": entry,
             "origin": origin,
-            "series_cover": next((item["cover_path"] for item in summary_items if item["cover_path"]), None),
+            "series_cover": next((item for item in summary_items if item["cover_path"]), None),
             "series_author": next((item["authors"] for item in summary_items if item["authors"]), None),
             "series_year": min(years) if years else None,
             "stored": stored,

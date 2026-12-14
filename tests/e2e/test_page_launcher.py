@@ -33,10 +33,10 @@ def test_launcher_keyboard_empty_focus_and_local_only(live_server, authed_page, 
     query.press('Enter')
     expect(dialog).to_be_visible()
     assert page.url == live_server['url'] + '/'
-    query.fill('bRoWsE')
-    expect(links).to_have_count(1)
+    query.fill('cAtAlOgUe')
+    expect(links).to_have_count(2)
     query.press('ArrowDown')
-    expect(links).to_be_focused()
+    expect(links.first).to_be_focused()
     page.keyboard.press('s')
     assert page.url == live_server['url'] + '/'
     page.keyboard.press('Escape')
@@ -44,7 +44,7 @@ def test_launcher_keyboard_empty_focus_and_local_only(live_server, authed_page, 
     expect(button).to_be_focused()
     assert requests == []
     button.click()
-    query.fill('Browse')
+    query.fill('Catalogue')
     query.press('Enter')
     page.wait_for_url('**/catalogue')
     assert page.evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth')

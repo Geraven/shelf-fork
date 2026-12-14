@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% set library_shell = true %}
 {% set library_section = 'buy' %}
 {% block title %}{{ _('To buy') }} — {{ _('Library') }}{% endblock %}
 {% macro volume_cover(volume) %}
@@ -18,6 +17,8 @@
     {% set search_id = 'acquisition-search' %}
     {% include "fragments/library_search.html" %}
 </header>
+{% set can_edit = user and user.role in ('admin', 'editor') %}
+{% include "fragments/series_release_actions.html" %}
 {% if not cards %}
 <p class="library-empty">{{ _('No matching items.') if query else _('No missing volumes identified yet.') }}</p>
 {% endif %}

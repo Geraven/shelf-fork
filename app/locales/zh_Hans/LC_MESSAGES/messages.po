@@ -10376,3 +10376,12 @@ msgstr "加入扫描队列"
 
 msgid "Saving ISBN…"
 msgstr "正在保存 ISBN…"
+
+msgid "Arrange a physical shelf"
+msgstr "整理实体书架"
+
+msgid "Check a book in a bookstore"
+msgstr "在书店查验图书"
+
+msgid "Scan an ISBN to see whether you already own the book, even offline."
+msgstr "扫描 ISBN，查看你是否已拥有这本书。此功能支持离线使用。"

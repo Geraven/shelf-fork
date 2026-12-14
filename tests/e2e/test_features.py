@@ -210,10 +210,9 @@ def test_minimal_install_then_apply_standard_from_settings(server_factory, brows
         profiles = page.locator('[data-testid="feature-profiles"]')
         expect(profiles).to_have_attribute("data-profile-current", "standard")
 
-        # Standard, live, no restart: the Series nav tab and /series both
-        # come back.
-        page.locator('[data-nav-group-button="explore"]').click()
-        expect(page.locator('[data-nav-tab="series"]')).to_be_visible()
+        # Standard restores the catalogue's acquisition surface and existing series URLs.
+        page.goto(f"{base_url}/")
+        expect(page.locator('[data-nav-tab="to-buy"]')).to_be_visible()
         page.goto(f"{base_url}/series")
         expect(page.locator('[data-testid="feature-disabled"]')).to_have_count(0)
 

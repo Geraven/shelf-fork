@@ -6464,7 +6464,7 @@ msgstr "Classé cette session"
 
 #: app/templates/stats.html:5
 msgid "Collection Statistics"
-msgstr "Statistiques de collecte"
+msgstr "Statistiques de la bibliothèque"
 
 #: app/templates/stats.html:8
 #, python-format
@@ -6473,7 +6473,7 @@ msgstr "%(year)s dans le livre"
 
 #: app/templates/stats.html:10
 msgid "Wrap-up"
-msgstr "Enveloppe"
+msgstr "Bilan"
 
 #: app/templates/stats.html:24 app/templates/stats_wrapup.html:64
 #, python-format
@@ -10412,3 +10412,12 @@ msgstr "Ajouter à la file"
 
 msgid "Saving ISBN…"
 msgstr "Enregistrement de l’ISBN…"
+
+msgid "Arrange a physical shelf"
+msgstr "Ranger un rayon"
+
+msgid "Check a book in a bookstore"
+msgstr "Vérifier un livre en librairie"
+
+msgid "Scan an ISBN to see whether you already own the book, even offline."
+msgstr "Scannez un ISBN pour savoir si vous possédez déjà ce livre, même hors connexion."

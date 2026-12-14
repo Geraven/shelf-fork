@@ -1,6 +1,6 @@
 {% if item.authors %}
 {% set credit = card_credits.get(item.id) if card_credits is defined else none %}
-<p class="mt-1 text-xs text-shelf-muted wrap-anywhere" data-card-credit title="{{ item.authors }}">
+<p class="library-meta" data-card-credit title="{{ item.authors }}">
     {% if credit %}
     {#- In bulk selection a tap on the caption must not navigate away and drop the
         selection, so the link gives way to plain text there, as the card's RomM

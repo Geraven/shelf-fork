@@ -23,7 +23,7 @@ def test_home_links_to_browse_without_replacing_it(admin_client):
     assert 'href="/catalogue?book_group=comics"' in html
     assert 'href="/to-buy"' in html
     assert 'href="/browse"' in html
-    assert "Browse collection" in html
+    assert 'data-nav-tab="catalogue"' in html
     assert admin_client.get("/browse").status_code == 200
 
 
@@ -50,7 +50,7 @@ def test_home_renders_summary_and_recent_items(admin_client, db):
 
 def test_viewer_home_does_not_offer_scan_action(viewer_client):
     html = viewer_client.get("/").text
-    assert "Browse collection" in html
+    assert 'data-nav-tab="catalogue"' in html
     assert "Scan item" not in html
 
 

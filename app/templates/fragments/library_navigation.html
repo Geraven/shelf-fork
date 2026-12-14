@@ -2,13 +2,13 @@
     <a href="{{ base_path }}/" {% if library_section == 'recent' %}aria-current="page"{% endif %}>
         {{ library_icon('recent') }}<span>{{ _('Recently added') }}</span>
     </a>
-    {% for key, label in library_book_groups.items() %}
+    {% for key, label in (library_book_groups|default({})).items() %}
     <a href="{{ base_path }}/catalogue?book_group={{ key }}{% if search_query %}&amp;{{ search_query }}{% endif %}"
        {% if library_section == key %}aria-current="page"{% endif %}>
         {{ library_icon(key) }}<span>{{ _('Novels') if key == 'books' else _(label) }}</span>
     </a>
     {% endfor %}
-    {% if feature_on('series') %}
+    {% if feature_on is defined and feature_on('series') %}
     <a href="{{ base_path }}/to-buy" class="library-buy-nav" data-nav-tab="to-buy" {% if library_section == 'buy' %}aria-current="page"{% endif %}>
         {{ library_icon('buy') }}<span>{{ _('To buy') }}</span>
     </a>

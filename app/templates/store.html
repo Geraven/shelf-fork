@@ -4,10 +4,10 @@
     <meta charset="UTF-8">
     <meta name="shelf-base" content="{{ base_path }}">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>{{ _('Store Mode - Shelf') }}</title>
+    <title>{{ _('Check a book in a bookstore') }} — {{ _('Library') }}</title>
     <link rel="manifest" href="{{ base_path }}/static/manifest.webmanifest">
     <link rel="apple-touch-icon" href="{{ base_path }}/static/icons/icon-192.png">
-    <meta name="theme-color" content="#f6f7fb">
+    <meta name="theme-color" content="#f4f6f9">
     <script src="{{ base_path }}/static/js/theme.js"></script>
     <link rel="stylesheet" href="{{ base_path }}/static/css/app.css">
     <script src="{{ base_path }}/static/js/shelf-url.js"></script>
@@ -17,15 +17,13 @@
     <script defer src="{{ base_path }}/static/js/store.js"></script>
 </head>
 <body class="min-h-screen" data-household-id="{{ user.household_id if user else '' }}" data-user-id="{{ user.id if user else '' }}">
-    <header class="bg-shelf-card border-b border-shelf-border sticky top-0 z-50">
-        <div class="max-w-md mx-auto px-4 h-14 flex items-center justify-between">
-            <a href="{{ base_path }}/browse" class="text-sm text-shelf-muted hover:text-white transition-colors">&larr; {{ _('Back to Shelf') }}</a>
-            <h1 class="text-lg font-bold text-shelf-accent2 tracking-tight">{{ _('Store Mode') }}</h1>
+    <main class="library-offline-page space-y-4">
+        <a href="{{ base_path }}/" class="library-back">&larr; {{ _('Library') }}</a>
+        <header class="library-page-head">
+            <h1 class="library-heading">{{ _('Check a book in a bookstore') }}</h1>
             <span id="net-dot" class="w-2.5 h-2.5 rounded-full bg-shelf-muted" title="{{ _('Connection status') }}"></span>
-        </div>
-    </header>
-
-    <main class="max-w-md mx-auto px-4 py-4 space-y-4">
+        </header>
+        <p class="text-shelf-muted">{{ _('Scan an ISBN to see whether you already own the book, even offline.') }}</p>
         <!-- Data freshness / status line -->
         <p id="status-line" class="text-xs text-shelf-muted text-center" data-testid="status-line">{{ _('Loading library data…') }}</p>
 

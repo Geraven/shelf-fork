@@ -10409,3 +10409,12 @@ msgstr "Aggiungi alla coda"
 
 msgid "Saving ISBN…"
 msgstr "Salvataggio ISBN…"
+
+msgid "Arrange a physical shelf"
+msgstr "Riordinare uno scaffale fisico"
+
+msgid "Check a book in a bookstore"
+msgstr "Controllare un libro in libreria"
+
+msgid "Scan an ISBN to see whether you already own the book, even offline."
+msgstr "Scansiona un ISBN per sapere se possiedi già il libro, anche offline."

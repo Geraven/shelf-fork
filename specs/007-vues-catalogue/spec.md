@@ -7,3 +7,9 @@
 - FR-005 : L’interface de la maquette validée devient la navigation principale de la bibliothèque. Montrer les six destinations en permanence, dans une colonne à gauche sur ordinateur et sur deux lignes en haut sur téléphone. Garder les outils avancés et le compte accessibles.
 - FR-006 : Appliquer la grille de couvertures, l’index de titres et le tableau triable de la maquette à l’accueil et au catalogue. Préserver la préférence d’affichage, la pagination et la recherche avec les données réelles.
 - FR-007 : Afficher la couverture et les métadonnées de la série au-dessus de la frise. Garder les commandes existantes dans la fiche et revenir au rayon ou aux achats à partir des liens de ces pages.
+
+## Navigation et style communs
+
+- FR-008 : Garder la navigation principale et un lien de retour à la Bibliothèque sur les pages du catalogue avancé, du journal, des statistiques et de l’administration, avec ou sans préfixe Ingress. Garder les menus Outils et Compte accessibles sur téléphone et ordinateur.
+- FR-009 : Reprendre la palette, les titres et les surfaces de la Bibliothèque dans ces pages sans supprimer leurs filtres, formulaires, autorisations ou réglages de thème.
+- FR-010 : Donner un libellé explicite aux outils de rangement et de vérification en librairie. Préserver le rangement ordonné et le mode hors ligne. Retirer le doublon Séries de la navigation et conserver les URL de séries existantes.
