@@ -422,7 +422,7 @@ class TestLegacyBookExistingModes:
 
         assert confirmed.status_code == 200
         assert "Confirmed at Shelf A" in confirmed.text
-        assert f'href="/item/{item_id}"' in confirmed.text
+        assert f'href="/item/{item_id}?from=scan"' in confirmed.text
         assert [tuple(r) for r in db.execute(
             "SELECT session_id, item_id, result FROM audit_entries"
         ).fetchall()] == [(audit_id, item_id, "confirmed")]

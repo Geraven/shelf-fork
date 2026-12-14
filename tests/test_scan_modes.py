@@ -494,7 +494,7 @@ class TestInventoryMode:
         # The glyph and the title link are separate enumerations from the
         # badge; a status missing from either renders a blank card corner.
         assert "&check;" in html
-        assert f'href="/item/{item_id}"' in html
+        assert f'href="/item/{item_id}?from=scan"' in html
 
     def test_an_item_with_no_copies_is_placed_by_the_scan(self, admin_client, db):
         """The commonest Inventory case, and the arm a two-way split drops.

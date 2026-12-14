@@ -11,7 +11,7 @@
         {% for entry in incomplete %}
         <li class="library-panel flex flex-wrap items-center justify-between gap-2" data-testid="incomplete-entry">
             <div class="min-w-0 max-w-full">
-                <a href="{{ base_path }}/item/{{ entry.item.id }}/edit" class="library-link wrap-anywhere">{{ entry.item.title if 'title' not in entry.fields else _('Missing title') }}</a>
+                <a href="{{ base_path }}/item/{{ entry.item.id }}/edit?{{ entry_query }}" class="library-link wrap-anywhere">{{ entry.item.title if 'title' not in entry.fields else _('Missing title') }}</a>
                 {% if entry.item.authors %}<p class="library-meta">{{ entry.item.authors }}</p>{% endif %}
             </div>
             {% set missing_labels = namespace(values=[]) %}

@@ -51,7 +51,7 @@ from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse
 from markupsafe import escape
 
-from app import household, i18n, live_user
+from app import nav, household, i18n, live_user
 from app.auth import require_role
 from app.database import get_db
 from app.features import require_feature
@@ -268,6 +268,7 @@ async def journal_page(request: Request, kind: str = "", page: str = "1",
                                             size=PAGE_SIZE)
     return request.app.state.templates.TemplateResponse(request, "journal.html", {
         "entries": rows,
+        "entry_query": nav.library_back({"from": "journal", "kind": kind, "page": number})["query"],
         "kind": kind,
         "page": number,
         "prev_url": _page_url(kind or None, number - 1) if number > 1 else None,

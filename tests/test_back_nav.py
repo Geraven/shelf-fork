@@ -210,3 +210,19 @@ def test_series_volume_deletion_returns_to_the_series_until_the_last_volume(edit
 
     assert delete_volume(one) == "/series/Example%20Saga?from=books&series_scope=series"
     assert delete_volume(two) == "/catalogue?book_group=books&series_scope=series"
+
+
+def test_tools_return_to_their_own_views_and_restore_filters(editor_client, db):
+    item = _insert_item(db, title="Item from a tool", isbn=None)
+    db.commit()
+    destinations = {
+        "from=journal&kind=quote&page=2": "/journal?page=2&amp;kind=quote",
+        "from=duplicates&field=isbn&page=3": "/duplicates?page=3&amp;field=isbn",
+        "from=scan": "/scan",
+        "from=intake": "/intake",
+        "from=shelf-fill": "/shelf-fill",
+        "from=borrow_requests": "/borrow-requests",
+    }
+    for query, destination in destinations.items():
+        html = editor_client.get(f"/item/{item}?{query}").text
+        assert f'href="{destination}" class="library-back" data-testid="item-back"' in html

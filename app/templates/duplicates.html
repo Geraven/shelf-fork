@@ -40,14 +40,14 @@
                     </label>
                     <div class="flex gap-3 {% if group.members|length == 2 %}flex-col sm:flex-row{% endif %}">
                         {% if m.cover_path %}
-                        <a href="{{ base_path }}/item/{{ m.id }}#cover-controls" class="shrink-0">
+                        <a href="{{ base_path }}/item/{{ m.id }}?{{ entry_query }}#cover-controls" class="shrink-0">
                             <img src="{{ base_path }}/{{ m.cover_path }}" alt="{{ _('Cover of %(title)s', title=m.title) }}" class="w-20 h-28 object-contain rounded-sm bg-shelf-bg" data-cover-shape="{{ cover_shape(m.media_type) }}">
                         </a>
                         {% else %}
-                        <a href="{{ base_path }}/item/{{ m.id }}#cover-controls" class="w-20 h-28 flex items-center justify-center p-2 text-center text-xs text-shelf-muted rounded-sm bg-shelf-bg shrink-0" data-cover-shape="{{ cover_shape(m.media_type) }}">{{ _('No cover') }}</a>
+                        <a href="{{ base_path }}/item/{{ m.id }}?{{ entry_query }}#cover-controls" class="w-20 h-28 flex items-center justify-center p-2 text-center text-xs text-shelf-muted rounded-sm bg-shelf-bg shrink-0" data-cover-shape="{{ cover_shape(m.media_type) }}">{{ _('No cover') }}</a>
                         {% endif %}
                         <div class="min-w-0">
-                            <a href="{{ base_path }}/item/{{ m.id }}" class="font-medium hover:text-shelf-accent2 break-words">{{ m.title }}</a>
+                            <a href="{{ base_path }}/item/{{ m.id }}?{{ entry_query }}" class="font-medium hover:text-shelf-accent2 break-words">{{ m.title }}</a>
                             {% if m.subtitle %}<div class="text-sm text-shelf-muted break-words">{{ m.subtitle }}</div>{% endif %}
                             {% if m.series_name or m.volume_number %}
                             <div class="text-xs text-shelf-muted break-words">
@@ -115,9 +115,9 @@
         <ul class="space-y-2">
             {% for pair in dismissed %}
             <li data-dup-dismissed class="bg-shelf-card rounded-lg border border-shelf-border p-3 text-sm flex flex-wrap items-center gap-2">
-                <a href="{{ base_path }}/item/{{ pair.a_id }}" class="hover:text-shelf-accent2">{{ pair.a_title }}</a>
+                <a href="{{ base_path }}/item/{{ pair.a_id }}?{{ entry_query }}" class="hover:text-shelf-accent2">{{ pair.a_title }}</a>
                 <span class="text-shelf-muted">{{ _('and') }}</span>
-                <a href="{{ base_path }}/item/{{ pair.b_id }}" class="hover:text-shelf-accent2">{{ pair.b_title }}</a>
+                <a href="{{ base_path }}/item/{{ pair.b_id }}?{{ entry_query }}" class="hover:text-shelf-accent2">{{ pair.b_title }}</a>
                 <button type="button" data-dup-action="restore" data-pair="{{ pair.a_id }},{{ pair.b_id }}"
                         class="ml-auto px-3 py-1 bg-shelf-hover text-shelf-text rounded-lg text-xs hover:bg-shelf-border transition-colors">{{ _('Review again') }}</button>
                 <p role="alert" data-dup-error class="w-full text-shelf-muted"></p>

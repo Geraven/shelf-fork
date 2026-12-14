@@ -21,3 +21,6 @@
 - FR-013. Ajouter la vignette de couverture à Liste et conserver le tri du catalogue. Garder les huit ajouts les plus récents dans l’ordre d’ajout à l’accueil.
 
 - FR-014. Garder la série parente et l’origine du catalogue quand une action recharge la fiche. N’utiliser que les paramètres de navigation autorisés et conserver le préfixe Ingress.
+
+- FR-015. Ouvrir les fiches depuis les outils et revenir au même outil. Préserver les filtres et la pagination du Journal et de la Qualité du catalogue.
+- FR-016. Préserver les filtres et la présentation du catalogue avancé dans les fiches et les liens accessibles au clavier, et conserver le rayon lors du parcours de localisation physique.

@@ -307,6 +307,15 @@ BACK_TARGETS = {
     "buy": ("/to-buy", N_("To buy")),
     "series": ("/series", N_("Back to series")),
     "stats": ("/stats", N_("Back to stats")),
+    "journal": ("/journal", N_("Journal")),
+    "scan": ("/scan", N_("Scan")),
+    "intake": ("/intake", N_("Intake")),
+    "shelf-fill": ("/shelf-fill", N_("Arrange a physical shelf")),
+    "duplicates": ("/duplicates", N_("Catalogue quality")),
+    "borrow_requests": ("/borrow-requests", N_("Borrow requests")),
+    "gifts": ("/gifts", N_("Gift ideas")),
+    "trash": ("/trash", N_("Trash")),
+    "audits": ("/audits", N_("Audits")),
 }
 DEFAULT_BACK_TARGET = ("/browse", N_("Back to collection"))
 
@@ -341,6 +350,7 @@ def library_back(params, *, default=""):
         ):
             if params.get(field) in choices:
                 state[field] = params[field]
+    if key in (*browse_filters.BOOK_GROUPS, "catalogue", "journal", "duplicates"):
         page = str(params.get("page", ""))
         if page.isascii() and page.isdecimal() and len(page) <= 9 and int(page) > 1:
             state["page"] = page
@@ -348,6 +358,10 @@ def library_back(params, *, default=""):
         state["book_group"] = params["book_group"]
     if key == "series" and params.get("completion") in ("complete", "incomplete"):
         state["completion"] = params["completion"]
+    if key == "journal" and params.get("kind") in ("note", "quote"):
+        state["kind"] = params["kind"]
+    if key == "duplicates" and params.get("field") in ("title", "authors", "isbn"):
+        state["field"] = params["field"]
     query = params.get("q", "").strip()[:1000]
     if query and key in (*browse_filters.BOOK_GROUPS, "catalogue", "buy", "series"):
         state["q"] = query

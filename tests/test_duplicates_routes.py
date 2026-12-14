@@ -58,7 +58,7 @@ class TestPage:
         for i in ids:
             assert f'data-dup-member="{i}"' in group
         assert 'data-dup-action="merge"' in group
-        assert f'href="/item/{ids[0]}"' in group
+        assert f'href="/item/{ids[0]}?from=duplicates"' in group
         assert 'data-dup-action="dismiss"' not in group
         assert (f"Groups larger than {duplicates.MAX_IDS} records can only be merged.") in group
 

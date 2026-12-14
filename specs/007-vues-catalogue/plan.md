@@ -15,3 +15,7 @@ Sur téléphone, transformer la grille des catégories en une ligne de liens. Do
 Réutiliser les pages et les filtres existants. Construire les destinations de retour à partir d’une section autorisée et de paramètres connus, avec le nom de la série encodé dans le chemin local. Transmettre le même contexte aux liens détaillés et à la frise. Garder le fonctionnement avec le préfixe Ingress. Vérifier les deux hiérarchies et la restauration des filtres.
 
 Réutiliser le contexte validé du catalogue dans les redirections de couverture et de prêt. Les actions HTMX restées sur place conservent l’URL. Les retours après suppression ou dissolution mènent à une page encore disponible.
+
+## Parcours transversaux
+
+Recenser les liens de fiches et les retours des outils. Réutiliser le registre de destinations et de filtres, y compris pour les fragments rechargés. Vérifier les parcours sur le site préfixé et les routes hors contexte.

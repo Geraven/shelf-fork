@@ -33,7 +33,7 @@
 <li id="gift-{{ item.id }}" data-testid="gift-row" data-item-id="{{ item.id }}" class="px-4 py-3 text-sm">
     <div class="flex flex-wrap items-baseline justify-between gap-2">
         <span class="min-w-0 wrap-anywhere">
-            <a href="{{ base_path }}/item/{{ item.id }}" class="font-medium text-shelf-text hover:underline">{{ item.title }}</a>
+            <a href="{{ base_path }}/item/{{ item.id }}?from=gifts" class="font-medium text-shelf-text hover:underline">{{ item.title }}</a>
             {% if item.authors %}<span class="text-shelf-muted"> · {{ item.authors }}</span>{% endif %}
         </span>
         <span class="flex flex-wrap items-baseline gap-2">

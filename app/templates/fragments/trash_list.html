@@ -136,7 +136,7 @@
         <div class="bg-shelf-bg rounded-lg px-4 py-3" data-testid="trash-copy-group-{{ group.item_id }}">
             <h3 class="text-sm font-medium mb-2">
                 {% if group.item_live %}
-                <a href="{{ base_path }}/item/{{ group.item_id }}" data-testid="trash-copy-group-link-{{ group.item_id }}"
+                <a href="{{ base_path }}/item/{{ group.item_id }}?from=trash" data-testid="trash-copy-group-link-{{ group.item_id }}"
                    class="text-shelf-accent2 hover:underline">{{ group.item_title }}</a>
                 {% else %}
                 <span data-testid="trash-copy-group-title-{{ group.item_id }}" class="text-shelf-text">{{ group.item_title }}</span>

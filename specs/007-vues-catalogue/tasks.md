@@ -49,3 +49,9 @@ Validation locale de la phase 6. Onze parcours Chromium ont couvert les menus, l
 - [x] T019 Vérifier les liens de série, les statuts, les prêts et les actions connexes sous Ingress.
 
 Validation locale de la phase 7. Le parcours Romans → La Reine Faucon → Le Faucon éternel a été rejoué dans Chromium sous Ingress après téléversement d’une couverture et changement de statut. Les tests serveur couvrent les quatre variantes de couverture, les prêts et la suppression du dernier tome.
+
+## Phase 8 — Parcours transversaux
+
+- [x] T020 Rétablir les retours des fiches ouvertes depuis les outils, le journal et les vues de suivi.
+- [ ] T021 Préserver le contexte du catalogue avancé et le retour depuis la localisation physique.
+- [ ] T022 Parcourir les fonctions principales et vérifier les regressions sous Ingress.

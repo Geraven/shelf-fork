@@ -10,6 +10,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Request
 
+from app import nav
 from app.auth import require_role
 from app.config import MEDIA_TYPES
 from app.database import get_db
@@ -43,6 +44,7 @@ async def duplicates_page(
             "hidden": hidden,
             "dismissed": dismissed,
             "incomplete": incomplete,
+            "entry_query": nav.library_back({"from": "duplicates", "field": field, "page": page})["query"],
             "field": field,
             "page": page,
             "pages": pages,

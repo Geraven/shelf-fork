@@ -4,7 +4,7 @@
 {% block content %}
 {% from "fragments/library_entries.html" import entries_view with context %}
 {% macro item_card(item, caption_tail) %}
-<a href="{{ base_path }}/item/{{ item.id }}" class="group relative">
+<a href="{{ base_path }}/item/{{ item.id }}?{{ entry_query }}" class="group relative">
     <div class="cover-card bg-shelf-card rounded-lg overflow-hidden border border-shelf-border group-hover:border-shelf-accent/50 transition-colors shadow-lg" data-cover-shape="{{ cover_shape(item.media_type) }}">
         {% if item.wishlisted %}
         <div class="absolute top-2 right-2 z-10 px-1.5 py-0.5 rounded-sm text-[10px] font-medium bg-shelf-warning/90 text-black shadow-sm">{{ _('Wishlist') }}</div>

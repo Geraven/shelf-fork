@@ -16,7 +16,7 @@ from fastapi.responses import HTMLResponse
 
 from app.row_ids import RowId
 from app import config as app_config
-from app import i18n
+from app import i18n, nav
 from app.auth import require_role
 from app.config import HTTP_TIMEOUT, MEDIA_TYPES, canonical_media_type
 from app.database import get_db, get_game_platforms, get_setting
@@ -633,7 +633,8 @@ async def fill_from_audible(request: Request, item_id: RowId, _=Depends(require_
     def answer(outcome: str, message: str, link: bool = False):
         return request.app.state.templates.TemplateResponse(
             request, "fragments/audnexus_fill_result.html",
-            {"outcome": outcome, "message": message, "item_id": item_id, "link": link})
+            {"outcome": outcome, "message": message, "item_url": nav.htmx_item_url(request, item_id),
+             "link": link})
 
     asin = (item["asin"] or "").strip()
     if item["media_type"] != "audiobook" or not asin:

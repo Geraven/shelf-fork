@@ -25,7 +25,7 @@
     <ul class="space-y-4" data-testid="journal-list">
         {% for e in entries %}
         <li class="flex gap-3 bg-shelf-card border border-shelf-border rounded-lg p-3" data-testid="journal-row" data-entry-id="{{ e.id }}">
-            <a href="{{ base_path }}/item/{{ e.item_id }}" class="shrink-0" aria-label="{{ e.title }}">
+            <a href="{{ base_path }}/item/{{ e.item_id }}?{{ entry_query }}" class="shrink-0" aria-label="{{ e.title }}">
                 {% if e.cover_path %}
                 <img src="{{ base_path }}/{{ e.cover_path }}" alt="" loading="lazy" class="w-12 h-[4.5rem] object-cover rounded-sm" data-cover-shape="{{ cover_shape(e.media_type) }}">
                 {% else %}
@@ -33,7 +33,7 @@
                 {% endif %}
             </a>
             <div class="min-w-0 flex-1">
-                <a href="{{ base_path }}/item/{{ e.item_id }}" class="font-medium text-shelf-text hover:text-shelf-accent wrap-anywhere" data-testid="journal-row-title">{{ e.title }}</a>
+                <a href="{{ base_path }}/item/{{ e.item_id }}?{{ entry_query }}" class="font-medium text-shelf-text hover:text-shelf-accent wrap-anywhere" data-testid="journal-row-title">{{ e.title }}</a>
                 <div class="flex flex-wrap gap-2 text-xs text-shelf-muted">
                     <span data-testid="journal-row-date">{{ e.entered_on }}</span>
                     {% if e.progress is not none %}
