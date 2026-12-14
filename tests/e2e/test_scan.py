@@ -403,6 +403,53 @@ def test_scan_camera_denial_on_plain_http_loopback_is_not_an_https_error(
         ctx.close()
 
 
+def test_isbn_photo_reaches_the_pending_queue_over_plain_http(
+    live_server, playwright_instance, setup_admin,
+):
+    # A non-loopback origin is necessary to reproduce the phone's HTTP context.
+    browser = playwright_instance.chromium.launch(args=[
+        "--host-resolver-rules=MAP shelf-photo.test 127.0.0.1",
+        "--no-proxy-server",
+    ])
+    try:
+        ctx = browser.new_context(is_mobile=True, has_touch=True, viewport={"width": 390, "height": 844})
+        server = {**live_server, "url": live_server["url"].replace("127.0.0.1", "shelf-photo.test")}
+        pg = _login_page(server, ctx, setup_admin)
+        pg.goto(f"{server['url']}/scan")
+        assert pg.evaluate("window.isSecureContext") is False
+        expect(pg.get_by_role("button", name="Scan with Camera")).to_be_hidden()
+        pg.get_by_text("Process camera scans later", exact=True).click()
+
+        # Actual EAN-13 bars for ISBN 9780261102217. No mocked decoder.
+        image_data = pg.evaluate("""bits => {
+            const canvas = document.createElement('canvas');
+            canvas.width = (bits.length + 24) * 5;
+            canvas.height = 220;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = 'black';
+            Array.from(bits).forEach((bit, i) => {
+                if (bit === '1') ctx.fillRect((i + 12) * 5, 25, 5, 170);
+            });
+            return canvas.toDataURL('image/png').split(',')[1];
+        }""", "10101110110001001010011100100110000101001100101010110011011100101101100110110011001101000100101")
+        expect(pg.get_by_test_id("barcode-photo-input")).to_have_attribute("capture", "environment")
+        with pg.expect_file_chooser() as picker:
+            pg.get_by_test_id("barcode-photo-button").click()
+        with pg.expect_response(lambda r: r.url.endswith("/api/isbn-scans") and r.request.method == "POST") as response:
+            picker.value.set_files({
+                "name": "isbn.png", "mimeType": "image/png", "buffer": base64.b64decode(image_data),
+            })
+        assert response.value.ok
+        assert response.value.request.post_data_json["isbn"] == "9780261102217"
+        expect(pg.get_by_test_id("barcode-photo-status")).to_contain_text("9780261102217")
+        _expect_no_camera_error(pg)
+        assert_page_clean(pg)
+    finally:
+        browser.close()
+
+
 def test_manual_entry_shows_toast_feedback(live_server, authed_page):
     """Typed ISBN + Enter surfaces a toast — the result card lands below the
     fold, so without this the submit looks like a silent no-op."""

@@ -1169,3 +1169,12 @@ msgstr "最近 {shown} 个，共 {total} 个"
 #: static/js/wrapup.js:250
 msgid "This browser could not export the image."
 msgstr "此浏览器无法导出图片。"
+
+msgid "Reading the barcode…"
+msgstr "正在读取条形码…"
+
+msgid "Barcode unreadable. Take a sharp photo of the whole code or type its number."
+msgstr "无法读取条形码。请拍摄完整清晰的条形码，或手动输入编号。"
+
+msgid "Photograph the ISBN barcode, or type the ISBN."
+msgstr "请拍摄 ISBN 条形码或输入 ISBN。"

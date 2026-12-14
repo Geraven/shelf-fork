@@ -1,3 +1,12 @@
+function isbnCaptureKey() {
+    // getRandomValues is available on LAN HTTP, where randomUUID is unavailable.
+    var bytes = crypto.getRandomValues(new Uint8Array(16));
+    bytes[6] = (bytes[6] & 15) | 64;
+    bytes[8] = (bytes[8] & 63) | 128;
+    var hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+    return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
+}
+
 function scanPage() {
     return {
         mode: localStorage.getItem('shelf_scan_mode') || 'add',
@@ -34,6 +43,8 @@ function scanPage() {
         statusDisabled: false,
         borrowerId: '',
         cameraActive: false,
+        photoBusy: false,
+        photoNotice: '',
         scanPaused: false,
         scanLoading: false,
         scanResult: false,
@@ -375,6 +386,50 @@ function scanPage() {
             this.refreshAudit();
         },
 
+        get liveCameraAvailable() {
+            return window.isSecureContext && !!navigator.mediaDevices?.getUserMedia;
+        },
+
+        chooseBarcodePhoto() {
+            document.getElementById('barcode-photo').click();
+        },
+
+        async readBarcodePhoto(event) {
+            var input = event.target;
+            var photo = input.files[0];
+            input.value = '';
+            if (!photo || this.photoBusy || this.cameraActive || this.isbnCapturing) return;
+            this.photoBusy = true;
+            this.photoNotice = t('Reading the barcode…');
+            var reader;
+            var code;
+            try {
+                reader = new Html5Qrcode('barcode-photo-reader');
+                code = await reader.scanFile(photo, false);
+            } catch (error) {
+                this.photoNotice = t('Barcode unreadable. Take a sharp photo of the whole code or type its number.');
+            } finally {
+                if (reader) {
+                    try { reader.clear(); } catch (error) { /* Decoder already released its view. */ }
+                }
+            }
+            try {
+                if (code) {
+                    this.photoNotice = '';
+                    this.isbnCodeInFrame = '';
+                    await this.onScan(code, true);
+                    if (this.scanResult) this.photoNotice = [this.scanResult.label, this.scanResult.title].filter(Boolean).join(' · ');
+                }
+            } catch (error) {
+                this.photoNotice = t('Scan failed');
+            } finally {
+                this.photoBusy = false;
+                this.scanPaused = false;
+                this.scanLoading = false;
+                this.scanResult = false;
+            }
+        },
+
         async toggleCamera() {
             if (this.cameraActive) {
                 await this.stopCamera();
@@ -384,6 +439,10 @@ function scanPage() {
         },
 
         async startCamera() {
+            if (!this.liveCameraAvailable) {
+                this.chooseBarcodePhoto();
+                return;
+            }
             try {
                 this.cameraActive = true;
                 this.scanPaused = false;
@@ -409,11 +468,7 @@ function scanPage() {
                 this.scanner = false;
                 this.cameraActive = false;
                 this.scanLoading = false;
-                if (!window.isSecureContext) {
-                    showToast(t('Camera requires HTTPS. Open Shelf through an HTTPS reverse proxy, or leave SHELF_TLS on.'), 'error');
-                } else {
-                    showToast(t('Camera access denied. Check browser permissions for this site.'), 'error');
-                }
+                showToast(t('Camera access denied. Check browser permissions for this site.'), 'error');
             }
         },
 
@@ -438,13 +493,18 @@ function scanPage() {
             this.scanPaused = false;
         },
 
-        async onScan(code) {
+        async onScan(code, fromPhoto = false) {
             if (this.scanPaused) return;
             if (this.mode === 'add' && this.isbnReady) {
                 var normalized = code.toUpperCase().replace(/[-\s]/g, '');
                 var isIsbn = /^(?:\d{9}[\dX]|97[89]\d{10})$/.test(normalized);
                 if (this.isbnDeferred || (isIsbn && this.isbnAction !== 'review')) {
-                    if (isIsbn) await this.captureIsbn(normalized);
+                    if (isIsbn) {
+                        await this.captureIsbn(normalized);
+                        if (fromPhoto) this.photoNotice = this.isbnNotice;
+                    } else if (fromPhoto) {
+                        this.photoNotice = t('Photograph the ISBN barcode, or type the ISBN.');
+                    }
                     return;
                 }
             }
@@ -605,7 +665,7 @@ function scanPage() {
             try {
                 if (!this.isbnCapture || this.isbnCapture.isbn !== code) {
                     this.isbnCapture = {
-                        isbn: code, capture_key: crypto.randomUUID(), action: this.isbnAction,
+                        isbn: code, capture_key: isbnCaptureKey(), action: this.isbnAction,
                         media_type: this.mediaType, location_id: this.location ? Number(this.location) : null
                     };
                 }

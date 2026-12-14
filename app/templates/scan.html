@@ -115,11 +115,24 @@
 
     <!-- Camera Scanner -->
     <div class="mb-6">
-        <button @click="toggleCamera()" type="button"
+        <button x-show="liveCameraAvailable" @click="toggleCamera()" type="button" x-cloak :disabled="photoBusy"
                 :class="cameraActive ? 'bg-shelf-error/20 text-shelf-error border-shelf-error/40' : 'bg-shelf-card text-shelf-muted border-shelf-border hover:text-shelf-text hover:border-shelf-accent/50'"
                 class="border rounded-lg px-4 py-2 text-sm transition-colors mb-3">
             <span x-show="!cameraActive">{{ _('Scan with Camera') }}</span><span x-show="cameraActive">{{ _('Stop Camera') }}</span>
         </button>
+        <button x-show="!cameraActive" @click="chooseBarcodePhoto()" type="button" x-cloak :disabled="photoBusy || isbnCapturing"
+                data-testid="barcode-photo-button"
+                class="border border-shelf-border bg-shelf-card rounded-lg px-4 py-2 text-sm mb-3 disabled:opacity-50">
+            {{ _('Photograph the barcode') }}
+        </button>
+        <input id="barcode-photo" data-testid="barcode-photo-input" type="file" accept="image/*" capture="environment"
+               hidden @change="readBarcodePhoto($event)">
+        <div id="barcode-photo-reader" hidden></div>
+        <p x-show="!liveCameraAvailable" x-cloak class="text-xs text-shelf-muted mb-2">
+            {{ _('The live camera needs HTTPS. You can scan from a photo or type the ISBN here.') }}
+        </p>
+        <p x-show="photoNotice" x-cloak role="status" data-testid="barcode-photo-status" class="text-sm text-shelf-muted mb-2"
+           x-text="photoNotice"></p>
         <div x-show="cameraActive" x-transition class="relative max-w-md mx-auto" style="display:none">
             <div id="camera-reader"
                  class="rounded-xl overflow-hidden border border-shelf-border bg-black"

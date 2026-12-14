@@ -10370,3 +10370,9 @@ msgstr "Ordine dei volumi"
 
 msgid "Volumes"
 msgstr "Volumi"
+
+msgid "Photograph the barcode"
+msgstr "Fotografa il codice a barre"
+
+msgid "The live camera needs HTTPS. You can scan from a photo or type the ISBN here."
+msgstr "La fotocamera in diretta richiede HTTPS. Puoi fotografare il codice a barre o digitare qui l’ISBN."

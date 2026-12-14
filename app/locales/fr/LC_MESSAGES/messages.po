@@ -10373,3 +10373,9 @@ msgstr "Ordre des tomes"
 
 msgid "Volumes"
 msgstr "Tomes"
+
+msgid "Photograph the barcode"
+msgstr "Photographier le code-barres"
+
+msgid "The live camera needs HTTPS. You can scan from a photo or type the ISBN here."
+msgstr "La vidéo en direct nécessite HTTPS. Tu peux photographier le code-barres ou saisir l’ISBN ici."

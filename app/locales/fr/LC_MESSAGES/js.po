@@ -1166,3 +1166,12 @@ msgstr "Derniers {shown} du {total}"
 #: static/js/wrapup.js:266
 msgid "This browser could not export the image."
 msgstr "Ce navigateur ne pouvait pas exporter l’image."
+
+msgid "Reading the barcode…"
+msgstr "Lecture du code-barres…"
+
+msgid "Barcode unreadable. Take a sharp photo of the whole code or type its number."
+msgstr "Le code-barres est illisible. Prends une photo nette du code entier ou saisis son numéro."
+
+msgid "Photograph the ISBN barcode, or type the ISBN."
+msgstr "Photographie le code-barres ISBN ou saisis l’ISBN."

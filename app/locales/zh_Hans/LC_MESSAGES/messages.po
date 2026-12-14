@@ -10337,3 +10337,9 @@ msgstr "分卷顺序"
 
 msgid "Volumes"
 msgstr "卷数"
+
+msgid "Photograph the barcode"
+msgstr "拍摄条形码"
+
+msgid "The live camera needs HTTPS. You can scan from a photo or type the ISBN here."
+msgstr "实时摄像头需要 HTTPS。你可以拍摄条形码或在此输入 ISBN。"
