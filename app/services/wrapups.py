@@ -27,7 +27,7 @@ from app.i18n import N_
 from app.config import PLAY_LABELS, READ_LABELS, WATCH_LABELS, status_labels
 from app.services import finishes
 
-_PERIOD_RE = re.compile(r"^\d{4}(-(0[1-9]|1[0-2]))?$")
+_PERIOD_RE = re.compile(r"[0-9]{4}(-(0[1-9]|1[0-2]))?")
 
 # read/watch/play order, matching finished_this_year in stats() (pages.py).
 _VERB_ORDER = (("read", READ_LABELS), ("watch", WATCH_LABELS), ("play", PLAY_LABELS))
@@ -70,7 +70,7 @@ def parse_period(raw: str | None, today: date) -> Period:
     Grammar: ``^\\d{4}(-(0[1-9]|1[0-2]))?$``. Missing, malformed, or a month/year
     after `today` all fall back to the current month — there is no error case.
     """
-    if not raw or not _PERIOD_RE.match(raw):
+    if not raw or not _PERIOD_RE.fullmatch(raw) or raw.startswith("0000"):
         return _current_month_period(today)
 
     if len(raw) == 4:

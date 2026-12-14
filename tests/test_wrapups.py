@@ -19,7 +19,8 @@ class TestParsePeriod:
 
     def test_malformed_falls_back_to_current_month(self):
         today = date(2026, 9, 15)
-        for raw in ("banana", "2026-13", "2026-00", "26-09", "2026/09", "2026-9"):
+        for raw in ("banana", "2026-13", "2026-00", "26-09", "2026/09", "2026-9",
+                    "2025\n", "2026-03\n", "0000", "２０２５"):
             p = parse_period(raw, today)
             assert p.kind == "month" and p.key == "2026-09", raw
 
