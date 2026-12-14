@@ -127,7 +127,7 @@ class TestAddModePromotesWishlisted:
         probe_results = []
         _install_lock_probe(
             monkeypatch, items_router,
-            lambda sql: "FROM items_live WHERE isbn = ? AND media_type = ?" in sql,
+            lambda sql: "FROM items_live WHERE isbn = ?" in sql,
             probe_results,
         )
 
@@ -1329,7 +1329,7 @@ class TestScanInTrash:
         assert "In Trash since" in resp.text
         assert f'hx-post="/api/trash/items/{item_id}/restore"' in resp.text
         # No link to a page that would bounce to Browse.
-        assert f'href="/item/{item_id}"' not in resp.text
+        assert f'href="/item/{item_id}' not in resp.text
 
     def test_lend_reports_in_trash_and_lends_nothing(self, admin_client, db):
         item_id = self._trashed(db)
