@@ -105,3 +105,34 @@ async def test_scheduled_cover_does_not_replace_a_concurrent_manual_cover(db, tm
     monkeypatch.setattr(covers, "download_cover", download)
     assert await cover_recovery.recover(item_id, None, {}) is None
     assert (tmp_path / f"{item_id}.jpg").read_bytes() == b"manual"
+
+
+@pytest.mark.asyncio
+async def test_recovery_reuses_only_a_local_cover_for_the_same_edition(db, tmp_path, monkeypatch):
+    item_id = _insert_item(db, title="Samarcande", isbn="9780141439587")
+    _insert_item(db, title="Different edition", isbn="9780345458377", cover_path="covers/56.jpg")
+    _insert_item(db, title="Same edition", isbn="0141439580", cover_path="covers/55.jpg")
+    db.commit()
+    monkeypatch.setattr(covers, "COVERS_DIR", tmp_path)
+    local = b"\xff\xd8\xff" + b"a" * 200
+    (tmp_path / "55.jpg").write_bytes(local)
+    (tmp_path / "56.jpg").write_bytes(b"\xff\xd8\xff" + b"b" * 200)
+    download = AsyncMock(return_value=None)
+    monkeypatch.setattr(covers, "download_cover", download)
+    assert await cover_recovery.recover(item_id, None, {}) == f"covers/{item_id}.jpg"
+    assert (tmp_path / f"{item_id}.jpg").read_bytes() == local
+    download.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_gcd_without_an_issue_title_still_requires_a_unique_series_and_number(db, monkeypatch):
+    item_id = _insert_item(db, title="Les archers", isbn=None, media_type="comic",
+                           language="fr", series_name="Thorgal", series_position=9)
+    row = db.execute(cover_recovery._CATALOGUE_FIELDS, (item_id,)).fetchone()
+    url = "https://files1.comics.org/img/gcd/covers_by_id/example.jpg"
+    issue = {"title": "", "isbn": None, "cover_url": url}
+    provider = AsyncMock(return_value=[(1, 9, issue)])
+    monkeypatch.setattr(series_reference, "_gcd_rows", provider)
+    assert await cover_recovery.gcd_cover(row, {}) == url
+    provider.return_value.append((2, 9, {**issue, "cover_url": url + "?other=1"}))
+    assert await cover_recovery.gcd_cover(row, {}) is None

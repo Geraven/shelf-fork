@@ -32,6 +32,8 @@
         if (!kept) return;
         var cards = cardsOf(group);
         var names = {};
+        const keptIsbn = kept.dataset.editionIsbn;
+        const editionFields = group.dataset.editionFields.split(',');
         cards.forEach(function (card) {
             all(card, 'dd[data-field]').forEach(function (dd) { names[dd.getAttribute('data-field')] = true; });
         });
@@ -39,6 +41,8 @@
             if (fieldOf(kept, name)) return;
             for (var i = 0; i < cards.length; i++) {
                 if (cards[i] === kept) continue;
+                const otherIsbn = cards[i].dataset.editionIsbn;
+                if (keptIsbn && otherIsbn && keptIsbn !== otherIsbn && editionFields.includes(name)) continue;
                 var dd = fieldOf(cards[i], name);
                 if (!dd) continue;
                 dd.setAttribute('data-fill-active', '');
@@ -78,7 +82,7 @@
                 function () { return {status: resp.status, data: null}; }
             );
         }).then(function (r) {
-            if (r.data && r.data.ok === true) return {ok: true, message: ''};
+            if (r.data && r.data.ok === true) return {ok: true, message: r.data.message || ''};
             if (r.data && r.data.message) return {ok: false, message: String(r.data.message)};
             return {ok: false, message: failure('HTTP ' + r.status)};
         }, function () {
@@ -110,7 +114,7 @@
         setBusy(scope, true);
         request.then(function (result) {
             if (result.ok) {
-                onOk();
+                onOk(result);
             } else {
                 showError(scope, result.message);
                 setBusy(scope, false);
@@ -120,6 +124,23 @@
 
     function memberIds(group) {
         return cardsOf(group).map(memberId);
+    }
+
+    function resolveGroup(group, ids) {
+        const overlaps = all(document, '[data-dup-group]').some(function (other) {
+            return other !== group && memberIds(other).some(function (id) { return ids.includes(id); });
+        });
+        if (overlaps) window.location.reload();
+        else removeGroup(group);
+    }
+
+    function requestCovers(scope, payload) {
+        const status = scope.querySelector('[data-dup-status]');
+        status.textContent = '';
+        run(scope, postJson(shelfUrl('/api/duplicates/covers'), payload), function (result) {
+            status.textContent = result.message;
+            setBusy(scope, false);
+        });
     }
 
     document.addEventListener('click', function (event) {
@@ -137,21 +158,43 @@
             return;
         }
 
+        if (action === 'covers-all') {
+            requestCovers(button.closest('[data-cover-review]'), {});
+            return;
+        }
+
         var group = button.closest('[data-dup-group]');
         if (!group) return;
         var ids = memberIds(group);
 
-        if (action === 'dismiss') {
+        if (action === 'covers') {
+            requestCovers(group, {item_ids: ids});
+        } else if (action === 'dismiss') {
             run(group, postJson(shelfUrl('/api/duplicates/dismiss'), {item_ids: ids}), function () { removeGroup(group); });
+        } else if (action === 'keep') {
+            const kept = keptCard(group);
+            if (!kept) return;
+            const label = kept.getAttribute('data-title');
+            const identifier = kept.getAttribute('data-isbn-label');
+            const display = identifier ? label + ' · ' + identifier : label;
+            if (!window.confirm(t('Keep only "{title}"? The other entries will move to Trash.').replace('{title}', display))) return;
+            run(group, postJson(shelfUrl('/api/duplicates/keep'), {item_ids: ids, keep_id: memberId(kept)}), function () {
+                resolveGroup(group, ids);
+            });
         } else if (action === 'merge') {
             var kept = keptCard(group);
             if (!kept) return;
             var keepId = memberId(kept);
             var mergeIds = ids.filter(function (id) { return id !== keepId; });
             var title = kept.getAttribute('data-title') || '';
-            if (!window.confirm(t('Merge {count} records into "{title}"? The merged-away records cannot be restored.')
-                    .replace('{count}', ids.length).replace('{title}', title))) return;
-            run(group, postJson(shelfUrl('/api/items/merge'), {keep_id: keepId, merge_ids: mergeIds}), function () { removeGroup(group); });
+            const identifier = kept.getAttribute('data-isbn-label');
+            const message = group.hasAttribute('data-different-isbns')
+                ? t('Merge into "{title}" (ISBN {isbn})? The other ISBNs will be removed. All physical copies are kept.')
+                : t('Merge {count} records into "{title}"? The merged-away records cannot be restored.');
+            if (!window.confirm(message.replace('{count}', ids.length).replace('{title}', title).replace('{isbn}', identifier))) return;
+            run(group, postJson(shelfUrl('/api/items/merge'), {keep_id: keepId, merge_ids: mergeIds}), function () {
+                resolveGroup(group, ids);
+            });
         }
     });
 

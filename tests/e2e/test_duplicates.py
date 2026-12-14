@@ -254,8 +254,10 @@ def test_catalogue_review_from_tools_shows_incomplete_titles_and_editions(live_s
         pg.get_by_test_id("library-tools-button").click()
         pg.get_by_role("link", name="Catalogue quality").click()
         group = pg.get_by_test_id("edition-group").filter(has_text=edition_title)
-        expect(group.get_by_role("link")).to_have_count(2)
-        expect(group.get_by_role("button")).to_have_count(0)
+        expect(group.locator("[data-dup-member]")).to_have_count(2)
+        expect(group.get_by_role("button", name="Keep only the selected entry")).to_be_visible()
+        expect(group.get_by_role("button", name="Keep all and mark reviewed")).to_be_visible()
+        expect(group.get_by_role("button", name="Merge", exact=True)).to_be_visible()
 
         section = pg.locator("#incomplete")
         section.get_by_role("link", name="ISBN", exact=True).click()
@@ -267,3 +269,40 @@ def test_catalogue_review_from_tools_shows_incomplete_titles_and_editions(live_s
         assert_page_clean(pg)
     finally:
         _cleanup(data, item_ids=(first, second, incomplete))
+
+
+def test_editions_show_both_covers_and_can_be_validated_or_trashed(live_server, authed_page):
+    data = live_server["data_dir"]
+    title = f"Edition decision {uuid.uuid4().hex[:8]}"
+    a = insert_item(data, title=title, authors="Author Probe", isbn="9780141439587",
+                    cover_path="covers/1001.jpg")
+    b = insert_item(data, title=title, authors="Author Probe", isbn="9780345458377",
+                    cover_path="covers/1002.jpg")
+    pg = authed_page
+    try:
+        # The comparison is independent of the image provider.
+        pg.route("**/covers/100*.jpg", lambda route: route.fulfill(status=200, content_type="image/gif",
+                 body=b"GIF89a\x01\x00\x01\x00\x80\x00\x00\x00\x00\x00\xff\xff\xff\x21\xf9\x04\x01\x00\x00\x00\x00\x2c\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02\x44\x01\x00\x3b"))
+        pg.goto(live_server["url"] + "/duplicates")
+        group = pg.get_by_test_id("edition-group").filter(has_text=title)
+        expect(group.get_by_role("img")).to_have_count(2)
+        group.get_by_role("button", name="Keep all and mark reviewed").click()
+        expect(group).to_have_count(0)
+        pg.reload()
+        expect(group).to_have_count(0)
+        reviewed = pg.locator("[data-dup-dismissed]").filter(has_text=title)
+        expect(reviewed).to_have_count(1)
+        reviewed.get_by_role("button", name="Review again").click()
+        expect(group).to_have_count(1)
+
+        group.locator(f'[data-dup-member="{b}"] input[data-dup-keep]').check()
+        messages = _accepting(pg)
+        group.get_by_role("button", name="Keep only the selected entry").click()
+        expect(group).to_have_count(0)
+        assert "9780345458377" in messages[0]
+        with _db(data) as db:
+            assert db.execute("SELECT deleted_at FROM items WHERE id = ?", (a,)).fetchone()[0]
+            assert db.execute("SELECT deleted_at FROM items WHERE id = ?", (b,)).fetchone()[0] is None
+    finally:
+        pg.unroute("**/covers/100*.jpg")
+        _cleanup(data, item_ids=(a, b))

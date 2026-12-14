@@ -1178,3 +1178,9 @@ msgstr "无法读取条形码。请拍摄完整清晰的条形码，或手动输
 
 msgid "Photograph the ISBN barcode, or type the ISBN."
 msgstr "请拍摄 ISBN 条形码或输入 ISBN。"
+
+msgid "Keep only \"{title}\"? The other entries will move to Trash."
+msgstr "只保留“{title}”吗？其他条目将移入回收站。"
+
+msgid "Merge into \"{title}\" (ISBN {isbn})? The other ISBNs will be removed. All physical copies are kept."
+msgstr "合并到“{title}”（ISBN {isbn}）吗？其他 ISBN 将被移除，所有实体副本都会保留。"

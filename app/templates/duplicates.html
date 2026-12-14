@@ -3,9 +3,13 @@
 {% block head %}<script src="{{ base_path }}/static/js/duplicates.js" defer></script>{% endblock %}
 {% block content %}
 <div class="max-w-5xl mx-auto space-y-6">
-    <div>
+    <div data-cover-review>
         <h1 class="library-heading">{{ _('Catalogue quality') }}</h1>
+        <p class="text-sm text-shelf-muted mt-1">{{ _('Select a reference entry, then choose a decision. Just selecting an entry changes nothing.') }}</p>
         <p class="text-sm text-shelf-muted mt-1" data-testid="dup-copies-note">{{ _('Merging keeps every physical copy — two records of one book become one record with two copies. The merged-away record cannot be restored.') }}</p>
+        <button type="button" class="mt-2 library-link" data-dup-action="covers-all">{{ _('Retry missing catalogue covers') }}</button>
+        <p role="status" class="library-meta" data-dup-status></p>
+        <p role="alert" data-dup-error class="text-sm text-shelf-error"></p>
     </div>
 
     <nav class="library-segments" aria-label="{{ _('Catalogue quality') }}">
@@ -23,26 +27,30 @@
         <p data-dup-empty class="text-sm text-shelf-muted{% if groups %} hidden{% endif %}">{{ _('Nothing here.') }}</p>
         {% for group in groups %}
         {% set group_index = kind ~ '-' ~ loop.index %}
-        <article data-dup-group data-member-ids="{{ group.member_ids|join(',') }}"
+        <article data-dup-group data-member-ids="{{ group.member_ids|join(',') }}" data-edition-fields="{{ edition_fields|join(',') }}"
+                 {% if kind == 'editions' %}data-testid="edition-group" data-different-isbns{% endif %}
                  class="bg-shelf-card rounded-xl border border-shelf-border p-4 space-y-3">
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div class="grid gap-3 {% if group.members|length == 2 %}grid-cols-2{% else %}grid-cols-1 sm:grid-cols-2 lg:grid-cols-3{% endif %}">
                 {% for m in group.members %}
-                <div data-dup-member="{{ m.id }}" data-title="{{ m.title }}"
+                <div data-dup-member="{{ m.id }}" data-title="{{ m.title }}" data-isbn-label="{{ m.isbn or m.isbn10 or '' }}" data-edition-isbn="{{ m.canonical_isbn or '' }}"
                      class="min-w-0 rounded-lg border border-shelf-border p-3 space-y-2">
                     <label class="flex items-center gap-2 text-sm font-medium cursor-pointer">
                         <input type="radio" name="keep-{{ group_index }}" value="{{ m.id }}" data-dup-keep {% if loop.first %}checked{% endif %}>
-                        {{ _('Keep this record') }}
+                        {{ _('Select this entry') }}
                     </label>
-                    <div class="flex gap-3">
+                    <div class="flex gap-3 {% if group.members|length == 2 %}flex-col sm:flex-row{% endif %}">
                         {% if m.cover_path %}
-                        <img src="{{ base_path }}/{{ m.cover_path }}" alt="" class="w-12 h-16 object-cover rounded-sm bg-shelf-bg shrink-0" data-cover-shape="{{ cover_shape(m.media_type) }}">
+                        <a href="{{ base_path }}/item/{{ m.id }}#cover-controls" class="shrink-0">
+                            <img src="{{ base_path }}/{{ m.cover_path }}" alt="{{ _('Cover of %(title)s', title=m.title) }}" class="w-20 h-28 object-contain rounded-sm bg-shelf-bg" data-cover-shape="{{ cover_shape(m.media_type) }}">
+                        </a>
                         {% else %}
-                        <div class="w-12 h-16 rounded-sm bg-shelf-bg shrink-0" data-cover-shape="{{ cover_shape(m.media_type) }}"></div>
+                        <a href="{{ base_path }}/item/{{ m.id }}#cover-controls" class="w-20 h-28 flex items-center justify-center p-2 text-center text-xs text-shelf-muted rounded-sm bg-shelf-bg shrink-0" data-cover-shape="{{ cover_shape(m.media_type) }}">{{ _('No cover') }}</a>
                         {% endif %}
                         <div class="min-w-0">
                             <a href="{{ base_path }}/item/{{ m.id }}" class="font-medium hover:text-shelf-accent2 break-words">{{ m.title }}</a>
                             {% if m.subtitle %}<div class="text-sm text-shelf-muted break-words">{{ m.subtitle }}</div>{% endif %}
                             {% if m.authors %}<div class="text-sm break-words">{{ m.authors }}</div>{% endif %}
+                            {% if m.source == 'csv_import' %}<p class="library-meta">{{ _('Imported from CSV') }}</p>{% endif %}
                             <div class="text-xs text-shelf-muted">{{ (_(media_types[m.media_type]) if m.media_type in media_types else m.media_type) }} · #{{ m.id }}{% if m.created_at %} · {{ _('added %(date)s', date=m.created_at[:10]) }}{% endif %}</div>
                         </div>
                     </div>
@@ -66,18 +74,23 @@
                 <button type="button" data-dup-action="merge"
                         class="px-4 py-2 bg-shelf-accent text-white rounded-lg text-sm hover:bg-shelf-accent2 transition-colors">{{ _('Merge') }}</button>
                 {% if group.members|length <= max_ids %}
+                <button type="button" data-dup-action="keep"
+                        class="px-4 py-2 bg-shelf-card border border-shelf-border rounded-lg text-sm">{{ _('Keep only the selected entry') }}</button>
                 <button type="button" data-dup-action="dismiss"
-                        class="px-4 py-2 bg-shelf-hover text-shelf-text rounded-lg text-sm hover:bg-shelf-border transition-colors">{{ _('Not duplicates') }}</button>
+                        class="px-4 py-2 bg-shelf-hover text-shelf-text rounded-lg text-sm hover:bg-shelf-border transition-colors">{{ _('Keep all and mark reviewed') }}</button>
                 {% else %}
-                <span data-dup-dismiss-capped class="text-sm text-shelf-muted">{{ _('Groups larger than %(n)s records can be merged but not dismissed.', n=max_ids) }}</span>
+                <span data-dup-dismiss-capped class="text-sm text-shelf-muted">{{ _('Groups larger than %(n)s records can only be merged.', n=max_ids) }}</span>
                 {% endif %}
-                <span class="text-sm text-shelf-muted"><a href="{{ base_path }}/item/{{ group.member_ids[0] }}" data-dup-link class="text-shelf-accent2 hover:underline">{{ _('Link instead') }}</a> {{ _('— add the others under Related Media') }}</span>
+                {% if group.members|length <= max_ids and group.members|rejectattr('cover_path')|list %}
+                <button type="button" data-dup-action="covers" class="text-sm library-link">{{ _('Search for missing covers') }}</button>
+                {% endif %}
             </div>
+            <p role="status" data-dup-status class="text-sm text-shelf-muted"></p>
             <p role="alert" data-dup-error class="text-sm text-red-400"></p>
         </article>
         {% endfor %}
-        {% if hidden[kind] %}
-        <p data-dup-over-cap class="text-sm text-shelf-muted">{{ _('%(n)s more groups not shown — merge or dismiss these first.', n=hidden[kind]) }}</p>
+        {% if hidden.get(kind, 0) %}
+        <p data-dup-over-cap class="text-sm text-shelf-muted">{{ _('%(n)s more groups not shown — merge or dismiss these first.', n=hidden.get(kind, 0)) }}</p>
         {% endif %}
     </section>
     {% endfor %}
@@ -85,7 +98,7 @@
     {% include "fragments/catalogue_review.html" %}
 
     <section data-dup-list="dismissed" class="space-y-3">
-        <h2 class="text-lg font-semibold">{{ _('Dismissed') }}</h2>
+        <h2 class="text-lg font-semibold">{{ _('Reviewed pairs') }}</h2>
         {% if dismissed %}
         <ul class="space-y-2">
             {% for pair in dismissed %}
@@ -94,13 +107,13 @@
                 <span class="text-shelf-muted">{{ _('and') }}</span>
                 <a href="{{ base_path }}/item/{{ pair.b_id }}" class="hover:text-shelf-accent2">{{ pair.b_title }}</a>
                 <button type="button" data-dup-action="restore" data-pair="{{ pair.a_id }},{{ pair.b_id }}"
-                        class="ml-auto px-3 py-1 bg-shelf-hover text-shelf-text rounded-lg text-xs hover:bg-shelf-border transition-colors">{{ _('Restore') }}</button>
+                        class="ml-auto px-3 py-1 bg-shelf-hover text-shelf-text rounded-lg text-xs hover:bg-shelf-border transition-colors">{{ _('Review again') }}</button>
                 <p role="alert" data-dup-error class="w-full text-shelf-muted"></p>
             </li>
             {% endfor %}
         </ul>
         {% else %}
-        <p class="text-sm text-shelf-muted">{{ _('No pairs dismissed.') }}</p>
+        <p class="text-sm text-shelf-muted">{{ _('No pairs reviewed yet.') }}</p>
         {% endif %}
     </section>
 </div>

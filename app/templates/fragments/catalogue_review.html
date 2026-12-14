@@ -1,25 +1,3 @@
-<section id="editions" class="space-y-3">
-    <h2 class="text-lg font-semibold">{{ _('Different ISBN editions') }}</h2>
-    <p class="text-sm text-shelf-muted">{{ _('These entries share a title and author, but have different ISBNs. Compare them with your physical copies.') }}</p>
-    {% for group in editions %}
-    <article class="library-panel" data-testid="edition-group">
-        <p class="font-semibold wrap-anywhere">{{ group[0].title }}</p>
-        <p class="library-meta wrap-anywhere">{{ group[0].authors }}</p>
-        <ul class="flex flex-wrap gap-x-6 gap-y-3 mt-2">
-            {% for edition in group %}
-            <li class="min-w-0">
-                <a href="{{ base_path }}/item/{{ edition.id }}" class="library-link" aria-label="{{ edition.title }} · {{ edition.canonical_isbn }}">{{ edition.canonical_isbn }}</a>
-                {% if edition.publisher or edition.publish_year %}
-                <p class="library-meta">{{ [edition.publisher, edition.publish_year]|select|join(' · ') }}</p>
-                {% endif %}
-            </li>
-            {% endfor %}
-        </ul>
-    </article>
-    {% else %}
-    <p class="library-empty">{{ _('Nothing here.') }}</p>
-    {% endfor %}
-</section>
 <section id="incomplete" class="space-y-3">
     <h2 class="text-lg font-semibold">{{ _('Incomplete entries') }}</h2>
     {% set labels = {'title': _('Title'), 'authors': _('Author'), 'isbn': _('ISBN')} %}

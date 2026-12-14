@@ -33,12 +33,15 @@ own conflict rule, and getting one wrong raises ``IntegrityError`` mid-merge:
 """
 
 from app import household
-from app.services import borrow_requests, gifts, item_copies, lists, reading
+from app.services import borrow_requests, gifts, isbn, item_copies, lists, reading
 
 # The fields a merge fills on the kept row from the merged-away one when the
 # kept row has none. The merge route applies it; the Duplicates page reads it too.
 MERGE_FILLABLE = frozenset(["subtitle", "authors", "publisher", "publish_year", "page_count",
                             "description", "series_name", "narrator", "isbn", "asin"])
+
+
+EDITION_FIELDS = frozenset({"subtitle", "publisher", "publish_year", "page_count", "narrator", "isbn", "asin"})
 
 
 def merge_fill(primary, other) -> dict:
@@ -52,7 +55,10 @@ def merge_fill(primary, other) -> dict:
     hidden. The rule only ever tightens: a visible merged-away row never makes
     a private kept row visible.
     """
-    fill = {f: other[f] for f in MERGE_FILLABLE if not primary[f] and other[f]}
+    primary_code = isbn.stored_isbn_pair(primary["isbn"], primary["isbn10"])
+    other_code = isbn.stored_isbn_pair(other["isbn"], other["isbn10"])
+    allowed = MERGE_FILLABLE - EDITION_FIELDS if primary_code and other_code and primary_code != other_code else MERGE_FILLABLE
+    fill = {f: other[f] for f in allowed if not primary[f] and other[f]}
     if other["visibility"] == "private" and primary["visibility"] != "private":
         fill["visibility"] = "private"
     return fill

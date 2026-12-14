@@ -114,14 +114,14 @@ class TestTitleGroups:
         c = _book(db, "Reine des Batailles", authors="David Gemmell", isbn="9780141439587")
         assert duplicates.groups(db)[1] == []
         editions, missing, _, _ = duplicates.catalogue_review(db, "isbn", 1)
-        assert [row["id"] for row in editions[0]] == [b, c]
+        assert [row.id for row in editions[0].members] == [b, c]
         assert [row["item"]["id"] for row in missing] == [a]
 
     def test_edition_review_matches_a_ligature_and_its_expanded_spelling(self, db):
         a = _book(db, "Le Cœur de corbeau", authors="David Gemmell", isbn="9780441013593")
         b = _book(db, "Le coeur de corbeau", authors="David Gemmell", isbn="9780141439587")
         editions, _, _, _ = duplicates.catalogue_review(db, "", 1)
-        assert {row["id"] for row in editions[0]} == {a, b}
+        assert {row.id for row in editions[0].members} == {a, b}
         assert duplicates.groups(db)[1] == []
 
     def test_incomplete_review_identifies_each_missing_field(self, db):

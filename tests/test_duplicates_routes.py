@@ -58,10 +58,9 @@ class TestPage:
         for i in ids:
             assert f'data-dup-member="{i}"' in group
         assert 'data-dup-action="merge"' in group
-        assert "data-dup-link" in group
+        assert f'href="/item/{ids[0]}"' in group
         assert 'data-dup-action="dismiss"' not in group
-        assert (f"Groups larger than {duplicates.MAX_IDS} records can be merged "
-                "but not dismissed.") in group
+        assert (f"Groups larger than {duplicates.MAX_IDS} records can only be merged.") in group
 
     def test_admin_sees_both_lists(self, admin_client, db):
         a = _insert_item(db, title="Dune", isbn="0441013597")
@@ -74,7 +73,7 @@ class TestPage:
         assert ("Merging keeps every physical copy — two records of one book become one "
                 "record with two copies. The merged-away record cannot be restored.") in html
         ident = html.split('data-dup-list="identifier"')[1].split('data-dup-list="title_author"')[0]
-        title = html.split('data-dup-list="title_author"')[1].split('data-dup-list="dismissed"')[0]
+        title = html.split('data-dup-list="title_author"')[1].split('data-dup-list="editions"')[0]
         assert f'data-member-ids="{a},{b}"' in ident
         assert f'data-member-ids="{c},{d}"' in title
         assert f'value="{a}" data-dup-keep checked' in ident
@@ -84,8 +83,8 @@ class TestPage:
 
     def test_empty_lists_show_nothing_here(self, admin_client):
         html = admin_client.get("/duplicates").text
-        assert html.count('data-dup-empty class="text-sm text-shelf-muted"') == 2
-        assert "No pairs dismissed." in html
+        assert html.count('data-dup-empty class="text-sm text-shelf-muted"') == 3
+        assert "No pairs reviewed yet." in html
 
     def test_over_cap_line(self, admin_client, db, monkeypatch):
         real = duplicates.groups
@@ -248,3 +247,36 @@ def test_route_order_reaches_each_duplicates_handler(client):
     assert _first_endpoint("GET", "/duplicates") == "app.routers.duplicates.duplicates_page"
     assert _first_endpoint("POST", "/api/duplicates/dismiss") == "app.routers.duplicates.dismiss"
     assert _first_endpoint("DELETE", "/api/duplicates/dismiss") == "app.routers.duplicates.restore"
+
+
+def test_keep_only_trashes_the_other_record_and_can_be_reversed(admin_client, db):
+    a = _book(db, "Twin")
+    b = _book(db, "Twin")
+    db.commit()
+    body = {"keep_id": b, "item_ids": [a, b]}
+    assert admin_client.post("/api/duplicates/keep", json=body).json() == {"ok": True}
+    assert db.execute("SELECT id FROM items_live").fetchall()[0]["id"] == b
+    assert admin_client.post("/api/duplicates/keep", json=body).json()["ok"] is False
+    assert item_write.restore_item(db, a)
+
+
+def test_merge_keeps_the_chosen_edition_and_its_edition_fields(admin_client, db):
+    keep = _book(db, "Same book", isbn="9780141439587", cover_path="covers/14.jpg")
+    other = _book(db, "Same Book", isbn="9780345458377", authors="A Writer",
+                  publisher="Other publisher", publish_year=2001, cover_path="covers/15.jpg")
+    db.commit()
+    result = admin_client.post("/api/items/merge", json={"keep_id": keep, "merge_ids": [other]})
+    assert result.json() == {"ok": True, "merged": 1}
+    row = db.execute("SELECT isbn, cover_path, publisher, publish_year, authors FROM items WHERE id = ?", (keep,)).fetchone()
+    assert tuple(row) == ("9780141439587", "covers/14.jpg", None, None, "A Writer")
+
+
+def test_catalogue_cover_request_prioritizes_eligible_existing_rows(admin_client, db):
+    old = _book(db, "Older book", cover_retry_at="2099-01-01")
+    ignored = _book(db, "No cover wanted", cover_review_dismissed=1, cover_retry_at="2099-01-01")
+    scanned = _book(db, "Covered", cover_path="covers/12.jpg", cover_retry_at="2099-01-01")
+    db.commit()
+    assert admin_client.post("/api/duplicates/covers", json={}).json()["ok"]
+    flags = dict(db.execute("SELECT id, cover_retry_at FROM items"))
+    assert flags[old] == "1970-01-01"
+    assert flags[ignored] == flags[scanned] == "2099-01-01"

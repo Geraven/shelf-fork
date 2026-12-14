@@ -88,6 +88,11 @@ def canonical_isbn_pair(raw: str) -> tuple[str, str | None] | None:
     return None
 
 
+def stored_isbn_pair(isbn13, isbn10):
+    """Return the canonical edition from the first valid stored ISBN column."""
+    return canonical_isbn_pair(isbn13) or canonical_isbn_pair(isbn10)
+
+
 def clean_asin(value) -> str | None:
     """Return an upper-cased 10-character ASIN, or ``None``.
 

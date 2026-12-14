@@ -1103,6 +1103,7 @@ async def merge_items(request: Request, _=Depends(require_role("admin"))):
         return {"ok": False, "message": i18n.gettext("Cannot merge an item into itself")}
 
     with get_db() as db:
+        db.execute("BEGIN IMMEDIATE")
         primary = db.execute("SELECT * FROM items_live WHERE id = ?", (keep_id,)).fetchone()
         if not primary:
             return {"ok": False, "message": i18n.gettext("Primary item not found")}

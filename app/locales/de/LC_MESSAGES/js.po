@@ -1175,3 +1175,9 @@ msgstr "Der Barcode ist unleserlich. Fotografieren Sie den ganzen Barcode scharf
 
 msgid "Photograph the ISBN barcode, or type the ISBN."
 msgstr "Fotografieren Sie den ISBN-Barcode oder geben Sie die ISBN ein."
+
+msgid "Keep only \"{title}\"? The other entries will move to Trash."
+msgstr "Nur „{title}“ behalten? Die übrigen Einträge werden in den Papierkorb verschoben."
+
+msgid "Merge into \"{title}\" (ISBN {isbn})? The other ISBNs will be removed. All physical copies are kept."
+msgstr "In „{title}“ (ISBN {isbn}) zusammenführen? Die anderen ISBNs werden entfernt. Alle physischen Exemplare bleiben erhalten."

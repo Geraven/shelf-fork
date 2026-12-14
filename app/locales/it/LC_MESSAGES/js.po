@@ -1172,3 +1172,9 @@ msgstr "Codice a barre illeggibile. Scatta una foto nitida del codice intero o d
 
 msgid "Photograph the ISBN barcode, or type the ISBN."
 msgstr "Fotografa il codice a barre ISBN o digita l’ISBN."
+
+msgid "Keep only \"{title}\"? The other entries will move to Trash."
+msgstr "Conservare solo «{title}»? Le altre schede saranno spostate nel cestino."
+
+msgid "Merge into \"{title}\" (ISBN {isbn})? The other ISBNs will be removed. All physical copies are kept."
+msgstr "Unire in «{title}» (ISBN {isbn})? Gli altri ISBN saranno rimossi. Tutte le copie fisiche saranno conservate."

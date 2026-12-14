@@ -12,6 +12,7 @@ chance after a restart. Scheduled results require a confirmed identity.
 """
 
 import asyncio
+import json
 import logging
 import os
 import time
@@ -29,7 +30,7 @@ logger = logging.getLogger(__name__)
 MAX_ATTEMPTS = 3
 RETRY_BACKOFF = (5.0, 20.0)  # seconds before attempt 2 and attempt 3
 REQUEUE_WINDOW_HOURS = 48
-COVER_SWEEP_INTERVAL = 30 * 60
+COVER_SWEEP_INTERVAL = 5 * 60
 COVER_SWEEP_BATCH = 8
 
 # Only book-ish items may be requeued. `resolve_missing_cover`'s fallback is
@@ -265,10 +266,10 @@ def enqueue_due_covers() -> int:
         with household.household_scope(hid), get_db() as db:
             db.execute("BEGIN IMMEDIATE")
             rows = db.execute(
-                f"SELECT id FROM items_live WHERE cover_path IS NULL AND cover_review_dismissed = 0 "
-                f"AND media_type IN ({placeholders}) "
+                f"SELECT id FROM items_live WHERE NULLIF(TRIM(cover_path), '') IS NULL "
+                f"AND cover_review_dismissed = 0 AND media_type IN ({placeholders}) "
                 "AND (cover_retry_at IS NULL OR cover_retry_at <= datetime('now')) "
-                "ORDER BY cover_retry_at, id LIMIT ?",
+                "ORDER BY COALESCE(cover_retry_at, '1970-01-02'), id LIMIT ?",
                 (*COVER_REQUEUE_MEDIA_TYPES, COVER_SWEEP_BATCH),
             ).fetchall()
             ids = [row["id"] for row in rows]
@@ -280,6 +281,25 @@ def enqueue_due_covers() -> int:
         for item_id in ids:
             _get_queue().put_nowait(Job(item_id, hid, catalogue_cache=cache))
         count += len(ids)
+    return count
+
+
+def prioritize_missing(item_ids: list[int] | None) -> int:
+    """Make the selected library covers due ahead of the routine sweep."""
+    placeholders = ", ".join("?" for _ in COVER_REQUEUE_MEDIA_TYPES)
+    selection = "AND id IN (SELECT value FROM json_each(?))" if item_ids is not None else ""
+    params = (*COVER_REQUEUE_MEDIA_TYPES, json.dumps(item_ids)) if item_ids is not None else COVER_REQUEUE_MEDIA_TYPES
+    with get_db() as db:
+        cursor = db.execute(
+            "UPDATE items SET cover_retry_at = '1970-01-01' "
+            "WHERE id IN (SELECT id FROM items_live "
+            "WHERE NULLIF(TRIM(cover_path), '') IS NULL AND cover_review_dismissed = 0 "
+            f"AND media_type IN ({placeholders}) {selection})",
+            params,
+        )
+        count = cursor.rowcount
+    if count and _worker_task is not None and not _worker_task.done() and not stats()["queued"]:
+        enqueue_due_covers()
     return count
 
 

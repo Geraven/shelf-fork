@@ -10469,3 +10469,51 @@ msgstr "Même titre et même auteur"
 
 msgid "These entries share a title and author, but have different ISBNs. Compare them with your physical copies."
 msgstr "Ces fiches ont le même titre et le même auteur, avec des ISBN différents. Comparez-les à vos exemplaires physiques."
+
+msgid "Check in the other copies before moving their entries to Trash."
+msgstr "Enregistrez le retour des exemplaires prêtés avant de mettre leurs fiches en corbeille."
+
+msgid "Cover of %(title)s"
+msgstr "Couverture de %(title)s"
+
+msgid "Groups larger than %(n)s records can only be merged."
+msgstr "Au-delà de %(n)s fiches, seule la fusion est disponible."
+
+msgid "Imported from CSV"
+msgstr "Import CSV"
+
+msgid "Keep all and mark reviewed"
+msgstr "Tout conserver et valider"
+
+msgid "Keep only the selected entry"
+msgstr "Garder uniquement la fiche sélectionnée"
+
+msgid "Missing covers queued. Refresh this page to see the results."
+msgstr "Recherche des couvertures mise en file. Actualisez la page pour voir les résultats."
+
+msgid "No missing covers eligible for search."
+msgstr "Aucune couverture manquante à rechercher pour cette sélection."
+
+msgid "No pairs reviewed yet."
+msgstr "Aucune paire validée pour le moment."
+
+msgid "Retry missing catalogue covers"
+msgstr "Relancer la recherche des couvertures manquantes"
+
+msgid "Review again"
+msgstr "Réexaminer"
+
+msgid "Reviewed pairs"
+msgstr "Paires validées"
+
+msgid "Search for missing covers"
+msgstr "Rechercher les couvertures manquantes"
+
+msgid "Select a reference entry, then choose a decision. Just selecting an entry changes nothing."
+msgstr "Sélectionnez une fiche de référence, puis choisissez une action. La sélection seule n’applique aucune modification."
+
+msgid "Select the entry to keep."
+msgstr "Sélectionnez la fiche à garder."
+
+msgid "Select this entry"
+msgstr "Sélectionner cette fiche"

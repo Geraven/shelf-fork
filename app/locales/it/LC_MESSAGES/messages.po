@@ -10466,3 +10466,51 @@ msgstr "Stesso titolo e autore"
 
 msgid "These entries share a title and author, but have different ISBNs. Compare them with your physical copies."
 msgstr "Queste schede hanno lo stesso titolo e autore, ma ISBN diversi. Confrontale con le tue copie fisiche."
+
+msgid "Check in the other copies before moving their entries to Trash."
+msgstr "Registra il rientro delle altre copie prima di spostare le schede nel cestino."
+
+msgid "Cover of %(title)s"
+msgstr "Copertina di %(title)s"
+
+msgid "Groups larger than %(n)s records can only be merged."
+msgstr "I gruppi con più di %(n)s schede possono solo essere uniti."
+
+msgid "Imported from CSV"
+msgstr "Importato da CSV"
+
+msgid "Keep all and mark reviewed"
+msgstr "Conserva tutte e segna come verificate"
+
+msgid "Keep only the selected entry"
+msgstr "Conserva solo la scheda selezionata"
+
+msgid "Missing covers queued. Refresh this page to see the results."
+msgstr "Ricerca copertine in coda. Aggiorna la pagina per vedere i risultati."
+
+msgid "No missing covers eligible for search."
+msgstr "Nessuna copertina mancante da cercare per questa selezione."
+
+msgid "No pairs reviewed yet."
+msgstr "Nessuna coppia è stata ancora verificata."
+
+msgid "Retry missing catalogue covers"
+msgstr "Cerca di nuovo le copertine mancanti del catalogo"
+
+msgid "Review again"
+msgstr "Riesamina"
+
+msgid "Reviewed pairs"
+msgstr "Coppie verificate"
+
+msgid "Search for missing covers"
+msgstr "Cerca le copertine mancanti"
+
+msgid "Select a reference entry, then choose a decision. Just selecting an entry changes nothing."
+msgstr "Seleziona una scheda di riferimento, poi scegli un’azione. La sola selezione non comporta modifiche."
+
+msgid "Select the entry to keep."
+msgstr "Seleziona la scheda da conservare."
+
+msgid "Select this entry"
+msgstr "Seleziona questa scheda"

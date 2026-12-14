@@ -10433,3 +10433,51 @@ msgstr "相同的书名和作者"
 
 msgid "These entries share a title and author, but have different ISBNs. Compare them with your physical copies."
 msgstr "这些条目的书名和作者相同，但 ISBN 不同。请与你的实体书核对。"
+
+msgid "Check in the other copies before moving their entries to Trash."
+msgstr "将其他条目移入回收站前，请先归还其外借副本。"
+
+msgid "Cover of %(title)s"
+msgstr "%(title)s的封面"
+
+msgid "Groups larger than %(n)s records can only be merged."
+msgstr "超过 %(n)s 条记录的分组只能合并。"
+
+msgid "Imported from CSV"
+msgstr "从 CSV 导入"
+
+msgid "Keep all and mark reviewed"
+msgstr "全部保留并标记为已核对"
+
+msgid "Keep only the selected entry"
+msgstr "只保留所选条目"
+
+msgid "Missing covers queued. Refresh this page to see the results."
+msgstr "缺失封面已加入搜索队列。刷新页面查看结果。"
+
+msgid "No missing covers eligible for search."
+msgstr "此选择中没有可搜索的缺失封面。"
+
+msgid "No pairs reviewed yet."
+msgstr "尚未核对任何一对条目。"
+
+msgid "Retry missing catalogue covers"
+msgstr "重新搜索目录中的缺失封面"
+
+msgid "Review again"
+msgstr "重新核对"
+
+msgid "Reviewed pairs"
+msgstr "已核对的条目对"
+
+msgid "Search for missing covers"
+msgstr "搜索缺失封面"
+
+msgid "Select a reference entry, then choose a decision. Just selecting an entry changes nothing."
+msgstr "先选择参考条目，再选择操作。仅选择条目不会修改数据。"
+
+msgid "Select the entry to keep."
+msgstr "请选择要保留的条目。"
+
+msgid "Select this entry"
+msgstr "选择此条目"

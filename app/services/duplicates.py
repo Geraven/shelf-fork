@@ -38,7 +38,8 @@ from dataclasses import dataclass
 from itertools import combinations
 
 from app.config import BOOK_MEDIA_TYPES, MUSIC_MEDIA_TYPES, PERIODICAL_MEDIA_TYPES
-from app.services import authors, book_identity, isbn, item_merge
+from app.i18n import N_
+from app.services import authors, book_identity, isbn, item_merge, item_write
 from app.services.isbn import to_isbn13
 from app.services.title_match import fold_title
 
@@ -52,7 +53,7 @@ _IDENTIFIER_COLUMNS = ("isbn", "isbn10", "upc")
 _COLUMNS = (
     "id", "title", "subtitle", "authors", "isbn", "isbn10", "upc", "media_type",
     "cover_path", "created_at", "publisher", "publish_year", "page_count",
-    "description", "series_name", "narrator", "asin",
+    "description", "series_name", "narrator", "asin", "source",
 )
 
 
@@ -68,6 +69,8 @@ class Member:
     media_type: str
     cover_path: str | None
     created_at: str | None
+    source: str | None
+    canonical_isbn: str | None
     copy_count: int
     rooms: tuple[str, ...]
     tag_count: int
@@ -222,7 +225,13 @@ def groups(db, *, cap: int = 200) -> tuple[list[Group], list[Group], dict]:
               "title_author": max(0, len(title) - cap)}
     ident, title = ident[:cap], title[:cap]
 
-    ids = {r["id"] for _, rs in ident + title for r in rs}
+    ident_groups, title_groups = _build_groups(db, ("identifier", ident), ("title_author", title))
+    return ident_groups, title_groups, hidden
+
+
+def _build_groups(db, *sections):
+    all_groups = [group for _, found in sections for group in found]
+    ids = {r["id"] for _, rs in all_groups for r in rs}
     copies, rooms, tags, loans = _card_facts(db, ids)
     fillable = sorted(item_merge.MERGE_FILLABLE)
 
@@ -232,6 +241,8 @@ def groups(db, *, cap: int = 200) -> tuple[list[Group], list[Group], dict]:
             authors=row["authors"], isbn=row["isbn"], isbn10=row["isbn10"],
             upc=row["upc"], media_type=row["media_type"],
             cover_path=row["cover_path"], created_at=row["created_at"],
+            source=row["source"],
+            canonical_isbn=_canonical_isbn(row),
             copy_count=copies.get(row["id"], 0),
             rooms=tuple(rooms.get(row["id"], ())),
             tag_count=tags.get(row["id"], 0),
@@ -248,34 +259,29 @@ def groups(db, *, cap: int = 200) -> tuple[list[Group], list[Group], dict]:
             for key, rs in found
         ]
 
-    return build("identifier", ident), build("title_author", title), hidden
+    return [build(kind, found) for kind, found in sections]
 
 
 def _canonical_isbn(row):
-    for value in (row["isbn"], row["isbn10"]):
-        pair = isbn.canonical_isbn_pair(value) if value else None
-        if pair:
-            return pair[0]
-    return None
+    pair = isbn.stored_isbn_pair(row["isbn"], row["isbn10"])
+    return pair[0] if pair else None
 
 
 def catalogue_review(db, field, page, page_size=50):
     """Report different editions and incomplete ISBN-bearing media."""
     rows = db.execute(
-        "SELECT id, title, authors, media_type, isbn, isbn10, publisher, publish_year FROM items_live "
+        f"SELECT {', '.join(_COLUMNS)} FROM items_live "
         "ORDER BY title COLLATE NOCASE, id"
     ).fetchall()
     books = [row for row in rows if row["media_type"] in BOOK_MEDIA_TYPES]
-    editions = []
+    by_edition = {}
     for key, bucket in _collect(books, title_author_key).items():
         if not key[1]:
             continue
-        identified = [
-            {**dict(row), "canonical_isbn": code}
-            for row in bucket if (code := _canonical_isbn(row))
-        ]
-        if len({row["canonical_isbn"] for row in identified}) > 1:
-            editions.append(identified)
+        identified = [row for row in bucket if _canonical_isbn(row)]
+        if len({_canonical_isbn(row) for row in identified}) > 1:
+            by_edition[key] = identified
+    editions, = _build_groups(db, ("editions", _visible(by_edition, _dismissed(db))))
 
     missing = []
     for row in books:
@@ -328,6 +334,26 @@ def parse_ids(raw, *, exact: int | None = None) -> list[int] | str:
     return ids
 
 
+def _all_live(db, item_ids):
+    count = db.execute(
+        "SELECT COUNT(*) AS n FROM items_live WHERE id IN (SELECT value FROM json_each(?))",
+        (_ids_param(item_ids),),
+    ).fetchone()["n"]
+    return count == len(set(item_ids))
+
+
+def keep_only(db, item_ids, keep_id):
+    """Trash the other live records atomically. The selected record is untouched."""
+    if not _all_live(db, item_ids):
+        return "One of these records no longer exists — reload the page"
+    others = [item_id for item_id in item_ids if item_id != keep_id]
+    if item_merge.active_loan_ids(db, others):
+        return N_("Check in the other copies before moving their entries to Trash.")
+    for item_id in others:
+        item_write.trash_item(db, item_id)
+    return None
+
+
 def dismiss(db, item_ids: list[int]) -> str | None:
     """Write every pair of ``item_ids`` as dismissed; a refusal message or None.
 
@@ -335,11 +361,7 @@ def dismiss(db, item_ids: list[int]) -> str | None:
     the inserts must see one state. On a refusal nothing has been written,
     and the caller rolls back.
     """
-    live = db.execute(
-        "SELECT COUNT(*) AS n FROM items_live WHERE id IN (SELECT value FROM json_each(?))",
-        (_ids_param(item_ids),),
-    ).fetchone()["n"]
-    if live != len(set(item_ids)):
+    if not _all_live(db, item_ids):
         return "One of these records no longer exists — reload the page"
     db.executemany(
         "INSERT OR IGNORE INTO duplicate_dismissals (item_a_id, item_b_id) VALUES (?, ?)",
