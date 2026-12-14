@@ -22,14 +22,14 @@
     </div>
 </a>
 {% endmacro %}
-{% set group = home_filters.get('book_group', '') %}
-{% set scope = home_filters.get('series_scope', '') %}
-{% set catalogue_url = base_path ~ '/browse' ~ ('?' ~ catalogue_query if catalogue_query else '') %}
+{% set library_section = 'recent' %}
+{% include "fragments/library_navigation.html" %}
+{% set catalogue_suffix = '?' ~ catalogue_query if catalogue_query else '' %}
 <div>
     <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
         <h1 class="text-2xl font-bold">{{ _('Home') }}</h1>
         <div class="flex flex-wrap gap-2">
-            <a href="{{ catalogue_url }}" class="px-4 py-2 bg-shelf-accent text-white rounded-lg text-sm hover:bg-shelf-accent2">{{ _('Browse collection') }}</a>
+            <a href="{{ base_path }}/catalogue{{ catalogue_suffix }}" class="px-4 py-2 bg-shelf-accent text-white rounded-lg text-sm hover:bg-shelf-accent2">{{ _('Browse collection') }}</a>
             {% if user and user.role in ('admin', 'editor') %}
             <a href="{{ base_path }}/scan" class="px-4 py-2 bg-shelf-card border border-shelf-border rounded-lg text-sm hover:bg-shelf-hover">{{ _('Scan item') }}</a>
             <a href="{{ base_path }}/scan?add=manual" class="px-4 py-2 bg-shelf-card border border-shelf-border rounded-lg text-sm hover:bg-shelf-hover">{{ _('Add by hand') }}</a>
@@ -37,7 +37,7 @@
         </div>
     </div>
 
-    <form action="{{ base_path }}/browse" method="get" role="search" class="flex gap-2 mb-4">
+    <form action="{{ base_path }}/catalogue" method="get" role="search" class="flex gap-2 mb-4">
         {% for name, value in home_filters.items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
         <label for="home-search" class="sr-only">{{ _('Search the catalogue') }}</label>
         <input type="search" id="home-search" name="q" maxlength="200" placeholder="{{ _('Search by title or author') }}"
@@ -45,27 +45,12 @@
         <button type="submit" class="px-4 py-2 bg-shelf-accent text-white rounded-lg text-sm hover:bg-shelf-accent2">{{ _('Search') }}</button>
     </form>
 
-    <nav aria-label="{{ _('Book category') }}" class="flex flex-wrap gap-2 mb-2">
-        {% for key, label in [('', _('All'))] + (book_groups.items()|list) %}
-        <a href="{{ base_path }}/?book_group={{ key }}&amp;series_scope={{ scope }}"
-           {% if group == key %}aria-current="page"{% endif %}
-           class="px-3 py-2 rounded-lg text-sm {{ 'bg-shelf-accent text-white' if group == key else 'bg-shelf-card border border-shelf-border hover:bg-shelf-hover' }}">{{ _(label) }}</a>
-        {% endfor %}
-    </nav>
-    <nav aria-label="{{ _('Series membership') }}" class="flex flex-wrap gap-2 mb-6">
-        {% for key, label in [('', _('All titles'))] + (series_scopes.items()|list) %}
-        <a href="{{ base_path }}/?book_group={{ group }}&amp;series_scope={{ key }}"
-           {% if scope == key %}aria-current="page"{% endif %}
-           class="px-3 py-1.5 rounded-lg text-sm {{ 'bg-shelf-hover font-semibold text-shelf-text' if scope == key else 'text-shelf-muted hover:text-shelf-text' }}">{{ _(label) }}</a>
-        {% endfor %}
-    </nav>
-
     <section class="mb-8">
         <div class="flex items-center justify-between gap-4 mb-4">
             <div>
                 <h2 class="text-lg font-semibold">{{ _('Recently added') }}</h2>
             </div>
-            <a href="{{ catalogue_url }}" class="text-sm text-shelf-accent2 hover:text-shelf-accent">{{ _('See more') }}</a>
+            <a href="{{ base_path }}/browse{{ catalogue_suffix }}" class="text-sm text-shelf-accent2 hover:text-shelf-accent">{{ _('See more') }}</a>
         </div>
 
         {% if recent_items %}

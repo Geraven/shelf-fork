@@ -1,5 +1,6 @@
 from datetime import date, datetime, timedelta
 import json
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -7,9 +8,9 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from app.row_ids import RowId
 from app import browse_filters, features, i18n, nav
 from app.auth import require_role, require_server_admin, require_settings_access
-from app.features import require_feature
+from app.features import feature_enabled, require_feature
 from app.config import (
-    MEDIA_TYPES, DEFAULT_PAGE_SIZE, MAX_PAGE, BOOK_MEDIA_TYPES, STATUS_MEDIA_TYPES,
+    BASE_PATH, MEDIA_TYPES, DEFAULT_PAGE_SIZE, MAX_PAGE, BOOK_MEDIA_TYPES, STATUS_MEDIA_TYPES,
     status_labels, READ_LABELS, WATCH_LABELS, PLAY_LABELS,
 )
 from app.services.synopsis import SYNOPSIS_MEDIA_TYPES
@@ -22,7 +23,7 @@ from app.services import browse_counts
 from app.services import browse_query
 from app.services import cross_library
 from app.services import finishes
-from app.services import lists
+from app.services import library_catalogue, lists
 from app.services import reading
 from app.services import reading_goals
 from app.services import isbn as isbn_svc
@@ -41,6 +42,7 @@ from app.routers import journal as journal_routes
 from app.services import item_copies, item_template, item_write
 from app.services import locations as location_svc
 from app.services.home_dashboard import home_items
+from app.services.series_list import series_list
 
 router = APIRouter()
 
@@ -65,6 +67,58 @@ async def index(
         "book_groups": browse_filters.BOOK_GROUPS,
         "series_scopes": browse_filters.SERIES_SCOPES,
         "media_type_labels": MEDIA_TYPES,
+        "series_enabled": feature_enabled("series"),
+    })
+
+
+CATALOGUE_MODES = {"covers": i18n.N_("Covers"), "titles": i18n.N_("Titles"), "list": i18n.N_("List")}
+CATALOGUE_PAGE_SIZE = 48
+
+
+@router.get("/catalogue")
+async def catalogue(request: Request, page: int = 1, _=Depends(require_role("viewer"))):
+    values = browse_query.read_values(request.query_params)
+    filters = {name: values[name] for name, options in (
+        ("book_group", browse_filters.BOOK_GROUPS), ("series_scope", browse_filters.SERIES_SCOPES)
+    ) if values[name] in options}
+    query = values["q"].strip()
+    selected = request.query_params.get("layout")
+    layout = selected if selected in CATALOGUE_MODES else request.cookies.get("shelf-catalogue")
+    if layout not in CATALOGUE_MODES:
+        layout = "covers"
+    series_enabled = feature_enabled("series")
+    with get_db() as db:
+        entries = library_catalogue.catalogue(db, filters, query, group_series=series_enabled)
+    last_page = max(1, (len(entries) + CATALOGUE_PAGE_SIZE - 1) // CATALOGUE_PAGE_SIZE)
+    page = max(1, min(page, last_page))
+    start = (page - 1) * CATALOGUE_PAGE_SIZE
+    params = {**filters, **({"q": query} if query else {})}
+    response = request.app.state.templates.TemplateResponse(request, "library_catalogue.html", {
+        "entries": entries[start:start + CATALOGUE_PAGE_SIZE],
+        "layout": layout, "modes": CATALOGUE_MODES, "page": page, "last_page": last_page,
+        "filters": filters, "query": query, "view_query": urlencode({**params, "page": page}),
+        "page_query": urlencode({**params, "layout": layout}),
+        "search_query": urlencode({"q": query}) if query else "",
+        "scope_links": {key: urlencode({**params, "series_scope": key, "layout": layout})
+                        for key in ("", *browse_filters.SERIES_SCOPES)},
+        "book_groups": browse_filters.BOOK_GROUPS, "series_scopes": browse_filters.SERIES_SCOPES,
+        "series_enabled": series_enabled,
+    })
+    if selected in CATALOGUE_MODES:
+        response.set_cookie(
+            "shelf-catalogue", layout, max_age=31536000, httponly=True,
+            samesite="lax", path=BASE_PATH or "/",
+        )
+    return response
+
+
+@router.get("/to-buy")
+async def to_buy(request: Request, _=Depends(require_role("viewer")),
+                 __=Depends(require_feature("series"))):
+    with get_db() as db:
+        cards = library_catalogue.acquisitions(db, series_list(db))
+    return request.app.state.templates.TemplateResponse(request, "library_to_buy.html", {
+        "cards": cards, "book_groups": browse_filters.BOOK_GROUPS, "series_enabled": True,
     })
 
 

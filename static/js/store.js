@@ -45,6 +45,7 @@
     var lastScan = { code: null, at: 0 };
     var deferredInstall = null;
     var currentCode = null;    // the code the verdict card is showing
+    var shelfReachable = true;
 
     function $(id) { return document.getElementById(id); }
 
@@ -55,6 +56,28 @@
 
     function normalizeCode(raw) {
         return (raw || '').toUpperCase().replace(/[^0-9X]/g, '');
+    }
+
+    // A connected device can still be unable to reach Shelf. HTTP errors
+    // are handled by the caller; only a transport failure changes this state.
+    function fetchShelf(url, options) {
+        return fetch(url, options).then(function (response) {
+            setShelfReachable(true);
+            return response;
+        }, function (error) {
+            setShelfReachable(false);
+            throw error;
+        });
+    }
+
+    function setShelfReachable(reachable) {
+        if (shelfReachable === reachable) return;
+        shelfReachable = reachable;
+        updateStatus();
+    }
+
+    function isOnline() {
+        return navigator.onLine && shelfReachable;
     }
 
     // --- Data cache -------------------------------------------------------
@@ -148,7 +171,7 @@
 
     function refreshData() {
         if (!navigator.onLine) return Promise.resolve();
-        return fetch(shelfUrl('/api/store/data'), { headers: { 'Accept': 'application/json' } })
+        return fetchShelf(shelfUrl('/api/store/data'), { headers: { 'Accept': 'application/json' } })
             .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
             .then(function (data) {
                 var switched = adoptIdentity(data);
@@ -281,7 +304,7 @@
     // is written (G137), so the index only ever holds answers.
     function flushRound(batch, hid, totals, blocked) {
         var isbns = batch.map(function (e) { return e.isbn; });
-        return fetch(shelfUrl('/api/store/queue'), {
+        return fetchShelf(shelfUrl('/api/store/queue'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken() },
             body: JSON.stringify({ isbns: isbns, household_id: hid }),
@@ -390,7 +413,7 @@
             note.textContent = t('Already queued for your wishlist.');
         } else {
             enqueue(code);
-            note.textContent = navigator.onLine
+            note.textContent = isOnline()
                 ? t('Added to sync queue — syncing now…')
                 : t('Queued — will be added to your wishlist when back online.');
             if (navigator.onLine) flushQueue();
@@ -519,7 +542,7 @@
     // --- Status -----------------------------------------------------------
 
     function updateStatus() {
-        var online = navigator.onLine;
+        var online = isOnline();
         var dot = $('net-dot');
         dot.classList.toggle('bg-shelf-success', online);
         dot.classList.toggle('bg-shelf-error', !online);

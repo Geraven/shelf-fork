@@ -1,0 +1,16 @@
+<nav aria-label="{{ _('Book category') }}" class="flex flex-wrap gap-2 mb-5">
+    {% set active = "bg-shelf-accent text-white" %}
+    {% set inactive = "bg-shelf-card border border-shelf-border hover:bg-shelf-hover" %}
+    {% set tab = "px-3 py-2 rounded-lg text-sm" %}
+    <a href="{{ base_path }}/" class="{{ tab }} {{ active if library_section == 'recent' else inactive }}"
+       {% if library_section == 'recent' %}aria-current="page"{% endif %}>{{ _('Recently added') }}</a>
+    {% for key, label in book_groups.items() %}
+    <a href="{{ base_path }}/catalogue?book_group={{ key }}{% if search_query %}&amp;{{ search_query }}{% endif %}"
+       class="{{ tab }} {{ active if library_section == key else inactive }}"
+       {% if library_section == key %}aria-current="page"{% endif %}>{{ _('Novels') if key == 'books' else _(label) }}</a>
+    {% endfor %}
+    {% if series_enabled %}
+    <a href="{{ base_path }}/to-buy" class="{{ tab }} {{ active if library_section == 'buy' else inactive }}"
+       {% if library_section == 'buy' %}aria-current="page"{% endif %}>{{ _('To buy') }}</a>
+    {% endif %}
+</nav>

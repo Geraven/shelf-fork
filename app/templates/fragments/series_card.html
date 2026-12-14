@@ -188,7 +188,11 @@
             {% endif %}
         </div>
 
-        <!-- Owned/wishlisted volumes -->
+        <!-- Keep all local editions reachable, including duplicate editions of a matched volume. -->
+        {% if on_page %}
+        <details class="mt-4" :open="!result">
+            <summary class="cursor-pointer text-sm text-shelf-muted">{{ _('Collection') }}</summary>
+        {% endif %}
         <div class="flex gap-3 mt-4 overflow-x-auto pb-2">
             {% for item in s['items'] %}
             <a href="{{ base_path }}/item/{{ item.id }}?from=series" class="shrink-0 w-20 group" title="{{ item.title }}">
@@ -211,7 +215,9 @@
             {% endfor %}
         </div>
 
-        <!-- Hardcover check results -->
+        {% if on_page %}</details>{% endif %}
+
+        <!-- Online catalogue check results -->
         <template x-if="error">
             <p class="text-sm text-shelf-error mt-2" x-text="error"></p>
         </template>
@@ -227,26 +233,48 @@
                     <span x-show="result.missing === 0 && result.wishlisted > 0" class="text-shelf-success">{{ _('none missing;') }} <span x-text="result.wishlisted"></span> {{ _('on your wishlist.') }}</span>
                     <span x-show="result.missing > 0" class="text-shelf-warning"><span x-text="result.missing"></span> {{ _('missing:') }}</span>
                 </p>
-                <div class="space-y-1.5">
-                    <template x-for="b in shownBooks" :key="b.hardcover_book_id || b.series_position">
-                        <!-- Wraps on a narrow screen: the title group keeps at least
-                             12rem, so the store links and + Wishlist drop to a second
-                             line instead of squeezing the title to one letter.
-                             The list shows missing rows only; the page shows every
-                             book, so only a missing row keeps the list's testid. -->
-                        <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm"
+                {% if on_page %}
+                <ol class="volume-sequence" aria-label="{{ _('Volume order') }}" tabindex="0" data-testid="series-volume-sequence">
+                    <template x-for="(b, index) in orderedBooks" :key="index">
+                        <li class="volume-step" :data-status="b.status"
+                            :data-testid="b.status === 'owned' ? 'series-book-row' : 'series-volume-step'">
+                            <a class="volume-thumb" :href="volumeLink(b)" :aria-label="b.title" :title="b.title">
+                                <template x-if="volumeImage(b)">
+                                    <img class="volume-cover" :src="volumeImage(b)" alt="" loading="lazy" referrerpolicy="no-referrer">
+                                </template>
+                                <span x-show="!volumeImage(b)" class="volume-cover volume-placeholder" x-text="b.title"></span>
+                            </a>
+                            <span class="text-xs font-semibold" x-text="b.number ? '#' + b.number : b.title"></span>
+                            <span class="sr-only" x-text="b.title"></span>
+                            <span x-show="b.status === 'owned'" class="text-xs text-shelf-muted" data-testid="series-book-owned">{{ _('Owned') }}</span>
+                            <span x-show="b.status !== 'owned'" class="text-xs font-semibold">{{ _('To buy') }}</span>
+                        </li>
+                    </template>
+                </ol>
+                {% endif %}
+                <div class="{{ 'acquisition-volumes' if on_page else 'space-y-1.5' }}">
+                    <template x-for="(b, index) in shownBooks" :key="index">
+
+                        <div class="{{ 'min-w-0 text-sm' if on_page else 'flex flex-wrap items-center gap-x-2 gap-y-1 text-sm' }}"
                              :data-testid="b.status === 'missing' ? 'series-missing-row' : 'series-book-row'">
-                            <span class="text-shelf-muted w-10 shrink-0 text-right" x-text="b.series_position !== null ? '#' + b.series_position : ''"></span>
+                            {% if on_page %}
+                            <a class="volume-thumb" :href="volumeLink(b)" :aria-label="b.title">
+                                <template x-if="volumeImage(b)">
+                                    <img class="volume-cover" :src="volumeImage(b)" alt="" loading="lazy" referrerpolicy="no-referrer">
+                                </template>
+                                <span x-show="!volumeImage(b)" class="volume-cover volume-placeholder" x-text="b.title"></span>
+                            </a>
+                            <p class="mt-1 font-semibold wrap-anywhere" x-text="b.number ? '#' + b.number + ' · ' + b.title : b.title"></p>
+                            <span x-show="b.status === 'wishlist'" class="text-xs text-shelf-warning" data-testid="series-book-wishlist">{{ _('On wishlist') }}</span>
+                            <span x-show="b.status === 'missing'" class="text-xs text-shelf-error" data-testid="series-book-missing">{{ _('To buy') }}</span>
+                            {% else %}
+                            <span class="text-shelf-muted w-10 shrink-0 text-right" x-text="b.number ? '#' + b.number : ''"></span>
                             <div class="flex min-w-0 flex-1 basis-48 items-center gap-2">
                                 <span class="text-shelf-text truncate" x-text="b.title"></span>
                                 <span class="text-shelf-muted text-xs truncate" x-text="b.authors || ''"></span>
                             </div>
-                            {% if on_page %}
-                            <span x-show="b.status === 'owned'" class="text-xs text-shelf-muted shrink-0" data-testid="series-book-owned">{{ _('Owned') }}</span>
-                            <span x-show="b.status === 'wishlist'" class="text-xs text-shelf-warning shrink-0" data-testid="series-book-wishlist">{{ _('On wishlist') }}</span>
-                            <span x-show="b.status === 'missing'" class="text-xs text-shelf-error shrink-0" data-testid="series-book-missing">{{ _('Missing') }}</span>
                             {% endif %}
-                            <div x-show="b.status === 'missing'" class="ml-auto flex shrink-0 items-center gap-2">
+                            <div x-show="b.status === 'missing'" class="ml-auto flex flex-wrap items-center gap-2">
                             <template x-for="l in b.buy_links" :key="l.store">
                                 <a :href="l.url" x-text="l.label" target="_blank" rel="noopener sponsored"
                                    data-testid="series-buy-link"

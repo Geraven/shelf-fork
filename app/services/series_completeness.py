@@ -40,6 +40,16 @@ def classify(books, local) -> list[str]:
     Neither is modified. Callers pass book rows only: Hardcover lists books,
     so a game row is never a correct match (#271).
     """
+    return [_status(row) for row in _matches(books, local)]
+
+
+def _status(row):
+    if row and row["owned"]:
+        return "owned"
+    return "wishlist" if row and row["wishlisted"] else "missing"
+
+
+def _matches(books, local):
     if reference_source(books) != "hardcover":
         # The provider matched the edition using titles and positions.
         # A labelled part such as 2a cannot stand in for the whole tome 2.
@@ -48,10 +58,10 @@ def classify(books, local) -> list[str]:
         for row in local:
             key = position(row["series_position"])
             if key is not None and series_number.for_row(row).isdecimal():
-                status = "owned" if row["owned"] else "wishlist" if row["wishlisted"] else "missing"
-                if ranked[status] > ranked[by_position.get(key, "missing")]:
-                    by_position[key] = status
-        return [by_position.get(position(book["series_position"]), "missing") for book in books]
+                previous = by_position.get(key)
+                if previous is None or ranked[_status(row)] > ranked[_status(previous)]:
+                    by_position[key] = row
+        return [by_position.get(position(book["series_position"])) for book in books]
     by_hc_id = {r["hardcover_book_id"]: r for r in local if r["hardcover_book_id"]}
     by_title = {title_key(r["title"]): r for r in local}
     # Position fallback: a volume catalogued from another provider (ISBN scan,
@@ -89,14 +99,25 @@ def classify(books, local) -> list[str]:
             matches[i] = candidate
             claimed.add(candidate["id"])
 
-    statuses = []
-    for match in matches:
-        if match:
-            status = "owned" if match["owned"] else "wishlist" if match["wishlisted"] else "missing"
-        else:
-            status = "missing"
-        statuses.append(status)
-    return statuses
+    return matches
+
+
+def local_volumes(local, excluded_numbers=(), excluded_ids=()):
+    """Visible volumes that have no matching reference entry, one per local slot."""
+    volumes = {}
+    for item in local:
+        number = series_number.for_row(item)
+        if item["id"] in excluded_ids or (number and number in excluded_numbers):
+            continue
+        key = (number, "") if number else ("", title_key(item["title"]))
+        previous = volumes.get(key)
+        if previous is None or item["owned"]:
+            volumes[key] = {
+                "title": item["title"], "series_position": item["series_position"], "number": number,
+                "local_item_id": item["id"], "local_cover_path": dict(item).get("cover_path"),
+                "status": _status(item),
+            }
+    return list(volumes.values())
 
 
 def build_result(name, books, local, cfg) -> dict:
@@ -107,8 +128,18 @@ def build_result(name, books, local, cfg) -> dict:
     `cfg` is the buy-links configuration, or None when buy links are off.
     """
     out = []
-    for b, status in zip(books, classify(books, local)):
-        row = {**b, "status": status, "series_name": name}
+    for b, match in zip(books, _matches(books, local)):
+        status = _status(match)
+        cover_url = b.get("cover_url")
+        if not isinstance(cover_url, str) or not cover_url.startswith("https://"):
+            cover_url = None
+        row = {
+            **b, "status": status, "series_name": name, "display_cover_url": cover_url,
+            "number": series_number.display(position(b["series_position"]), None) or "",
+        }
+        if match:
+            row["local_item_id"] = match["id"]
+            row["local_cover_path"] = dict(match).get("cover_path")
         if status == "missing":
             row["buy_links"] = [
                 asdict(l) for l in buy_links.for_book(
@@ -124,9 +155,14 @@ def build_result(name, books, local, cfg) -> dict:
     links = [l for b in out for l in b.get("buy_links", ())]
     disclosure = {"bookshop": any(l["store"] == "bookshop" for l in links)} if links else None
 
+    additional = local_volumes(
+        local, {book["number"] for book in out}, {book.get("local_item_id") for book in out},
+    )
     result = {"ok": True, "series": name, "total": len(out), "missing": missing,
               "wishlisted": wishlisted,
               "books": out, "buy_links_disclosure": disclosure}
+    if additional:
+        result["local_volumes"] = additional
     source = reference_source(books)
     if source != "hardcover":
         result["source"] = source

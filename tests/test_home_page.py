@@ -1,5 +1,8 @@
 """User-facing coverage for Shelf's collection Home page."""
 
+import json
+import re
+
 from app.services import tags
 from tests.conftest import _insert_item
 
@@ -15,6 +18,7 @@ def test_root_renders_home_instead_of_redirecting_to_browse(admin_client):
 
 def test_home_links_to_browse_without_replacing_it(admin_client):
     html = admin_client.get("/").text
+    assert 'href="/catalogue"' in html
     assert 'href="/browse"' in html
     assert "Browse collection" in html
     assert admin_client.get("/browse").status_code == 200
@@ -144,3 +148,47 @@ def test_home_groups_legacy_books_and_keeps_scope_when_opening_catalogue(admin_c
     assert all(title not in home for title in ("River Adventure", "Unrelated Novel", "Space Story"))
     full = admin_client.get("/browse?book_group=bd&series_scope=series&q=Adventure").text
     assert "River Adventure" in full and "Super City" not in full
+
+
+def test_catalogue_layouts_keep_grouping_and_minimal_cover_captions(admin_client, db):
+    _insert_item(db, title="River Adventure", isbn=None, media_type="comic", owned=1,
+                 authors="Author One", publish_year=2017, series_name="River", series_position=1)
+    _insert_item(db, title="River Return", isbn=None, media_type="comic", owned=1,
+                 series_name="river", series_position=2)
+    _insert_item(db, title="Independent Comic", isbn=None, media_type="comic")
+    db.commit()
+
+    url = "/catalogue?book_group=comics&series_scope=series&q=Adventure"
+    covers = admin_client.get(url).text
+    assert 'data-layout="covers"' in covers
+    assert covers.count('href="/series/River"') == 1
+    assert "Author One · 2017" in covers and "2 / ? volumes owned" in covers
+    assert "Independent Comic" not in covers
+    assert 'data-layout="titles"' in admin_client.get(url + "&layout=titles").text
+    assert 'data-layout="titles"' in admin_client.get(url).text
+    assert 'data-layout="list"' in admin_client.get(url + "&layout=list").text
+
+
+def test_to_buy_recalculates_owned_volumes_and_keeps_reference_order(admin_client, db):
+    for number in (1, 3):
+        _insert_item(db, title=f"River Book {number}", isbn=None, media_type="comic",
+                     owned=1, series_name="River", series_position=number)
+    books = [
+        {"title": f"River Book {number}", "hardcover_book_id": None,
+         "series_position": number, "source": "gcd"}
+        for number in (4, 3, 1, 2)
+    ]
+    db.execute(
+        "INSERT INTO series_meta (name, hc_total, hc_missing, hc_books, hc_checked_at) "
+        "VALUES ('River', 4, 4, ?, CURRENT_TIMESTAMP)", (json.dumps(books),),
+    )
+    db.commit()
+
+    covers = admin_client.get("/catalogue?book_group=comics").text
+    assert "2 / 4 volumes owned" in covers
+    response = admin_client.get("/to-buy")
+    assert response.status_code == 200
+    assert re.findall('class="volume-step" data-status="([^"]+)"', response.text) == [
+        "owned", "missing", "owned", "missing",
+    ]
+    assert "#2 · River Book 2" in response.text and "#4 · River Book 4" in response.text

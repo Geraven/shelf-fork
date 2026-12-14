@@ -5,6 +5,8 @@ wrapper strips /ingress/test like Home Assistant ingress does, and records
 every request the browser makes outside the prefix and every in-prefix 404.
 The contract: after each walk, both lists are empty.
 """
+from urllib.parse import parse_qs, urlsplit
+
 import httpx
 import pytest
 from playwright.sync_api import expect
@@ -95,13 +97,16 @@ def test_home_search_keeps_the_selected_book_category_and_series_scope(server, b
         page = _login(ctx, server)
         page.get_by_role("navigation", name="Type de livre").get_by_role("link", name="Comics", exact=True).click()
         page.get_by_role("link", name="Titres indépendants", exact=True).click()
-        expect(page.get_by_test_id("home-recent-items")).to_contain_text("Space Hero")
-        expect(page.get_by_test_id("home-recent-items")).not_to_contain_text("Space Novel")
+        expect(page.get_by_test_id("catalogue-results")).to_contain_text("Space Hero")
+        expect(page.get_by_test_id("catalogue-results")).not_to_contain_text("Space Novel")
+        page.get_by_role("link", name="Titres", exact=True).click()
         field = page.get_by_role("searchbox", name="Rechercher dans le catalogue")
         field.fill("Space")
         field.press("Enter")
-        expect(page.locator("#item-grid")).to_contain_text("Space Hero")
-        expect(page.locator("#item-grid")).not_to_contain_text("Space Novel")
+        results = page.get_by_test_id("catalogue-results")
+        expect(results).to_have_attribute("data-layout", "titles")
+        expect(results).to_contain_text("Space Hero")
+        expect(results).not_to_contain_text("Space Novel")
         assert "series_scope=standalone" in page.url
         assert_page_clean(page)
     finally:
@@ -180,13 +185,20 @@ def test_browse_filter_and_second_page(server, browser):
         insert_item(server["data_dir"], title=f"Prefix Book {i:02d}", isbn=f"97800000{i:05d}")
     ctx = browser.new_context()
     pg = _login(ctx, server)
-    pg.goto(f"{server['url']}/browse")
-    cards = pg.locator("[data-item-id]")
-    expect(cards.first).to_be_visible(timeout=10_000)
-    pg.mouse.wheel(0, 100_000)
-    pg.wait_for_timeout(500)
-    pg.mouse.wheel(0, 100_000)
+    # The prefixed server is shared with the other Ingress tests.
+    pg.goto(f"{server['url']}/browse?q=Prefix+Book")
+    cards = pg.locator("#item-grid [data-item-id]")
+    expect(cards).to_have_count(60, timeout=10_000)
+
+    def second_page(response):
+        url = urlsplit(response.url)
+        return url.path == f"{PREFIX}/api/search" and parse_qs(url.query).get("page") == ["2"]
+
+    with pg.expect_response(second_page) as next_page:
+        pg.locator("#load-more").scroll_into_view_if_needed()
+    assert next_page.value.ok
     expect(cards).to_have_count(65, timeout=10_000)
+    expect(pg.locator("#load-more")).to_have_count(0)
     search = pg.locator("input[name=q]:visible").first
     search.fill("Prefix Book 07")
     with pg.expect_response(lambda r: f"{PREFIX}/api/search" in r.url):
@@ -333,9 +345,15 @@ def test_store_mode_offline_and_foreign_cache_survives(server, browser):
     assert any(n.startswith("shelf-store-") for n in names)
     ctx.set_offline(True)
     pg.reload()
-    expect(pg.locator("body")).to_contain_text("titles cached", timeout=10_000)
-    expect(pg.locator("body")).to_contain_text("offline")
+    status = pg.get_by_test_id("status-line")
+    expect(status).to_contain_text("titles cached", timeout=10_000)
+    expect(status).to_contain_text("offline")
     ctx.set_offline(False)
+    with pg.expect_response(lambda r: r.url == f"{server['url']}/api/store/data" and r.ok):
+        pg.reload()
+    expect(status).to_contain_text("online")
+    expect(status).to_contain_text("titles cached")
+    assert pg.evaluate("() => caches.has('other-app')")
     assert_page_clean(pg)
     ctx.close()
 

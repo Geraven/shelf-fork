@@ -148,7 +148,7 @@ async def series_detail_page(request: Request, name: str, _=Depends(require_role
         # legacy padded name opens its page with its items.
         # Book rows only, as in the check route (#271).
         local = db.execute(
-            "SELECT id, title, owned, hardcover_book_id, series_position, series_label, "
+            "SELECT id, title, owned, hardcover_book_id, series_position, series_label, cover_path, "
             f"{lists.WISHLISTED_SQL} AS wishlisted FROM items_live i "
             f"WHERE {_MATCH_SERIES} AND i.media_type IN {_BOOK_FAMILY_IN}",
             (name, *BOOK_FAMILY_TYPES),
@@ -193,7 +193,7 @@ async def check_series(name: str = "", online: bool = False, _=Depends(require_r
         cfg = buy_links.configured(db) if on else None
         # Only the book family has a bibliographic reference list.
         local = db.execute(
-            "SELECT id, title, owned, hardcover_book_id, series_position, series_label, media_type, language, "
+            "SELECT id, title, owned, hardcover_book_id, series_position, series_label, cover_path, media_type, language, "
             "EXISTS (SELECT 1 FROM item_tags it JOIN tags_live t ON t.id = it.tag_id "
             "WHERE it.item_id = i.id AND LOWER(t.name) IN ('bd', 'comic', 'comics', 'manga', 'mangas')) AS comic_tag, "
             f"{lists.WISHLISTED_SQL} AS wishlisted FROM items_live i "

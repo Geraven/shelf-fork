@@ -30,15 +30,17 @@ def test_a_series_opens_with_online_missing_issue_rows(live_server, authed_page,
     name = "Online Moon Saga"
     insert_item(data_dir, title="First Moon", media_type="comic", isbn="9789020009088",
                 series_name=name, series_position=1, owned=1)
+    insert_item(data_dir, title="Blue Moon", media_type="comic", isbn="9789020009089",
+                series_name=name, series_position=3, owned=1)
 
     def serve_catalogue(route):
         assert parse_qs(urlsplit(route.request.url).query) == {"online": ["true"], "name": [name]}
         route.fulfill(json={
-            "ok": True, "series": name, "total": 3, "missing": 2, "wishlisted": 0, "source": "gcd",
+            "ok": True, "series": name, "total": 4, "missing": 2, "wishlisted": 0, "source": "gcd",
             "books": [
-                {"title": title, "series_position": position, "hardcover_book_id": None,
-                 "status": "owned" if position == 1 else "missing", "buy_links": []}
-                for position, title in enumerate(("First Moon", "Blue Moon", "Last Moon"), 1)
+                {"title": title, "series_position": position, "hardcover_book_id": None, "number": str(position),
+                 "status": "owned" if position in (1, 3) else "missing", "buy_links": []}
+                for position, title in ((4, "Last Moon"), (1, "First Moon"), (3, "Blue Moon"), (2, "New Moon"))
             ],
         })
 
@@ -46,7 +48,12 @@ def test_a_series_opens_with_online_missing_issue_rows(live_server, authed_page,
     authed_page.goto(f"{base}/series/{quote(name)}")
     rows = authed_page.get_by_test_id("series-missing-row")
     expect(rows).to_have_count(2)
-    expect(rows.nth(0)).to_contain_text("Blue Moon")
+    expect(rows.nth(0)).to_contain_text("New Moon")
+    steps = authed_page.get_by_test_id("series-volume-sequence").get_by_role("listitem")
+    expect(steps).to_have_count(4)
+    for index, status in enumerate(("owned", "missing", "owned", "missing"), 1):
+        expect(steps.nth(index - 1)).to_contain_text(f"#{index}")
+        expect(steps.nth(index - 1)).to_have_attribute("data-status", status)
     expect(rows.nth(1)).to_contain_text("Last Moon")
     expect(authed_page.get_by_text("Grand Comics Database")).to_be_visible()
     expect(rows.get_by_role("button", name="+ Wishlist")).to_have_count(0)

@@ -10304,3 +10304,36 @@ msgstr ""
 #: app/templates/home.html:79
 msgid "No matching items."
 msgstr ""
+
+msgid "%(owned)s / %(total)s volumes owned"
+msgstr "已拥有 %(owned)s / %(total)s 卷"
+
+msgid "Catalogue layout"
+msgstr "目录显示方式"
+
+msgid "Covers"
+msgstr "封面"
+
+msgid "List"
+msgstr "列表"
+
+msgid "No missing volumes identified yet."
+msgstr "暂未发现缺少的分卷。"
+
+msgid "Novels"
+msgstr "小说"
+
+msgid "Possibly missing volumes: %(numbers)s"
+msgstr "可能缺少的分卷（%(numbers)s）"
+
+msgid "Titles"
+msgstr "标题"
+
+msgid "To buy"
+msgstr "待购"
+
+msgid "Volume order"
+msgstr "分卷顺序"
+
+msgid "Volumes"
+msgstr "卷数"

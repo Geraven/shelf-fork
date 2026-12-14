@@ -10340,3 +10340,36 @@ msgstr ""
 #: app/templates/home.html:79
 msgid "No matching items."
 msgstr ""
+
+msgid "%(owned)s / %(total)s volumes owned"
+msgstr "%(owned)s von %(total)s Bänden im Besitz"
+
+msgid "Catalogue layout"
+msgstr "Katalogansicht"
+
+msgid "Covers"
+msgstr "Cover"
+
+msgid "List"
+msgstr "Liste"
+
+msgid "No missing volumes identified yet."
+msgstr "Noch keine fehlenden Bände ermittelt."
+
+msgid "Novels"
+msgstr "Romane"
+
+msgid "Possibly missing volumes: %(numbers)s"
+msgstr "Möglicherweise fehlende Bände (%(numbers)s)"
+
+msgid "Titles"
+msgstr "Titel"
+
+msgid "To buy"
+msgstr "Zu kaufen"
+
+msgid "Volume order"
+msgstr "Reihenfolge der Bände"
+
+msgid "Volumes"
+msgstr "Bände"

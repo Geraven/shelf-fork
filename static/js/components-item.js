@@ -312,12 +312,21 @@ document.addEventListener('alpine:init', function () {
             get missingBooks() {
                 return this.result ? this.result.books.filter(x => x.status === 'missing') : [];
             },
-            // On a series page, keep the acquisitions at the top even for
-            // titles with dozens of owned volumes. List cards show only gaps.
+            get orderedBooks() {
+                if (!this.result) return [];
+                return this.result.books.concat(this.result.local_volumes || []).sort((a, b) =>
+                    (a.series_position == null) - (b.series_position == null)
+                    || Number(a.series_position) - Number(b.series_position)
+                    || (a.number || '').localeCompare(b.number || '', undefined, { numeric: true }));
+            },
             get shownBooks() {
-                if (!this.onPage || !this.result) return this.missingBooks;
-                if (!['bnf', 'gcd'].includes(this.result.source)) return this.result.books;
-                return this.missingBooks.concat(this.result.books.filter(b => b.status !== 'missing'));
+                return this.onPage ? this.orderedBooks.filter(b => b.status !== 'owned') : this.missingBooks;
+            },
+            volumeImage(book) {
+                return book.local_cover_path ? shelfUrl('/' + book.local_cover_path) : book.display_cover_url;
+            },
+            volumeLink(book) {
+                return book.local_item_id ? shelfUrl('/item/' + book.local_item_id + '?from=series') : null;
             },
             check() {
                 if (this.checking) return;
