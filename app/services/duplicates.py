@@ -39,7 +39,7 @@ from itertools import combinations
 
 from app.config import BOOK_MEDIA_TYPES, MUSIC_MEDIA_TYPES, PERIODICAL_MEDIA_TYPES
 from app.i18n import N_
-from app.services import authors, book_identity, isbn, item_merge, item_write
+from app.services import authors, book_identity, isbn, item_merge, item_write, series_number
 from app.services.isbn import to_isbn13
 from app.services.title_match import fold_title
 
@@ -53,7 +53,7 @@ _IDENTIFIER_COLUMNS = ("isbn", "isbn10", "upc")
 _COLUMNS = (
     "id", "title", "subtitle", "authors", "isbn", "isbn10", "upc", "media_type",
     "cover_path", "created_at", "publisher", "publish_year", "page_count",
-    "description", "series_name", "narrator", "asin", "source",
+    "description", "series_name", "series_position", "series_label", "narrator", "asin", "source",
 )
 
 
@@ -71,6 +71,8 @@ class Member:
     created_at: str | None
     source: str | None
     canonical_isbn: str | None
+    series_name: str | None
+    volume_number: str | None
     copy_count: int
     rooms: tuple[str, ...]
     tag_count: int
@@ -94,6 +96,10 @@ class Group:
     @property
     def member_ids(self) -> tuple[int, ...]:
         return tuple(m.id for m in self.members)
+
+    @property
+    def distinct_volumes(self) -> bool:
+        return len({member.volume_number for member in self.members if member.volume_number is not None}) > 1
 
 
 def identifier_key(row) -> str | None:
@@ -119,6 +125,13 @@ def title_author_key(row) -> tuple[str, str, str] | None:
         return None
     parsed = authors.parse(row["authors"])
     return (folded, parsed[0].name_key if parsed else "", row["media_type"])
+
+
+def _title_volume_key(row) -> tuple | None:
+    key = title_author_key(row)
+    if key is not None and row["media_type"] in BOOK_MEDIA_TYPES:
+        return (*key, series_number.edition_number(row))
+    return key
 
 
 def _ids_param(ids) -> str:
@@ -207,7 +220,7 @@ def groups(db, *, cap: int = 200) -> tuple[list[Group], list[Group], dict]:
     by_identifier = _collect(rows, lambda r: (keyed[r["id"]], r["media_type"])
                              if keyed[r["id"]] else None)
     by_title = {}
-    for key, bucket in _collect(rows, title_author_key).items():
+    for key, bucket in _collect(rows, _title_volume_key).items():
         unnumbered = [row for row in bucket if keyed[row["id"]] is None]
         numbered = [
             row for row in bucket
@@ -243,6 +256,8 @@ def _build_groups(db, *sections):
             cover_path=row["cover_path"], created_at=row["created_at"],
             source=row["source"],
             canonical_isbn=_canonical_isbn(row),
+            series_name=row["series_name"],
+            volume_number=series_number.edition_number(row) if row["media_type"] in BOOK_MEDIA_TYPES else None,
             copy_count=copies.get(row["id"], 0),
             rooms=tuple(rooms.get(row["id"], ())),
             tag_count=tags.get(row["id"], 0),
@@ -275,7 +290,7 @@ def catalogue_review(db, field, page, page_size=50):
     ).fetchall()
     books = [row for row in rows if row["media_type"] in BOOK_MEDIA_TYPES]
     by_edition = {}
-    for key, bucket in _collect(books, title_author_key).items():
+    for key, bucket in _collect(books, _title_volume_key).items():
         if not key[1]:
             continue
         identified = [row for row in bucket if _canonical_isbn(row)]
@@ -344,8 +359,14 @@ def _all_live(db, item_ids):
 
 def keep_only(db, item_ids, keep_id):
     """Trash the other live records atomically. The selected record is untouched."""
-    if not _all_live(db, item_ids):
+    rows = db.execute(
+        "SELECT * FROM items_live WHERE id IN (SELECT value FROM json_each(?))",
+        (_ids_param(item_ids),),
+    ).fetchall()
+    if len(rows) != len(set(item_ids)):
         return "One of these records no longer exists — reload the page"
+    if book_identity.distinct_volumes(rows):
+        return N_("These records belong to different volumes.")
     others = [item_id for item_id in item_ids if item_id != keep_id]
     if item_merge.active_loan_ids(db, others):
         return N_("Check in the other copies before moving their entries to Trash.")

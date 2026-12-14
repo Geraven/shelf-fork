@@ -27,6 +27,7 @@ SOURCE_LABELS = {
     "porbase": "PORBASE",
     "bne": "BNE",
     "bnf": "BnF",
+    "sudoc": "Sudoc (Abes)",
     "neodb": "NeoDB",
     "google": "Google Books",
     "audible_import": N_("Audible import"),

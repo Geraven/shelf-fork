@@ -13,3 +13,15 @@ Validé avec 239 tests Python ciblés et 14 parcours Chromium. La normalisation 
 - [x] T006 Tester les décisions, la validation persistante et la recherche des couvertures.
 
 Validé avec 134 tests Python et 11 parcours Chromium, dont les couvertures côte à côte, le retour arrière de la validation, la corbeille et le passage sous Ingress.
+
+## Protection des tomes
+
+- [x] T007 Conserver les titres de partie et numéros explicites des notices BnF et Sudoc.
+- [x] T008 Afficher les numéros dans la comparaison et protéger les actions contre les regroupements de tomes distincts.
+- [x] T009 Vérifier les titres partagés, les rééditions, l’actualisation et les actions serveur.
+
+## Numéros bibliographiques et parties
+
+- [x] T010 Vérifier l’ensemble des groupes d’éditions et compléter les références certaines par ISBN.
+- [x] T011 Conserver le numéro de partie et le rang de série lors de l’import et de l’actualisation.
+- [x] T012 Tester les nombres explicites, les chiffres romains et les parties à un même rang de série.

@@ -25,6 +25,53 @@ LABEL_MAX = 32
 
 _LEADING = re.compile(r"^(-?\d+(?:\.\d+)?)(.*)$", re.DOTALL)
 _RUNS = re.compile(r"\d+|\D+")
+_PART = re.compile(
+    r"(?:tome|vol\.?|volume|livre|partie)\s*(\d{1,4})|"
+    r"(\d{1,4})(?:er|re|ère|ere|e|de|ème|eme)\s+partie", re.I,
+)
+_TITLE_PART = re.compile(
+    r"(?<!\w)(?:(?:tome|vol\.?|volume|livre|partie)\s*(\d{1,4})|"
+    r"(\d{1,4})(?:er|re|ère|ere|e|de|ème|eme)\s+partie)(?!\w)", re.I,
+)
+
+
+def bibliographic_part(label: str) -> int | None:
+    """Parse an explicit title part in a bibliographic record."""
+    match = _PART.fullmatch(label.strip())
+    return int(match[1] or match[2]) if match else None
+
+
+_ROMAN = re.compile(r"M{0,3}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})")
+_ROMAN_VALUES = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100, "D": 500, "M": 1000}
+
+
+def bibliographic_index(label: str) -> int | None:
+    # Only use this in a field that the catalogue defines as a number.
+    raw = label.strip()
+    if raw.startswith("[") and raw.endswith("]"):
+        raw = raw[1:-1].strip()
+    explicit = bibliographic_part(raw)
+    if explicit is not None:
+        return explicit
+    if re.fullmatch(r"[0-9]{1,4}", raw):
+        return int(raw)
+    roman = raw.upper()
+    if roman and _ROMAN.fullmatch(roman):
+        values = [_ROMAN_VALUES[letter] for letter in roman]
+        return sum(-value if i + 1 < len(values) and value < values[i + 1] else value
+                   for i, value in enumerate(values))
+    return None
+
+
+def edition_number(row) -> str | None:
+    """Read the stored number or an unambiguous volume marker in the title."""
+    stored = display(_get(row, "series_position"), _get(row, "series_label"))
+    if stored is not None:
+        return stored.casefold()
+    found = {int(match[1] or match[2]) for field in ("title", "subtitle")
+             for match in _TITLE_PART.finditer(_get(row, field) or "")}
+    return str(next(iter(found))) if len(found) == 1 else None
+
 
 
 def render(position: float) -> str:

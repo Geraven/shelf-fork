@@ -40,7 +40,7 @@ from app.services import cover_queue
 from app.services import legacy_book
 from app.services import periodicals as periodicals_svc
 from app.services import scan_outcome
-from app.services import item_merge
+from app.services import book_identity, item_merge
 from app.services import restore_report
 from app.services import tags as tags_svc
 from app.services import item_template
@@ -1108,6 +1108,14 @@ async def merge_items(request: Request, _=Depends(require_role("admin"))):
         if not primary:
             return {"ok": False, "message": i18n.gettext("Primary item not found")}
 
+        target_rows = db.execute(
+            "SELECT * FROM items_live WHERE id IN (SELECT value FROM json_each(?))",
+            (json.dumps(targets),),
+        ).fetchall()
+        if book_identity.distinct_volumes([primary, *target_rows]):
+            return {"ok": False, "message": i18n.gettext("These records belong to different volumes.")}
+        rows_by_id = {row["id"]: row for row in target_rows}
+
         # Refuse before writing anything: the merge is one transaction, and a
         # kept row holding two open loans is a state no surface can show.
         on_loan = item_merge.active_loan_ids(db, [keep_id, *targets])
@@ -1128,7 +1136,7 @@ async def merge_items(request: Request, _=Depends(require_role("admin"))):
 
         merged = 0
         for mid in targets:
-            other = db.execute("SELECT * FROM items_live WHERE id = ?", (mid,)).fetchone()
+            other = rows_by_id.get(mid)
             if not other:
                 continue
             fill = item_merge.merge_fill(primary, other)

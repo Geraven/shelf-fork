@@ -22,6 +22,7 @@ import asyncio
 import logging
 import math
 from email.utils import parsedate_to_datetime
+from hashlib import sha256
 import random
 import time
 
@@ -52,8 +53,11 @@ _hosts: dict[str, list] = {}
 _quota_until: dict[str, float] = {}
 
 
-def _quota_source(url: httpx.URL) -> str | None:
+def _quota_source(url: httpx.URL, headers) -> str | None:
     if url.host in ("www.googleapis.com", "books.googleapis.com") and url.path.startswith("/books/v1/volumes"):
+        key = httpx.Headers(headers).get("X-Goog-Api-Key") or url.params.get("key")
+        if key:
+            return "Google Books:" + sha256(key.encode()).hexdigest()
         return "Google Books"
     if url.host == "www.comics.org" and url.path.startswith("/api/v2/"):
         return "Grand Comics Database"
@@ -65,6 +69,7 @@ def _paused(source, method, url):
     if remaining > 0:
         return httpx.Response(429, request=httpx.Request(method, url),
                               headers={"Retry-After": str(math.ceil(remaining))})
+    _quota_until.pop(source, None)
     return None
 
 
@@ -235,7 +240,7 @@ async def fetch(
     """
     parsed_url = httpx.URL(url)
     host = parsed_url.host
-    source = _quota_source(parsed_url)
+    source = _quota_source(parsed_url, kwargs.get("headers"))
     transient_excs: tuple[type[Exception], ...] = (httpx.ConnectError,)
     if retry_timeouts:
         transient_excs += (httpx.TimeoutException,)
@@ -299,7 +304,7 @@ async def fetch_capped(
     """
     parsed_url = httpx.URL(url)
     host = parsed_url.host
-    source = _quota_source(parsed_url)
+    source = _quota_source(parsed_url, kwargs.get("headers"))
     follow = kwargs.pop("follow_redirects", httpx.USE_CLIENT_DEFAULT)
     transient_excs: tuple[type[Exception], ...] = (httpx.ConnectError,)
     if retry_timeouts:

@@ -117,6 +117,30 @@ class TestTitleGroups:
         assert [row.id for row in editions[0].members] == [b, c]
         assert [row["item"]["id"] for row in missing] == [a]
 
+
+    def test_edition_review_distinguishes_volumes_but_keeps_reprints(self, db):
+        a = _book(db, "L’Énigme", authors="A Auteur", subtitle="1ère partie", isbn="9780141439587")
+        b = _book(db, "L’Énigme", authors="A Auteur", subtitle="2de partie", isbn="9780345458377")
+        c = _book(db, "L’Énigme", authors="A Auteur", series_position=1, isbn="9780441013593")
+        d = _book(db, "L’Énigme", authors="A Auteur", series_position=2)
+        editions, _, _, _ = duplicates.catalogue_review(db, "", 1)
+        assert _ids(editions) == [(a, c)]
+        assert [row.volume_number for row in editions[0].members] == ["1", "1"]
+        _, titles, _ = duplicates.groups(db)
+        assert _ids(titles) == [(b, d)]
+
+
+    def test_two_parts_of_one_numbered_volume_are_not_editable_as_reprints(self, db):
+        a = _book(db, "L’Énigme", authors="A Auteur", series_position=3,
+                  series_label="3 (partie 1)", isbn="9780141439587")
+        b = _book(db, "L’Énigme", authors="A Auteur", series_position=3,
+                  series_label="3 (partie 2)", isbn="9780345458377")
+        editions, _, _, _ = duplicates.catalogue_review(db, "", 1)
+        assert editions == []
+        assert duplicates.book_identity.distinct_volumes(
+            db.execute("SELECT * FROM items_live WHERE id IN (?, ?)", (a, b)).fetchall()
+        )
+
     def test_edition_review_matches_a_ligature_and_its_expanded_spelling(self, db):
         a = _book(db, "Le Cœur de corbeau", authors="David Gemmell", isbn="9780441013593")
         b = _book(db, "Le coeur de corbeau", authors="David Gemmell", isbn="9780141439587")

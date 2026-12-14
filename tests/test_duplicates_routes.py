@@ -260,6 +260,31 @@ def test_keep_only_trashes_the_other_record_and_can_be_reversed(admin_client, db
     assert item_write.restore_item(db, a)
 
 
+
+def test_stale_merge_and_keep_refuse_distinct_tomes_before_any_write(admin_client, db):
+    primary = _book(db, "La quête")
+    first = _book(db, "La quête", series_position=1, isbn="9780141439587")
+    second = _book(db, "La quête", series_position=2, isbn="9780345458377")
+    db.commit()
+    merged = admin_client.post("/api/items/merge", json={"keep_id": primary, "merge_ids": [first, second]}).json()
+    kept = admin_client.post("/api/duplicates/keep", json={"keep_id": primary, "item_ids": [primary, first, second]}).json()
+    expected = {"ok": False, "message": "These records belong to different volumes."}
+    assert merged == kept == expected
+    assert {row["id"] for row in db.execute("SELECT id FROM items_live")} == {primary, first, second}
+
+
+def test_same_barcode_with_conflicting_tomes_has_no_destructive_buttons(admin_client, db):
+    _book(db, "La quête", series_position=1, isbn="0141439580")
+    _book(db, "La quête", series_position=2, isbn="9780141439587")
+    db.commit()
+    page = admin_client.get("/duplicates").text
+    group = page.split('data-dup-list="identifier"')[1].split('data-dup-list="title_author"')[0]
+    assert "These records belong to different volumes." in group
+    assert 'data-dup-action="dismiss"' in group
+    assert 'data-dup-action="merge"' not in group
+    assert 'data-dup-action="keep"' not in group
+
+
 def test_merge_keeps_the_chosen_edition_and_its_edition_fields(admin_client, db):
     keep = _book(db, "Same book", isbn="9780141439587", cover_path="covers/14.jpg")
     other = _book(db, "Same Book", isbn="9780345458377", authors="A Writer",

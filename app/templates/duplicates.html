@@ -49,6 +49,12 @@
                         <div class="min-w-0">
                             <a href="{{ base_path }}/item/{{ m.id }}" class="font-medium hover:text-shelf-accent2 break-words">{{ m.title }}</a>
                             {% if m.subtitle %}<div class="text-sm text-shelf-muted break-words">{{ m.subtitle }}</div>{% endif %}
+                            {% if m.series_name or m.volume_number %}
+                            <div class="text-xs text-shelf-muted break-words">
+                                {% if m.series_name %}{{ m.series_name }}{% endif %}
+                                {% if m.volume_number %}{% if m.series_name %} · {% endif %}{{ _('Series number') }} {{ m.volume_number }}{% endif %}
+                            </div>
+                            {% endif %}
                             {% if m.authors %}<div class="text-sm break-words">{{ m.authors }}</div>{% endif %}
                             {% if m.source == 'csv_import' %}<p class="library-meta">{{ _('Imported from CSV') }}</p>{% endif %}
                             <div class="text-xs text-shelf-muted">{{ (_(media_types[m.media_type]) if m.media_type in media_types else m.media_type) }} · #{{ m.id }}{% if m.created_at %} · {{ _('added %(date)s', date=m.created_at[:10]) }}{% endif %}</div>
@@ -71,14 +77,20 @@
                 {% endfor %}
             </div>
             <div class="flex flex-wrap items-center gap-3">
+                {% if group.distinct_volumes %}
+                <p class="text-sm text-shelf-muted">{{ _('These records belong to different volumes.') }}</p>
+                {% else %}
                 <button type="button" data-dup-action="merge"
                         class="px-4 py-2 bg-shelf-accent text-white rounded-lg text-sm hover:bg-shelf-accent2 transition-colors">{{ _('Merge') }}</button>
+                {% endif %}
                 {% if group.members|length <= max_ids %}
+                {% if not group.distinct_volumes %}
                 <button type="button" data-dup-action="keep"
                         class="px-4 py-2 bg-shelf-card border border-shelf-border rounded-lg text-sm">{{ _('Keep only the selected entry') }}</button>
+                {% endif %}
                 <button type="button" data-dup-action="dismiss"
                         class="px-4 py-2 bg-shelf-hover text-shelf-text rounded-lg text-sm hover:bg-shelf-border transition-colors">{{ _('Keep all and mark reviewed') }}</button>
-                {% else %}
+                {% elif not group.distinct_volumes %}
                 <span data-dup-dismiss-capped class="text-sm text-shelf-muted">{{ _('Groups larger than %(n)s records can only be merged.', n=max_ids) }}</span>
                 {% endif %}
                 {% if group.members|length <= max_ids and group.members|rejectattr('cover_path')|list %}

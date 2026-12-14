@@ -10514,3 +10514,6 @@ msgstr "Seleziona la scheda da conservare."
 
 msgid "Select this entry"
 msgstr "Seleziona questa scheda"
+
+msgid "These records belong to different volumes."
+msgstr "Queste schede corrispondono a volumi diversi."

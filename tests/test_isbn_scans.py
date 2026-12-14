@@ -67,7 +67,7 @@ def test_refresh_writes_only_fields_found_for_the_scan(editor_client, db, monkey
     db.commit()
 
     async def lookup(code, target, client, api_key, directory):
-        assert (code, target) == (ISBN, item_id)
+        assert (code, target["id"]) == (ISBN, item_id)
         if with_cover:
             (directory / old_cover.name).write_bytes(b"new")
         return ("New synopsis" if with_description else None,
@@ -96,6 +96,39 @@ def test_unknown_stays_pending_and_can_be_added_later(editor_client, db, monkeyp
     result = process(editor_client, scan)
     assert result["status"] == "added"
     assert process(editor_client, scan) == result
+    assert db.execute("SELECT COUNT(*) FROM items_live").fetchone()[0] == 1
+
+
+
+def test_lookup_quota_stays_pending_and_can_be_retried(editor_client, db, monkeypatch):
+    result = provider_result.rate_limited("google", status=429)
+
+    async def lookup(*args, **kwargs):
+        return result.payload, result.provider, {}, result
+
+    monkeypatch.setattr(isbn_scans.items_common, "_lookup_metadata", lookup)
+    scan = capture(editor_client)
+    assert process(editor_client, scan) == {"status": "quota"}
+    assert editor_client.get(API).json()["scans"][0]["result"] == {"status": "quota"}
+    assert db.execute("SELECT COUNT(*) FROM items_live").fetchone()[0] == 0
+    result = provider_result.found("google", {"title": "Dune"})
+    assert process(editor_client, scan)["status"] == "added"
+
+
+def test_sudoc_volume_title_links_a_comic_without_isbn(editor_client, db, monkeypatch):
+    code = "9782302000513"
+    original = _insert_item(db, title="Histoires trolles", authors="Christophe Arleston", media_type="comic", isbn=None)
+    db.commit()
+    metadata = {"title": "Trolls de Troy", "part_title": "Histoires trolles", "authors": "Christophe Arleston"}
+
+    async def lookup(*args, **kwargs):
+        return metadata, "sudoc", {}, provider_result.found("sudoc", metadata)
+
+    monkeypatch.setattr(isbn_scans.items_common, "_lookup_metadata", lookup)
+    scan = capture(editor_client, code, "refresh")
+    assert process(editor_client, scan) == {"status": "linked", "item_id": original}
+    row = db.execute("SELECT title, media_type, isbn FROM items_live WHERE id = ?", (original,)).fetchone()
+    assert tuple(row) == ("Histoires trolles", "comic", code)
     assert db.execute("SELECT COUNT(*) FROM items_live").fetchone()[0] == 1
 
 
@@ -171,6 +204,24 @@ def test_refresh_does_not_guess_between_two_bare_records(editor_client, db, book
     assert process(editor_client, scan) == {"status": "ambiguous_title"}
     assert editor_client.get(API).json()["scans"][0]["id"] == scan["id"]
     assert db.execute("SELECT COUNT(*) FROM items_live WHERE isbn IS NOT NULL").fetchone()[0] == 0
+
+
+
+def test_refresh_replaces_a_provider_series_heading_with_the_verified_volume(editor_client, db, monkeypatch):
+    original = _insert_item(db, title="Chroniques", isbn=ISBN, source="bnf")
+    custom = _insert_item(db, title="Mon titre local", isbn="9780345458377", source="manual")
+    db.commit()
+
+    async def refresh(*args):
+        return None, None, {"title": "Les Étoiles", "volume_heading": "Chroniques",
+                            "series_name": "Chroniques", "series_position": 3}
+
+    monkeypatch.setattr(isbn_scans, "_refresh_fields", refresh)
+    assert process(editor_client, capture(editor_client, action="refresh"))["item_id"] == original
+    assert process(editor_client, capture(editor_client, "9780345458377", "refresh"))["item_id"] == custom
+    updated = db.execute("SELECT title, series_name, series_position FROM items_live WHERE id = ?", (original,)).fetchone()
+    assert tuple(updated) == ("Les Étoiles", "Chroniques", 3)
+    assert db.execute("SELECT title FROM items_live WHERE id = ?", (custom,)).fetchone()[0] == "Mon titre local"
 
 
 def test_refresh_on_exact_isbn_fills_placeholder_title_and_author(editor_client, db, monkeypatch):

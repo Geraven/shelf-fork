@@ -22,3 +22,9 @@
 - [x] T011 Jouer un son pour une nouvelle capture confirmée et un son distinct en cas d’erreur.
 - [x] T012 Bloquer les ISBN en double dans la page et la file persistante.
 - [x] T013 Couvrir les sons, la capture en cours, les doublons après rechargement et la validation ISBN.
+
+## Résolution francophone et quotas
+
+- [x] T014 Séparer les pauses Google Books et signaler le quota dans la file.
+- [x] T015 Intégrer le Sudoc en contrôlant l’ISBN de chaque notice et l’édition retenue.
+- [x] T016 Valider la nouvelle source, la file, les régressions et les cinq ISBN de référence.

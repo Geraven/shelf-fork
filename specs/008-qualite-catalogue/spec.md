@@ -7,3 +7,9 @@
 
 - FR-005 : Présenter les couvertures côte à côte et donner les mêmes choix pour les doublons et les éditions à ISBN différents. Garder seulement la fiche sélectionnée envoie les autres en corbeille. Fusionner conserve les exemplaires sous la fiche sélectionnée, avec son ISBN. Valider toutes les fiches les conserve et retire leur groupe de la liste à vérifier. Une validation est réversible et une nouvelle fiche doit faire réapparaître le groupe.
 - FR-006 : Permettre de relancer les couvertures manquantes depuis la comparaison. La recherche automatique peut réutiliser une couverture locale de la même édition et vérifier un tome selon sa série et son numéro. Une correspondance incertaine reste à vérifier.
+
+Une comparaison de titres distingue les tomes dont le numéro est explicite, même quand les titres et les auteurs concordent. Les cartes indiquent le numéro connu. Les actions de fusion ou de mise à la corbeille groupée refusent les tomes différents, même depuis une page périmée. Deux éditions du même tome restent comparables.
+
+L’import et l’actualisation par ISBN exploitent les titres de partie et numéros explicites des notices BnF et Sudoc. Une actualisation d’une notice ancienne peut remplacer un titre générique provenant du même fournisseur par son titre de tome vérifié. Les titres saisis manuellement, la numérotation existante et les exemplaires sont préservés.
+
+Une notice peut employer un numéro nu ou romain pour la partie, et un autre numéro pour sa place dans la série. Quand la notice confirme les deux, l’interface conserve la partie et la position. Deux parties d’un même tome restent distinctes.

@@ -862,7 +862,7 @@ function scanPage() {
                     }
                     try {
                         var result = await this.processIsbn(scan);
-                        this.playScanSound(!['retry', 'not_found', 'ambiguous', 'ambiguous_title', 'not_owned'].includes(result.status));
+                        this.playScanSound(!['retry', 'not_found', 'quota', 'ambiguous', 'ambiguous_title', 'not_owned'].includes(result.status));
                     } catch (error) {
                         scan.result = { status: 'retry' };
                         this.isbnNotice = this.isbnLabels.error + ' · ' + scan.isbn;
@@ -948,7 +948,7 @@ function scanPage() {
         },
 
         canEnterPendingIsbn(scan) {
-            return scan.result?.status === 'not_found';
+            return ['not_found', 'quota'].includes(scan.result?.status);
         },
 
         enterPendingIsbn(scan) {

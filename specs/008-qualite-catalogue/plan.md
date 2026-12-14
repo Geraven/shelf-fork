@@ -7,3 +7,7 @@ Réutiliser la page des doublons et ses actions réservées au propriétaire. In
 Valider le rapprochement, les ISBN différents, les titres et auteurs manquants, l’ambiguïté, les permissions et les liens sous Ingress.
 
 Réutiliser la carte de comparaison, les fusions, la corbeille et les validations par paire. Donner aux éditions un groupe comparable, filtré par les mêmes validations. Utiliser la file de couvertures existante et sa réservation SQLite pour donner la priorité aux fiches demandées. Vérifier séparément les trois décisions, la restauration, les prêts et les images d’éditions différentes.
+
+Lire les parties numérotées des notices UNIMARC et leurs liens explicites avec la série. Réutiliser la représentation du numéro de tome pour comparer les fiches et contrôler les actions serveur dans leur transaction, y compris si plusieurs fiches non numérotées sont sélectionnées. Vérifier les deux cas de titres partagés et une réédition du même tome.
+
+Lire les numéros nus et romains dans les champs UNIMARC dédiés. Traiter séparément la partie du titre et la position dans le lien de collection corroboré. Réutiliser le libellé de tome existant pour distinguer des parties au même rang.

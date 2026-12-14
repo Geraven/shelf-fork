@@ -18,7 +18,8 @@ from app.database import get_db, get_setting
 from app.routers import items_common, scan_copy
 from app.row_ids import RowId
 from app.services import (
-    book_identity, cover_queue, covers, detect, googlebooks, isbn, item_write, openlibrary, scan_outcome,
+    bnf, book_identity, cover_queue, covers, detect, googlebooks, isbn, item_write,
+    national, openlibrary, scan_outcome, sudoc,
 )
 from app.services.restore_report import restored_status
 
@@ -138,7 +139,7 @@ def discard_scan(scan_id: RowId):
     return {"ok": True}
 
 
-async def _refresh_fields(code, item_id, client, api_key, directory):
+async def _refresh_fields(code, item, client, api_key, directory):
     # Open Library resolves an edition by its ISBN. Google search can return
     # a nearby edition, so its refresh results must confirm the identifier.
     metadata = (await openlibrary.lookup(code, client)).payload or {}
@@ -148,10 +149,21 @@ async def _refresh_fields(code, item_id, client, api_key, directory):
     description = metadata.get("description") or google.get("description")
     description = (description.strip() or None) if isinstance(description, str) else None
     cover_path = await covers.download_cover(
-        item_id, code, google.get("cover_url"), metadata.get("cover_id"), client,
+        item["id"], code, google.get("cover_url"), metadata.get("cover_id"), client,
         destination=directory,
     )
     details = {**google, **{key: value for key, value in metadata.items() if value}}
+    if national.provider_for(code) is bnf:
+        missing_volume = item["series_position"] is None and item["source"] in {"bnf", "sudoc"}
+        bnf_details = ((await bnf.lookup(code, client)).payload or {}) if missing_volume else {}
+        if (missing_volume and bnf_details.get("series_position") is None) or any(
+            not (item[field] or details.get(field) or bnf_details.get(field))
+            for field in ("authors", "publisher", "publish_year", "page_count")
+        ):
+            sudoc_details = (await sudoc.lookup(code, client)).payload or {}
+        else:
+            sudoc_details = {}
+        details = {**{key: value for key, value in details.items() if value}, **sudoc_details, **bnf_details}
     return description, cover_path, details
 
 
@@ -220,7 +232,7 @@ async def process_scan(scan_id: RowId, payload: ProcessScan):
         settings = (get_setting(db, "hardcover_token"), get_setting(db, "google_books_api_key"))
     action = payload.action or row["action"]
     metadata = refresh = None
-    lookup_failed = False
+    lookup_status = None
     source, hc_ids = "manual", {}
     covers.COVERS_DIR.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".isbn-", dir=covers.COVERS_DIR) as temporary:
@@ -232,10 +244,10 @@ async def process_scan(scan_id: RowId, payload: ProcessScan):
                         row["isbn"], settings[0], client, google_api_key=settings[1],
                         exact_isbn=action == "refresh",
                     )
-                    lookup_failed = not metadata and scan_outcome.not_found_status(cascade) in {"offline", "unavailable"}
+                    lookup_status = scan_outcome.not_found_status(cascade)
                 else:
                     description, cover_path, details = await _refresh_fields(
-                        row["isbn"], item["id"], client, settings[1], directory,
+                        row["isbn"], item, client, settings[1], directory,
                     )
                     refresh = (item["id"], description, cover_path, details)
 
@@ -248,10 +260,13 @@ async def process_scan(scan_id: RowId, payload: ProcessScan):
                     return json.loads(row["result"])
                 current = _item(db, row["isbn"], row["media_type"])
                 result, new_item = _apply(db, row, action, current, metadata, source, hc_ids, refresh, directory)
-                if result["status"] == "not_found" and lookup_failed:
-                    result = {"status": "retry"}
+                if result["status"] == "not_found":
+                    if lookup_status == "quota":
+                        result = {"status": "quota"}
+                    elif lookup_status in {"offline", "unavailable"}:
+                        result = {"status": "retry"}
                 finished = result["status"] not in {
-                    "not_found", "ambiguous", "ambiguous_title", "not_owned", "retry", "no_update", "duplicate",
+                    "not_found", "quota", "ambiguous", "ambiguous_title", "not_owned", "retry", "no_update", "duplicate",
                 }
                 db.execute(
                     f"UPDATE pending_isbn_scans SET action = ?, result = ?, finished = ? WHERE id = ? AND {_SCOPE}",

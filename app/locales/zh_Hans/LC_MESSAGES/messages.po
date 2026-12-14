@@ -10481,3 +10481,6 @@ msgstr "请选择要保留的条目。"
 
 msgid "Select this entry"
 msgstr "选择此条目"
+
+msgid "These records belong to different volumes."
+msgstr "这些记录属于不同的分册。"

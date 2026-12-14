@@ -10517,3 +10517,6 @@ msgstr "Wählen Sie den Eintrag aus, den Sie behalten möchten."
 
 msgid "Select this entry"
 msgstr "Diesen Eintrag auswählen"
+
+msgid "These records belong to different volumes."
+msgstr "Diese Einträge gehören zu verschiedenen Bänden."

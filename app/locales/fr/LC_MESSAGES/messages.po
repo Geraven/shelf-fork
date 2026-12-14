@@ -10517,3 +10517,6 @@ msgstr "Sélectionnez la fiche à garder."
 
 msgid "Select this entry"
 msgstr "Sélectionner cette fiche"
+
+msgid "These records belong to different volumes."
+msgstr "Ces fiches correspondent à des tomes différents."

@@ -4,7 +4,7 @@ French-language ISBNs.
 `catalogue.bnf.fr/api/SRU` answers an ISBN query with UNIMARC records wrapped
 in MARCXchange. UNIMARC is not MARC21, so the field map differs from `dnb.py`:
 
-- 200 $a is the title proper and $e the subtitle. $b is the "Texte imprimé"
+- 200 $a is the title proper, $e the subtitle and $h/$i identify a part. $b is the "Texte imprimé"
   general material designation, not a subtitle, and is never read.
 - Authors are 700/701/702 (personal names, $a surname and $b forename kept in
   separate subfields) with a three-digit relator in $4 — 070 is the author,
@@ -16,8 +16,8 @@ in MARCXchange. UNIMARC is not MARC21, so the field map differs from `dnb.py`:
   number before "p.", not the leading integer.
 - 101 $a is the language, as a MARC bibliographic code.
 
-Series (225/461) are deliberately not read: a wrong series would corrupt
-series tracking, the same call `porbase.py` makes.
+A series comes from an explicitly numbered part or an agreeing 461 link.
+Unnumbered publisher collections do not identify a series volume.
 
 Failures are non-fatal: a miss, a malformed response or an HTTP failure returns
 a ProviderResult outcome so Shelf's normal metadata cascade continues.
@@ -29,7 +29,8 @@ import xml.etree.ElementTree as ET
 
 import httpx
 
-from app.services import authors, bib_normalize, outbound, provider_result
+from app.services import authors, bib_normalize, isbn, outbound, provider_result, series_number
+from app.services.title_match import fold_title
 
 logger = logging.getLogger(__name__)
 
@@ -48,11 +49,11 @@ async def _rate_limit():
 
 
 def _datafields(record: ET.Element, tag: str) -> list[ET.Element]:
-    return record.findall(f"{{{MXC_NS}}}datafield[@tag='{tag}']")
+    return record.findall(f"{{*}}datafield[@tag='{tag}']")
 
 
 def _subfield(datafield: ET.Element, code: str) -> str | None:
-    el = datafield.find(f"{{{MXC_NS}}}subfield[@code='{code}']")
+    el = datafield.find(f"{{*}}subfield[@code='{code}']")
     if el is not None and el.text and el.text.strip():
         return bib_normalize.nfc(el.text)
     return None
@@ -73,12 +74,65 @@ def _is_author(datafield: ET.Element) -> bool:
     responsibility fields) but not in 702."""
     codes = [
         el.text.strip()
-        for el in datafield.findall(f"{{{MXC_NS}}}subfield[@code='4']")
+        for el in datafield.findall("{*}subfield[@code='4']")
         if el.text and el.text.strip()
     ]
     if codes:
         return _AUTHOR_RELATOR in codes
     return datafield.get("tag") != "702"
+
+
+def _volume_fields(record, title_field, title):
+    heading = _subfield(title_field, "h") or ""
+    number = series_number.bibliographic_index(heading)
+    if number is None:
+        return {}
+    explicit = series_number.bibliographic_part(heading) is not None
+    links = _datafields(record, "461")
+    numbered_links = {
+        (name, position) for link in links
+        if (name := _subfield(link, "t"))
+        and (position := series_number.bibliographic_index(_subfield(link, "v") or "")) is not None
+    }
+    series, position = None, number
+    if len(numbered_links) == 1:
+        name, linked_number = next(iter(numbered_links))
+        corroborated = any(
+            fold_title(_subfield(field, "a") or "") == fold_title(name)
+            and series_number.bibliographic_index(_subfield(field, "v") or "") == linked_number
+            for field in _datafields(record, "225")
+        )
+        if linked_number == number or (
+            corroborated and (not explicit or "partie" in heading.casefold())
+        ):
+            series, position = name, linked_number
+    if not explicit and not series:
+        return {}
+
+    part = _subfield(title_field, "i")
+    label = None
+    if position != number:
+        heading = heading if explicit else f"Partie {number}"
+        label = f"{position} ({heading.lower()})"
+    elif not explicit:
+        heading = f"Tome {number}"
+    if part and not series:
+        parents = {name for link in links if not _subfield(link, "v")
+                   and (name := _subfield(link, "t")) and fold_title(name) != fold_title(title)}
+        series = f"{next(iter(parents))} — {title}" if len(parents) == 1 else title
+
+    # Some notices already put the individual title in 200$a and use 200$i
+    # for wording like “Chant I de la Belgariade”, inside another series.
+    part_title = part if part and (not numbered_links or fold_title(series or "") == fold_title(title)) else None
+    volume_title = part_title or (title if part else f"{title} — {heading}")
+    metadata = {"title": volume_title, "volume_heading": title, "series_position": position}
+    if series:
+        metadata["series_name"] = series
+    if label:
+        metadata["series_label"] = label
+    if part and not part_title:
+        metadata["subtitle"] = part
+    return metadata
 
 
 def _parse_record(record: ET.Element) -> dict | None:
@@ -91,6 +145,7 @@ def _parse_record(record: ET.Element) -> dict | None:
         return None
 
     result: dict = {"title": title}
+    result.update(_volume_fields(record, title_fields[0], title))
 
     subtitle = _subfield(title_fields[0], "e")
     if subtitle:
@@ -184,6 +239,11 @@ async def lookup(isbn13: str, client: httpx.AsyncClient) -> provider_result.Prov
         for record in root.findall(f".//{{{SRU_NS}}}recordData/{{{MXC_NS}}}record"):
             parsed = _parse_record(record)
             if parsed:
+                if parsed.get("volume_heading") and not any(
+                    (isbn.canonical_isbn_pair(_subfield(field, "a") or "") or ("",))[0] == isbn13
+                    for tag in ("010", "073") for field in _datafields(record, tag)
+                ):
+                    continue
                 return provider_result.found("bnf", parsed, status=resp.status_code)
         return provider_result.no_match("bnf", status=resp.status_code)
     except Exception:

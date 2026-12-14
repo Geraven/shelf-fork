@@ -31,6 +31,32 @@ async def test_google_quota_pauses_only_google_until_retry_after(monkeypatch):
     assert requested.count("www.googleapis.com") == 2
 
 
+
+@pytest.mark.asyncio
+async def test_google_quota_pause_isolated_by_api_key_for_all_fetches(monkeypatch):
+    requested = []
+
+    def respond(request):
+        key = request.headers.get("X-Goog-Api-Key")
+        requested.append(key)
+        if key in (None, "limited-key"):
+            return httpx.Response(429)
+        return httpx.Response(200, content=b"data")
+
+    monkeypatch.setattr(outbound, "acquire", AsyncMock())
+    url = "https://www.googleapis.com/books/v1/volumes"
+    old_headers = {"X-Goog-Api-Key": "limited-key"}
+    new_headers = {"x-goog-api-key": "working-key"}
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        assert (await outbound.fetch(client, "GET", url)).status_code == 429
+        assert (await outbound.fetch(client, "GET", url, headers=old_headers)).status_code == 429
+        blocked, _ = await outbound.fetch_capped(client, url, max_bytes=100, headers=old_headers)
+        assert blocked.status_code == 429
+        response, data = await outbound.fetch_capped(client, url, max_bytes=100, headers=new_headers)
+    assert (response.status_code, data) == (200, b"data")
+    assert requested == [None, "limited-key", "working-key"]
+
+
 @pytest.mark.asyncio
 async def test_old_covers_are_reserved_and_deferred_across_worker_reset(db, monkeypatch):
     old = _insert_item(db, title="Old novel", isbn=None, created_at="2020-01-01")

@@ -126,6 +126,47 @@ def _df(tag: str, **subs: str) -> str:
 
 
 class TestParseRecord:
+
+    def test_numbered_component_retains_the_volume_title_and_series(self):
+        record = _record(_df("200", a="Chroniques", h="Tome 3", i="Les Étoiles"),
+                         _df("461", t="Collection générale"))
+        metadata = bnf._parse_record(record)
+        assert metadata["title"] == "Les Étoiles"
+        assert metadata["series_name"] == "Collection générale — Chroniques"
+        assert metadata["series_position"] == 3
+
+    def test_title_shared_by_two_parts_preserves_the_part_and_numbered_series(self):
+        record = _record(_df("200", a="L’Énigme", h="2de partie"),
+                         _df("461", t="Chroniques", v="2"))
+        metadata = bnf._parse_record(record)
+        assert metadata["title"] == "L’Énigme — 2de partie"
+        assert metadata["series_name"] == "Chroniques"
+        assert metadata["series_position"] == 2
+
+
+    @pytest.mark.parametrize("heading,position", [("7", 7), ("II", 2)])
+    def test_number_only_title_field_agrees_with_the_series_link(self, heading, position):
+        record = _record(_df("200", a="Chroniques", h=heading, i="Les Étoiles"),
+                         _df("461", t="Chroniques", v=str(position)))
+        metadata = bnf._parse_record(record)
+        assert metadata["title"] == "Les Étoiles"
+        assert (metadata["series_name"], metadata["series_position"]) == ("Chroniques", position)
+
+    def test_local_part_and_series_number_are_independent(self):
+        record = _record(_df("200", a="L’Énigme", h="2"),
+                         _df("225", a="Chroniques", v="livre 3"),
+                         _df("461", t="Chroniques", v="3"))
+        metadata = bnf._parse_record(record)
+        assert metadata["title"] == "L’Énigme — Partie 2"
+        assert metadata["series_position"] == 3
+        assert metadata["series_label"] == "3 (partie 2)"
+
+    def test_bare_title_number_without_corroboration_does_not_change_title(self):
+        record = _record(_df("200", a="Chroniques", h="2", i="Les Étoiles"),
+                         _df("461", t="Une collection", v="7"))
+        metadata = bnf._parse_record(record)
+        assert metadata == {"title": "Chroniques"}
+
     def test_no_title_is_none(self):
         assert bnf._parse_record(_record(_df("210", c="Gallimard"))) is None
 

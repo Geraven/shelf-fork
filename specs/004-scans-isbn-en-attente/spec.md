@@ -56,6 +56,9 @@ Le membre rouvre la file « À traiter », consulte l’ISBN et le traitement ch
 - **FR-014** Jouer un son bref quand le serveur confirme une nouvelle capture. Un ISBN invalide ou un code-barres rejeté affiche un message et joue un son distinct. Une image vidéo sans code détecté reste silencieuse.
 - **FR-015** Comparer les ISBN sous leur forme ISBN-13, y compris les saisies ISBN-10 équivalentes. Ignorer les doublons visibles sans nouvelle capture ni retour sonore. Le serveur protège aussi la file en attente contre les doublons concurrents pour la même personne et la même bibliothèque.
 
+- **FR-016** Une limite reçue par les requêtes Google Books anonymes ou par une autre clé ne bloque pas une clé valide. Quand la recherche échoue sur un quota, afficher la cause et conserver la possibilité de relancer ou de saisir la fiche.
+- **FR-017** Pour les ISBN des groupes francophones, compléter la BnF par le Sudoc. Exiger l’ISBN exact dans la notice. Utiliser les informations de l’édition et conserver les fiches existantes, les couvertures et les exemplaires. Une notice Sudoc ne fixe aucun nombre total de tomes.
+
 ### Entités
 
 - **Préférence de scan** — Choix préalable d’un utilisateur dans une bibliothèque pour un ISBN déjà présent.

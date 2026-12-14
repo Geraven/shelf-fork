@@ -28,7 +28,7 @@ from fastapi import Request
 from app import household, i18n
 from app.config import HTTP_TIMEOUT, MEDIA_TYPES
 from app.database import get_db, get_setting
-from app.services import audnexus, covers, detect, googlebooks, hardcover, national, openlibrary, provider_result
+from app.services import audnexus, bnf, covers, detect, googlebooks, hardcover, national, openlibrary, provider_result, sudoc
 from app.services import cover_queue
 from app.services import authors as authors_svc
 from app.services import cross_library, scan_outcome, title_lookup, title_match, upcitemdb
@@ -74,6 +74,13 @@ async def _lookup_metadata(isbn13: str, hc_token: str | None, client: httpx.Asyn
             metadata = national_result.payload
             source = national_result.provider
 
+    if not metadata and provider is bnf:
+        sudoc_result = await sudoc.lookup(isbn13, client)
+        legs.append(sudoc_result)
+        if sudoc_result.found:
+            metadata = sudoc_result.payload
+            source = "sudoc"
+
     if not metadata:
         ol_result = await openlibrary.lookup(isbn13, client)
         legs.append(ol_result)
@@ -102,7 +109,7 @@ async def _lookup_metadata(isbn13: str, hc_token: str | None, client: httpx.Asyn
             source = "google"
 
     # Enrich with Hardcover data if primary source didn't have series/description
-    if metadata and hc_token and source != "hardcover":
+    if metadata and hc_token and source not in {"hardcover", "sudoc"}:
         if not metadata.get("series_name") or not metadata.get("description"):
             hc_enrich_result = await hardcover.lookup_by_isbn(isbn13, client, token=hc_token)
             legs.append(hc_enrich_result)
@@ -152,6 +159,7 @@ def _save_item(metadata: dict, isbn13: str, media_type: str, location_id: int | 
             description=metadata.get("description"),
             series_name=metadata.get("series_name"),
             series_position=metadata.get("series_position"),
+            series_label=metadata.get("series_label"),
             location_id=location_id,
             source=source,
             language=metadata.get("language"),

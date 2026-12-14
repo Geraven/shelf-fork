@@ -67,6 +67,7 @@ PROVIDER_LABELS = {
     "hardcover": "Hardcover",
     "google": "Google Books",
     "bnf": "BnF",
+    "sudoc": "Sudoc (Abes)",
     "bn": "BN Poland",
     "bne": "BNE",
     "neodb": "NeoDB",

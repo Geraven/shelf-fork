@@ -1,6 +1,7 @@
 """Identity helpers shared by ISBN scans and catalogue review."""
 
-from app.services import authors
+from app.config import BOOK_MEDIA_TYPES
+from app.services import authors, series_names, series_number, series_reference
 
 PRINT_MEDIA_TYPES = frozenset({"book", "comic", "manga"})
 DETAIL_FIELDS = ("title", "authors", "publisher", "publish_year", "page_count", "description")
@@ -25,10 +26,15 @@ def refresh_candidate(db, media_type, metadata):
     title = metadata.get("title")
     if not has_title(title):
         return None
-    title_key = authors.normalize(title)
-    if not title_key:
+    title_keys = {tuple(authors.normalize(title))}
+    if has_title(metadata.get("part_title")):
+        title_keys.add(tuple(authors.normalize(metadata["part_title"])))
+    title_keys.discard(())
+    if not title_keys:
         return None
 
+    volume = series_number.edition_number(metadata)
+    title_part = series_reference.title_key(title) if volume is not None else None
     modes = sorted(PRINT_MEDIA_TYPES) if media_type in PRINT_MEDIA_TYPES else [media_type]
     params = ", ".join("?" for _ in modes)
     candidates = [
@@ -37,7 +43,10 @@ def refresh_candidate(db, media_type, metadata):
             "AND NULLIF(TRIM(isbn), '') IS NULL AND NULLIF(TRIM(isbn10), '') IS NULL",
             modes,
         )
-        if has_title(row["title"]) and authors.normalize(row["title"]) == title_key
+        if has_title(row["title"])
+        and (volume is None or series_number.edition_number(row) in (None, volume))
+        and (tuple(authors.normalize(row["title"])) in title_keys
+             or (title_part and series_reference.title_key(row["title"]) == title_part))
     ]
     if not candidates:
         return None
@@ -66,11 +75,32 @@ def missing_details(row, metadata):
                 missing[field] = value
         elif isinstance(value, str) and value.strip():
             if field == "title":
-                if not has_title(current) and has_title(value):
+                heading = metadata.get("volume_heading")
+                generic = (heading and current and row["source"] in {"bnf", "sudoc"}
+                           and row["series_position"] is None
+                           and authors.normalize(current) == authors.normalize(heading))
+                if has_title(value) and (generic or not has_title(current)):
                     missing[field] = value.strip()
             elif field == "authors":
                 if not author_key(current) and author_key(value):
                     missing[field] = value.strip()
             elif not current or not current.strip():
                 missing[field] = value.strip()
+    series = metadata.get("series_name")
+    number = metadata.get("series_position")
+    if series and not row["series_name"]:
+        missing["series_name"] = series
+    same_series = not row["series_name"] or (series and series_names.key(row["series_name"]) == series_names.key(series))
+    if number is not None and same_series:
+        if row["series_position"] is None:
+            missing["series_position"] = number
+        if (row["series_position"] in (None, number) and not row["series_label"]
+                and metadata.get("series_label")):
+            missing["series_label"] = metadata["series_label"]
     return missing
+
+
+def distinct_volumes(rows):
+    # Catch conflicting tomes before a destructive group action.
+    return len({number for row in rows if row["media_type"] in BOOK_MEDIA_TYPES
+                if (number := series_number.edition_number(row)) is not None}) > 1
