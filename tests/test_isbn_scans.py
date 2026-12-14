@@ -29,11 +29,11 @@ def test_capture_is_private_and_idempotent(editor_client, editor_user, admin_use
     first = capture(editor_client, ISBN10, "copy", key)
     assert capture(editor_client, ISBN, "copy", key) == first
     second = capture(editor_client, ISBN)
-    assert first["isbn"] == second["isbn"] == ISBN
-    assert first["id"] != second["id"]
+    assert first["isbn"] == ISBN
+    assert second == {**first, "result": None, "duplicate": True}
     saved = editor_client.get(API).json()
     assert saved["action"] == "copy"
-    assert [row["id"] for row in saved["scans"]] == [first["id"], second["id"]]
+    assert [row["id"] for row in saved["scans"]] == [first["id"]]
     assert db.execute("SELECT COUNT(*) FROM items_live").fetchone()[0] == 0
     signed_in(editor_client, admin_user)
     assert editor_client.get(API).json() == {"action": "review", "scans": []}
@@ -43,6 +43,8 @@ def test_capture_is_private_and_idempotent(editor_client, editor_user, admin_use
     signed_in(editor_client, editor_user)
     assert editor_client.delete(f"{API}/{first['id']}").status_code == 200
     assert process(editor_client, first) == {"status": "discarded"}
+    assert capture(editor_client, ISBN, "copy", key) == first
+    assert capture(editor_client, ISBN)["id"] != first["id"]
 
 
 def test_processing_the_same_copy_receipt_only_adds_one(editor_client, db):

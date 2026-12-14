@@ -7,8 +7,54 @@ function isbnCaptureKey() {
     return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
 }
 
+function isbn13ForScan(code) {
+    if (/^\d{9}[\dX]$/.test(code)) {
+        var isbn10Sum = Array.from(code).reduce((sum, digit, index) =>
+            sum + (digit === 'X' ? 10 : Number(digit)) * (10 - index), 0);
+        if (isbn10Sum % 11 !== 0) return '';
+        code = '978' + code.slice(0, 9);
+    } else if (!/^97[89]\d{10}$/.test(code)) {
+        return '';
+    }
+    var isbn13Sum = Array.from(code.slice(0, 12)).reduce((sum, digit, index) =>
+        sum + Number(digit) * (index % 2 === 0 ? 1 : 3), 0);
+    var checkDigit = (10 - isbn13Sum % 10) % 10;
+    var isbn13 = code.slice(0, 12) + checkDigit;
+    return code.length === 12 || isbn13 === code ? isbn13 : '';
+}
+
 function scanPage() {
+    // Keep the native AudioContext outside Alpine's reactive state.
+    var scanAudio;
     return {
+        unlockScanAudio() {
+            try {
+                var Audio = window.AudioContext || window.webkitAudioContext;
+                if (!scanAudio && Audio) scanAudio = new Audio();
+                if (scanAudio && scanAudio.state !== 'running') scanAudio.resume().catch(() => {});
+            } catch (error) { /* Visual feedback still works without audio. */ }
+        },
+
+        playScanSound(accepted) {
+            if (scanAudio?.state !== 'running') return;
+            try {
+                var tone = scanAudio.createOscillator();
+                var volume = scanAudio.createGain();
+                var start = scanAudio.currentTime;
+                var end = start + (accepted ? 0.10 : 0.19);
+                tone.frequency.setValueAtTime(accepted ? 880 : 310, start);
+                tone.frequency.setValueAtTime(accepted ? 1175 : 210, start + 0.05);
+                volume.gain.setValueAtTime(0, start);
+                volume.gain.linearRampToValueAtTime(0.13, start + 0.012);
+                volume.gain.linearRampToValueAtTime(0, end);
+                tone.connect(volume);
+                volume.connect(scanAudio.destination);
+                tone.onended = () => { tone.disconnect(); volume.disconnect(); };
+                tone.start(start);
+                tone.stop(end);
+            } catch (error) { /* Visual feedback still works without audio. */ }
+        },
+
         mode: localStorage.getItem('shelf_scan_mode') || 'add',
         // Auto for a *new* user. A stored value is deliberately never
         // migrated: "book" is also what someone who scans books chose, and
@@ -398,6 +444,7 @@ function scanPage() {
         },
 
         chooseBarcodePhoto() {
+            this.unlockScanAudio();
             document.getElementById('barcode-photo').click();
         },
 
@@ -415,6 +462,7 @@ function scanPage() {
                 code = await reader.scanFile(photo, false);
             } catch (error) {
                 this.photoNotice = t('Barcode unreadable. Take a sharp photo of the whole code or type its number.');
+                this.playScanSound(false);
             } finally {
                 if (reader) {
                     try { reader.clear(); } catch (error) { /* Decoder already released its view. */ }
@@ -429,6 +477,7 @@ function scanPage() {
                 }
             } catch (error) {
                 this.photoNotice = t('Scan failed');
+                this.playScanSound(false);
             } finally {
                 this.photoBusy = false;
                 this.scanPaused = false;
@@ -438,7 +487,8 @@ function scanPage() {
         },
 
         get newestIsbnScans() {
-            return this.isbnOutbox.slice().reverse()
+            var confirmed = new Set(this.isbnScans.map(scan => scan.isbn));
+            return this.isbnOutbox.filter(scan => !confirmed.has(isbn13ForScan(scan.isbn))).reverse()
                 .concat(this.isbnScans.slice().reverse());
         },
 
@@ -465,11 +515,8 @@ function scanPage() {
 
         async submitManualIsbn() {
             if (!this.isbnReady || this.isbnBusy) return;
+            this.unlockScanAudio();
             var code = this.isbnManual.toUpperCase().replace(/[-\s]/g, '');
-            if (!this.isIsbnBarcode(code)) {
-                this.isbnNotice = this.isbnLabels.invalid;
-                return;
-            }
             this.isbnCodeInFrame = '';
             if (await this.captureIsbn(code, true)) this.isbnManual = '';
         },
@@ -485,6 +532,7 @@ function scanPage() {
 
             // A typed ISBN or a keyboard scanner must use the same receipt as the camera.
             event.preventDefault();
+            this.unlockScanAudio();
             if (this.isbnBusy) return;
             this.isbnCodeInFrame = '';
             if (await this.captureIsbn(code, false) && input.value.toUpperCase().replace(/[-\s]/g, '') === code) {
@@ -505,6 +553,7 @@ function scanPage() {
         },
 
         async startCamera() {
+            this.unlockScanAudio();
             if (!this.liveCameraAvailable) {
                 this.chooseBarcodePhoto();
                 return;
@@ -586,12 +635,7 @@ function scanPage() {
                 var normalized = code.toUpperCase().replace(/[-\s]/g, '');
                 var isIsbn = this.isIsbnBarcode(normalized);
                 if (this.isbnBatchActive || this.isbnDeferred || (isIsbn && this.isbnAction !== 'review')) {
-                    if (isIsbn) {
-                        await this.captureIsbn(normalized, this.isbnBatchActive || this.isbnDeferred);
-                        if (fromPhoto) this.photoNotice = this.isbnNotice;
-                    } else if (fromPhoto) {
-                        this.photoNotice = t('Photograph the ISBN barcode, or type the ISBN.');
-                    }
+                    await this.captureIsbn(normalized, this.isbnBatchActive || this.isbnDeferred, fromPhoto);
                     return;
                 }
             }
@@ -618,19 +662,6 @@ function scanPage() {
             if (this.scanner) {
                 try { await this.scanner.pause(); } catch(e) {}
             }
-
-            // Beep
-            try {
-                var ctx = new (window.AudioContext || window.webkitAudioContext)();
-                var osc = ctx.createOscillator();
-                var gain = ctx.createGain();
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.frequency.value = 880;
-                gain.gain.value = 0.3;
-                osc.start();
-                osc.stop(ctx.currentTime + 0.1);
-            } catch(e) {}
 
             // Submit scan via fetch so we can capture the result
             var form = document.querySelector('form[hx-post="' + shelfUrl('/api/scan') + '"]');
@@ -693,11 +724,14 @@ function scanPage() {
                     isbn: code
                 };
 
+                if (outcome.ok || (!outcome.warn && !outcome.info)) this.playScanSound(outcome.ok);
+
                 // The server recorded the scan into the open audit; refresh
                 // the strip's counts (the typed path does this on afterSwap).
                 if (this.mode === 'inventory' && this.auditId) this.refreshAudit();
             } catch (err) {
                 this.scanResult = { ok: false, warn: false, info: false, label: t('error'), title: t('Scan failed'), isbn: code };
+                this.playScanSound(false);
             }
             this.scanLoading = false;
         },
@@ -758,10 +792,23 @@ function scanPage() {
             if (Date.now() - this.isbnSeenAt > 700) this.isbnCodeInFrame = '';
         },
 
-        async captureIsbn(code, deferred) {
+        async captureIsbn(code, deferred, fromPhoto = false) {
+            if (this.isbnBusy) return false;
+            var canonical = isbn13ForScan(code);
+            var frameCode = canonical || code;
             this.isbnSeenAt = Date.now();
-            if (this.isbnCodeInFrame === code || this.isbnBusy) return false;
-            this.isbnCodeInFrame = code;
+            if (frameCode && this.isbnCodeInFrame === frameCode) return false;
+            this.isbnCodeInFrame = frameCode;
+            if (!canonical) {
+                this.isbnNotice = this.isbnLabels.invalid + (code ? ' · ' + code : '');
+                if (fromPhoto) this.photoNotice = this.isbnNotice;
+                this.playScanSound(false);
+                return false;
+            }
+            if (this.isbnOutbox.some(scan => isbn13ForScan(scan.isbn) === canonical)
+                || this.isbnScans.some(scan => scan.isbn === canonical)
+                || this.isbnResults.some(scan => scan.isbn === canonical)) return true;
+            code = canonical;
             this.isbnOutbox.push({
                 isbn: code, capture_key: isbnCaptureKey(), action: this.isbnAction, deferred,
                 media_type: this.mediaType, location_id: this.location ? Number(this.location) : null,
@@ -771,6 +818,7 @@ function scanPage() {
             // Keep the frame callbacks responsive even when the network is slow.
             var saving = this.flushIsbnOutbox();
             if (!deferred) await saving;
+            if (fromPhoto) this.photoNotice = this.isbnNotice;
             return true;
         },
 
@@ -792,23 +840,33 @@ function scanPage() {
                         if (error.status !== 422) {
                             this.isbnSyncBlocked = true;
                             this.isbnNotice = this.isbnLabels.retryPending + ' · ' + capture.isbn;
+                            this.playScanSound(false);
                             break;
                         }
                         this.removeIsbnFromOutbox();
                         this.isbnNotice = this.isbnLabels.invalid + ' · ' + capture.isbn;
+                        this.playScanSound(false);
                         continue;
                     }
                     this.removeIsbnFromOutbox();
                     scan.selected = true;
                     if (!this.isbnScans.some(entry => entry.id === scan.id)) this.isbnScans.push(scan);
+                    if (scan.duplicate) {
+                        if (this.isbnNotice === this.isbnLabels.saving + ' · ' + capture.isbn) this.isbnNotice = '';
+                        continue;
+                    }
                     this.isbnNotice = this.isbnLabels.captured + ' · ' + scan.isbn;
-                    if (!deferred) {
-                        try {
-                            await this.processIsbn(scan);
-                        } catch (error) {
-                            scan.result = { status: 'retry' };
-                            this.isbnNotice = this.isbnLabels.error + ' · ' + scan.isbn;
-                        }
+                    if (deferred) {
+                        this.playScanSound(true);
+                        continue;
+                    }
+                    try {
+                        var result = await this.processIsbn(scan);
+                        this.playScanSound(!['retry', 'not_found', 'ambiguous', 'ambiguous_title', 'not_owned'].includes(result.status));
+                    } catch (error) {
+                        scan.result = { status: 'retry' };
+                        this.isbnNotice = this.isbnLabels.error + ' · ' + scan.isbn;
+                        this.playScanSound(false);
                     }
                 }
             } finally {
@@ -840,6 +898,7 @@ function scanPage() {
                 this.isbnScans = this.isbnScans.filter(entry => entry.id !== scan.id);
                 this.isbnResults.unshift({ id: scan.id, isbn: scan.isbn, result: result });
             }
+            return result;
         },
 
         async processIsbnSelection(scans) {

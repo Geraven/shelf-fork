@@ -99,14 +99,26 @@ def capture_scan(payload: Capture):
     media_type = detect.detect_media_type("isbn", canonical_media_type(payload.media_type), None, None).media_type
     key = str(payload.capture_key)
     with get_db() as db:
+        # Serialize the queue lookup and insertion, including across tabs.
+        db.execute("BEGIN IMMEDIATE")
+        previous = db.execute(
+            f"SELECT id, isbn, action FROM pending_isbn_scans WHERE capture_key = ? AND {_SCOPE}", (key,),
+        ).fetchone()
+        if previous is not None:
+            return dict(previous)
+        pending = db.execute(
+            f"SELECT id, isbn, action, result FROM pending_isbn_scans WHERE isbn = ? AND {_SCOPE} "
+            "AND NOT finished ORDER BY id LIMIT 1", (pair[0],),
+        ).fetchone()
+        if pending is not None:
+            return {**dict(pending), "result": json.loads(pending["result"] or "null"), "duplicate": True}
         try:
             item_write.validated_location_id(db, payload.location_id)
         except ValueError as exc:
             raise HTTPException(422, "Invalid location") from exc
         db.execute(
             "INSERT INTO pending_isbn_scans (household_id, user_id, capture_key, isbn, action, media_type, location_id) "
-            "SELECT household_id, user_id, ?, ?, ?, ?, ? FROM temp._scope WHERE user_id IS NOT NULL "
-            "ON CONFLICT (household_id, user_id, capture_key) DO NOTHING",
+            "SELECT household_id, user_id, ?, ?, ?, ?, ? FROM temp._scope WHERE user_id IS NOT NULL",
             (key, pair[0], payload.action, media_type, payload.location_id),
         )
         row = db.execute(

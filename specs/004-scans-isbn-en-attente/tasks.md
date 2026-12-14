@@ -16,3 +16,9 @@
 - [x] T008 Rendre la file visible pendant le scan en série et proposer le démarrage, l’arrêt, la reprise et la saisie directe.
 - [x] T009 Réconcilier la capture non confirmée après rechargement avec la clé d’idempotence.
 - [x] T010 Vérifier plusieurs ISBN consécutifs, un rechargement avant confirmation et la file après l’arrêt.
+
+## Retour sonore et déduplication
+
+- [x] T011 Jouer un son pour une nouvelle capture confirmée et un son distinct en cas d’erreur.
+- [x] T012 Bloquer les ISBN en double dans la page et la file persistante.
+- [x] T013 Couvrir les sons, la capture en cours, les doublons après rechargement et la validation ISBN.

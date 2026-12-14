@@ -12,7 +12,7 @@ Un membre sélectionne « Traiter plus tard » et scanne plusieurs codes ISBN à
 
 **Test indépendant** — Scanner dix ISBN, fermer le panneau Bibliothèque, puis le rouvrir. Les dix scans apparaissent dans la file et le nombre de fiches et d’exemplaires est inchangé.
 
-1. Un code reste devant la caméra plusieurs secondes. Une seule entrée est créée. L’utilisateur peut scanner de nouveau le même ISBN après avoir retiré le code du cadre pour enregistrer un second passage.
+1. Un code reste devant la caméra plusieurs secondes. Une seule entrée est créée. Un ISBN déjà affiché dans la file ou dans les résultats de la page est ignoré silencieusement, même après le passage d’un autre livre.
 2. En cas d’interruption avant confirmation d’un scan, Shelf avertit l’utilisateur. Les entrées déjà confirmées restent dans la file.
 3. Un ISBN sans résultat bibliographique peut quand même rejoindre la file si son format et sa clé de contrôle sont valides.
 
@@ -35,7 +35,7 @@ Le membre rouvre la file « À traiter », consulte l’ISBN et le traitement ch
 
 1. Chaque scan conserve le traitement choisi lors de sa capture, même si le réglage par défaut a changé depuis.
 2. En cas d’échec ou d’ISBN sans résultat, l’entrée reste accessible avec un état explicite et peut être relancée ou traitée manuellement.
-3. Une interruption ou deux demandes de traitement de la même entrée ne créent pas un deuxième exemplaire. Deux captures intentionnelles du même code restent deux entrées distinctes.
+3. Une interruption ou deux demandes de traitement de la même entrée ne créent pas un deuxième exemplaire. Un nouvel exemplaire peut être scanné lors d’une autre session une fois le scan précédent traité, ou après retrait de l’ISBN de la file.
 
 ## Exigences
 
@@ -52,6 +52,9 @@ Le membre rouvre la file « À traiter », consulte l’ISBN et le traitement ch
 - **FR-011** Le scan en série utilise la vidéo en continu et ajoute les ISBN à la file sans requête bibliographique. La file affiche le dernier ajout sous la caméra. Arrêter la vidéo conserve la file, et la saisie manuelle rejoint cette même file.
 - **FR-012** À l’ouverture et après rechargement, la liste confirmée se recharge depuis le serveur. Les captures non confirmées se réessaient dans le même ordre et avec leurs clés d’origine, dans la session de la même personne et de la même bibliothèque. Proposer une reprise explicite de la caméra après rechargement.
 - **FR-013** Afficher instantanément chaque ISBN détecté avec son état de synchronisation. Continuer à décoder les livres suivants pendant l’enregistrement d’un ISBN. Sur interruption réseau, conserver les captures non confirmées et pouvoir les renvoyer.
+
+- **FR-014** Jouer un son bref quand le serveur confirme une nouvelle capture. Un ISBN invalide ou un code-barres rejeté affiche un message et joue un son distinct. Une image vidéo sans code détecté reste silencieuse.
+- **FR-015** Comparer les ISBN sous leur forme ISBN-13, y compris les saisies ISBN-10 équivalentes. Ignorer les doublons visibles sans nouvelle capture ni retour sonore. Le serveur protège aussi la file en attente contre les doublons concurrents pour la même personne et la même bibliothèque.
 
 ### Entités
 

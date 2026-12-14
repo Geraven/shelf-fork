@@ -40,6 +40,93 @@ def test_camera_queues_isbns_and_can_process_them_after_reload(live_server, auth
     expect(pg.get_by_role("status").filter(has_text="Copy added")).to_be_visible()
 
 
+def test_batch_sounds_only_for_new_confirmed_isbns_and_rejected_codes(live_server, authed_page):
+    pg = authed_page
+    captures = []
+
+    def observe_capture(route):
+        if route.request.method == "POST":
+            captures.append(route)
+        else:
+            route.continue_()
+
+    pg.route("**/api/isbn-scans", observe_capture)
+    pg.add_init_script('''(() => {
+        window.scanTones = [];
+        window.AudioContext = class {
+            state = 'suspended';
+            currentTime = 0;
+            resume() {
+                this.state = 'running';
+                return Promise.resolve();
+            }
+            createOscillator() {
+                const pitches = [];
+                return {
+                    frequency: {setValueAtTime: pitch => pitches.push(pitch)},
+                    start() { window.scanTones.push(pitches); },
+                    stop() {}, connect() {}, disconnect() {}
+                };
+            }
+            createGain() {
+                return {
+                    gain: {setValueAtTime() {}, linearRampToValueAtTime() {}},
+                    connect() {}, disconnect() {}
+                };
+            }
+        };
+    })()''')
+
+    def start_camera():
+        pg.evaluate('''() => {
+            window.createBarcodeScanner = ({ onDecode, onMiss }) => {
+                window.scannerDecode = onDecode;
+                window.scannerMiss = onMiss;
+                return {engine: 'zxing', start: async () => {}, stop: async () => {}};
+            };
+        }''')
+        pg.get_by_test_id("isbn-batch-start").click()
+
+    pg.goto(f"{live_server['url']}/scan")
+    start_camera()
+    queue = pg.get_by_test_id("isbn-queue")
+    heading = pg.get_by_test_id("isbn-queue-heading")
+    for code in ("9780441013593", "9780345339683", "0441013597", "9780441013593"):
+        pg.evaluate("code => scannerDecode(code)", code)
+    expect(heading).to_have_text("Pending ISBN scans (2)")
+    expect(queue.get_by_text("Saving ISBN…", exact=True).filter(visible=True)).to_have_count(2)
+    assert len(captures) == 1
+    assert pg.evaluate("scanTones") == []
+
+    with pg.expect_request(lambda request: request.url.endswith("/api/isbn-scans")
+                           and request.method == "POST" and request.post_data_json["isbn"] == "9780345339683"):
+        captures[0].continue_()
+    expect(queue.get_by_text("Saving ISBN…", exact=True).filter(visible=True)).to_have_count(1)
+    assert pg.evaluate("scanTones") == [[880, 1175]]
+    assert len(captures) == 2
+    captures[1].continue_()
+    expect(queue.get_by_text("Saving ISBN…", exact=True).filter(visible=True)).to_have_count(0)
+
+    pg.evaluate('''() => {
+        scannerMiss();
+        scannerDecode('9780441013594');
+        scannerDecode('9780441013594');
+        scannerDecode('9780441013593');
+    }''')
+    expect(pg.get_by_text("Invalid ISBN. Check the number and try again. · 9780441013594",
+                          exact=True)).to_be_visible()
+    assert pg.evaluate("scanTones") == [[880, 1175], [880, 1175], [310, 210]]
+    expect(heading).to_have_text("Pending ISBN scans (2)")
+
+    pg.reload()
+    expect(heading).to_have_text("Pending ISBN scans (2)")
+    start_camera()
+    pg.evaluate("scannerDecode('9780441013593')")
+    expect(queue.get_by_text("9780441013593", exact=True)).to_have_count(1)
+    assert pg.evaluate("scanTones") == []
+    assert len(captures) == 2
+
+
 def test_batch_keeps_video_running_and_recovers_an_unconfirmed_capture(live_server, authed_page):
     pg = authed_page
     pg.goto(f"{live_server['url']}/scan")
