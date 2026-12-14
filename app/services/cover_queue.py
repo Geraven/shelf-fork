@@ -292,7 +292,8 @@ def prioritize_missing(item_ids: list[int] | None) -> int:
     with get_db() as db:
         cursor = db.execute(
             "UPDATE items SET cover_retry_at = '1970-01-01' "
-            "WHERE id IN (SELECT id FROM items_live "
+            "WHERE household_id = (SELECT household_id FROM temp._scope) "
+            "AND id IN (SELECT id FROM items_live "
             "WHERE NULLIF(TRIM(cover_path), '') IS NULL AND cover_review_dismissed = 0 "
             f"AND media_type IN ({placeholders}) {selection})",
             params,

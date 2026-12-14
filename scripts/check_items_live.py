@@ -1161,7 +1161,7 @@ def _find_violations(
     """
     violations = []
     for path in sorted((root / "app").rglob("*.py")):
-        rel = str(path.relative_to(root))
+        rel = path.relative_to(root).as_posix()
         buf, offsets = _normalise_file(path)
         allowed = allowlist.get(rel, {})
         for match in pattern.finditer(buf):
@@ -1200,7 +1200,7 @@ def _allowlist_mismatches(
     """
     buf_by_path: dict[str, str] = {}
     for path in sorted((root / "app").rglob("*.py")):
-        rel = str(path.relative_to(root))
+        rel = path.relative_to(root).as_posix()
         buf_by_path[rel] = _normalise_file(path)[0]
 
     mismatches = []
@@ -1319,7 +1319,7 @@ def _write_findings(root: Path) -> list[tuple[str, int, str, str]]:
     """(path, line, statement, message) for each rule 2 / rule 3 violation."""
     found = []
     for path in sorted((root / "app").rglob("*.py")):
-        rel = str(path.relative_to(root))
+        rel = path.relative_to(root).as_posix()
         for line, text in _statements(path):
             for m in _INSERT.finditer(text):
                 table = m.group(1).lower()
@@ -1429,7 +1429,7 @@ def _personal_findings(root: Path) -> list[str]:
     """
     out = []
     for path in sorted((root / "app").rglob("*.py")):
-        rel = str(path.relative_to(root))
+        rel = path.relative_to(root).as_posix()
         for line, text in _statements(path):
             hit = None
             for m in _P_INSERT.finditer(text):
