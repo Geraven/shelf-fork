@@ -10294,3 +10294,49 @@ msgstr "Saisir à la main"
 #: app/templates/scan.html
 msgid "Processed ISBN scans"
 msgstr "Scans ISBN traités"
+
+#: app/browse_filters.py:333
+msgid "Books"
+msgstr ""
+
+#: app/browse_filters.py:333
+msgid "Franco-Belgian comics"
+msgstr "BD"
+
+#: app/browse_filters.py:334
+msgid "Comic books"
+msgstr "Comics"
+
+#: app/browse_filters.py:334
+msgid "Mangas"
+msgstr "Mangas"
+
+#: app/browse_filters.py:335
+msgid "Standalone titles"
+msgstr "Titres indépendants"
+
+#: app/browse_filters.py:373 app/templates/browse.html:212
+#: app/templates/home.html:48
+msgid "Book category"
+msgstr "Type de livre"
+
+#: app/browse_filters.py:374 app/templates/browse.html:213
+#: app/templates/home.html:55
+msgid "Series membership"
+msgstr "Série ou titre indépendant"
+
+#: app/templates/home.html:42
+msgid "Search the catalogue"
+msgstr "Rechercher dans le catalogue"
+
+#: app/templates/home.html:43
+msgid "Search by title or author"
+msgstr "Rechercher un titre ou un auteur"
+
+#: app/templates/home.html:56
+msgid "All titles"
+msgstr "Tous les titres"
+
+#: app/templates/home.html:79
+msgid "No matching items."
+msgstr "Aucun titre correspondant."

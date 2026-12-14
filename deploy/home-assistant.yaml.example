@@ -3,7 +3,7 @@ ingress:
     title: Bibliothèque
     icon: mdi:bookshelf
     work_mode: ingress
-    ui_mode: toolbar
+    ui_mode: normal
     url: http://RASPBERRY_LAN_IP:18888
     rewrite:
       - mode: header

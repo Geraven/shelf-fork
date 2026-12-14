@@ -1036,6 +1036,7 @@ CREATE TABLE pending_isbn_scans (
 CREATE INDEX idx_pending_isbn_scans_owner
     ON pending_isbn_scans(household_id, user_id, finished, id)
 """),
+    (126, "Schedule recurring cover recovery", "ALTER TABLE items ADD COLUMN cover_retry_at TEXT"),
 )
 
 MIGRATION_TABLES = """

@@ -260,28 +260,7 @@ class TestHomePage:
 
         assert 'href="/stats"' in html
         assert 'href="/series"' in html
-        assert 'data-testid="home-lent-out"' in html
-
-
-class TestHomeSummaryGrid:
-    """Five tiles with Lending off fill whole rows: five columns at lg, and
-    the last tile spans two columns below it."""
-
-    @staticmethod
-    def _tag(html, testid):
-        start = html.rindex("<div", 0, html.index(f'data-testid="{testid}"'))
-        return html[start:html.index(">", start)]
-
-    def test_lending_off_fits_five_tiles(self, editor_client, db):
-        off("lending")
-        html = editor_client.get("/").text
-        assert "lg:grid-cols-5" in self._tag(html, "home-summary")
-        assert "col-span-2 lg:col-span-1" in self._tag(html, "home-media-types")
-
-    def test_lending_on_keeps_six_columns(self, editor_client, db):
-        html = editor_client.get("/").text
-        assert "lg:grid-cols-6" in self._tag(html, "home-summary")
-        assert "col-span-2" not in self._tag(html, "home-media-types")
+        assert 'data-testid="home-lent-out"' not in html
 
 
 class TestBrowsePage:

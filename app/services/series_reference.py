@@ -155,63 +155,78 @@ async def _gcd_page(client, path, **params):
     return data if isinstance(data, dict) and isinstance(data.get("results"), list) else None
 
 
+async def _gcd_rows(title, language):
+    """Fetch numbered non-variant issues for one catalogue title."""
+    try:
+        # Anonymous access is bounded; abandon queries with too many plausible editions.
+        async with httpx.AsyncClient(timeout=5, headers={"User-Agent": "Shelf-Fork/series", "Accept": "application/json"}) as client:
+            params = {"name": title, "page_size": 100}
+            if language:
+                params["language"] = language
+            series = await _gcd_page(client, "series/", **params)
+            if series is None or series.get("next"):
+                return None
+            candidates = [
+                row["id"] for row in series["results"]
+                if isinstance(row, dict) and isinstance(row.get("name"), str)
+                and title_key(row["name"]) == title_key(title) and isinstance(row.get("id"), int)
+            ]
+            if len(candidates) > 3:
+                return None
+            entries = []
+            for series_id in candidates:
+                for page in range(1, MAX_PAGES + 1):
+                    batch = await _gcd_page(client, "issues/", series=series_id, page=page,
+                                            page_size=100, variant_of="false")
+                    if batch is None:
+                        return None
+                    for issue in batch["results"]:
+                        parsed = _gcd_issue(issue)
+                        if parsed:
+                            entries.append((series_id, parsed["series_position"], parsed))
+                    if not batch.get("next"):
+                        break
+                else:
+                    return None
+            return entries
+    except (httpx.HTTPError, ValueError):
+        return None
+
+
+def _gcd_issue(issue):
+    if not isinstance(issue, dict):
+        return None
+    number = _POSITION.fullmatch(str(issue.get("number", "")))
+    label = issue.get("title") or ""
+    published = issue.get("on_sale_date") or issue.get("key_date") or ""
+    if not number or not isinstance(label, str) or issue.get("variant_of"):
+        return None
+    if not label.strip() and not (published or issue.get("isbn")):
+        return None
+    if isinstance(published, str) and re.fullmatch(r"\d{4}(?:-\d{2}){0,2}", published):
+        if published > date.today().isoformat()[:len(published)]:
+            return None
+    return {
+        "title": label.strip(), "authors": "", "hardcover_book_id": None,
+        "series_position": int(number[1]), "source": "gcd",
+        "cover_url": issue.get("cover_url"), "isbn": issue.get("isbn"),
+    }
+
+
 async def _gcd_books(name, local):
     languages = {r["language"] for r in local if r["language"] in ("fr", "en")}
     language = next(iter(languages)) if len(languages) == 1 else None
-    try:
-        # Anonymous access is bounded. Prefer an exact name and stop once the
-        # plausible editions exceed the number of series we can verify safely.
-        async with httpx.AsyncClient(timeout=5, headers={"User-Agent": "Shelf-Fork/series", "Accept": "application/json"}) as client:
-            for title in dict.fromkeys((name, name.partition(" — ")[0])):
-                params = {"name": title, "page_size": 100}
-                if language:
-                    params["language"] = language
-                series = await _gcd_page(client, "series/", **params)
-                if series is None or series.get("next"):
-                    return None
-                candidates = [
-                    row["id"] for row in series["results"]
-                    if isinstance(row, dict) and isinstance(row.get("name"), str)
-                    and title_key(row["name"]) == title_key(title) and isinstance(row.get("id"), int)
-                ]
-                if len(candidates) > 3:
-                    return None
-                entries = []
-                for series_id in candidates:
-                    issues = []
-                    for page in range(1, MAX_PAGES + 1):
-                        batch = await _gcd_page(client, "issues/", series=series_id, page=page,
-                                                page_size=100, variant_of="false")
-                        if batch is None:
-                            return None
-                        issues.extend(batch["results"])
-                        if not batch.get("next"):
-                            break
-                    else:
-                        return None
-                    for issue in issues:
-                        if not isinstance(issue, dict):
-                            continue
-                        number = _POSITION.fullmatch(str(issue.get("number", "")))
-                        label = issue.get("title") or ""
-                        published = issue.get("on_sale_date") or issue.get("key_date") or ""
-                        if not number or not isinstance(label, str) or issue.get("variant_of"):
-                            continue
-                        if not label.strip() and not (published or issue.get("isbn")):
-                            continue
-                        if isinstance(published, str) and re.fullmatch(r"\d{4}(?:-\d{2}){0,2}", published):
-                            today = date.today().isoformat()
-                            if published > today[:len(published)]:
-                                continue
-                        position = int(number[1])
-                        entries.append((series_id, position, {
-                            "title": label.strip(), "authors": "", "hardcover_book_id": None,
-                            "series_position": position, "source": "gcd",
-                        }))
-                if books := select_volumes(entries, local):
-                    return books
-    except (httpx.HTTPError, ValueError):
-        return None
+    for title in dict.fromkeys((name, name.partition(" — ")[0])):
+        rows = await _gcd_rows(title, language)
+        if rows is None:
+            return None
+        # The series result is stored persistently, but cover URLs can expire.
+        entries = [
+            (series_id, pos, {k: v for k, v in book.items() if k not in ("cover_url", "isbn")})
+            for series_id, pos, book in rows
+        ]
+        if books := select_volumes(entries, local):
+            return books
     return None
 
 

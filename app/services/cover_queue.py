@@ -6,18 +6,9 @@ requests. This module moves that work off the request path — producers
 enqueue item ids, one worker drains them serially, and the per-host limiter
 in `outbound` is what makes the drain polite.
 
-Deliberately in-memory, with no schema of its own: durability is
-approximated by `requeue_recent_missing()` at startup, and durable per-item
-cover state belongs to the cover-review-queue plan rather than here.
-
-**Transient failures are detected by exception, not by a `None` return.**
-`covers._download` swallows transport errors by design (it must stay safe
-for its synchronous callers), so a cover-host blip that `outbound.fetch`'s
-own retries did not absorb arrives here as "no cover found" rather than as
-an error. That is a cover-less item, not a failed job: it is counted by the
-Settings "items without a cover" figure, and its recovery paths are the
-startup requeue and the manual Retry Missing Covers button. Do not widen
-`_download`'s exception handling to change this.
+Immediate lookups are held in memory. An independent, bounded sweep uses
+a timestamp on each item so older misses and quota interruptions get another
+chance after a restart. Scheduled results require a confirmed identity.
 """
 
 import asyncio
@@ -38,6 +29,8 @@ logger = logging.getLogger(__name__)
 MAX_ATTEMPTS = 3
 RETRY_BACKOFF = (5.0, 20.0)  # seconds before attempt 2 and attempt 3
 REQUEUE_WINDOW_HOURS = 48
+COVER_SWEEP_INTERVAL = 30 * 60
+COVER_SWEEP_BATCH = 8
 
 # Only book-ish items may be requeued. `resolve_missing_cover`'s fallback is
 # a *book catalogue* title search that accepts the first Open Library hit
@@ -61,6 +54,7 @@ class Job:
     hints: dict | None = field(default=None)
     # time.monotonic() deadline for job-level retry backoff.
     not_before: float = 0.0
+    catalogue_cache: dict | None = field(default=None)
 
 
 # All module state is created lazily and cleared by reset(). An asyncio.Queue
@@ -220,9 +214,20 @@ async def process_one(client: httpx.AsyncClient) -> bool:
         from app.routers import items_common
 
         with household.household_scope(job.household_id):
-            cover_path = await items_common.resolve_missing_cover(
-                job.item_id, client, hints=job.hints
-            )
+            if job.catalogue_cache is None:
+                cover_path = await items_common.resolve_missing_cover(
+                    job.item_id, client, hints=job.hints
+                )
+            else:
+                from app.services import cover_recovery
+
+                cover_path = await cover_recovery.recover(job.item_id, client, job.catalogue_cache)
+                with get_db() as db:
+                    db.execute(
+                        "UPDATE items SET cover_retry_at = datetime('now', '+1 day') "
+                        "WHERE id = ? AND household_id = (SELECT household_id FROM temp._scope)",
+                        (job.item_id,),
+                    )
         return cover_path is not None
     except Exception:
         attempts = job.attempts + 1
@@ -249,16 +254,64 @@ async def process_one(client: httpx.AsyncClient) -> bool:
         _current = None
 
 
-async def run_worker() -> None:
-    """Drain the queue forever. One bad job must never kill the loop."""
+def enqueue_due_covers() -> int:
+    """Reserve a small batch and let it become eligible again if Shelf restarts."""
+    placeholders = ", ".join("?" for _ in COVER_REQUEUE_MEDIA_TYPES)
+    with get_db() as db:
+        household_ids = household.all_household_ids(db)
+    cache = {}
+    count = 0
+    for hid in household_ids:
+        with household.household_scope(hid), get_db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            rows = db.execute(
+                f"SELECT id FROM items_live WHERE cover_path IS NULL AND cover_review_dismissed = 0 "
+                f"AND media_type IN ({placeholders}) "
+                "AND (cover_retry_at IS NULL OR cover_retry_at <= datetime('now')) "
+                "ORDER BY cover_retry_at, id LIMIT ?",
+                (*COVER_REQUEUE_MEDIA_TYPES, COVER_SWEEP_BATCH),
+            ).fetchall()
+            ids = [row["id"] for row in rows]
+            db.executemany(
+                "UPDATE items SET cover_retry_at = datetime('now', '+2 hours') "
+                "WHERE id = ? AND household_id = (SELECT household_id FROM temp._scope)",
+                [(item_id,) for item_id in ids],
+            )
+        for item_id in ids:
+            _get_queue().put_nowait(Job(item_id, hid, catalogue_cache=cache))
+        count += len(ids)
+    return count
+
+
+async def _run_cover_sweeps():
+    await _sleep(60)
     while True:
         try:
-            async with httpx.AsyncClient(timeout=HTTP_TIMEOUT) as client:
-                await process_one(client)
-        except asyncio.CancelledError:
-            raise
+            if stats()["queued"] == 0:
+                enqueue_due_covers()
         except Exception:
-            logger.exception("Cover queue worker error")
+            logger.exception("Could not schedule missing covers")
+        await _sleep(COVER_SWEEP_INTERVAL)
+
+
+async def run_worker() -> None:
+    """Drain the queue forever. One bad job must never kill the loop."""
+    sweep = asyncio.create_task(_run_cover_sweeps())
+    try:
+        while True:
+            try:
+                async with httpx.AsyncClient(timeout=HTTP_TIMEOUT) as client:
+                    await process_one(client)
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                logger.exception("Cover queue worker error")
+    finally:
+        sweep.cancel()
+        try:
+            await sweep
+        except asyncio.CancelledError:
+            pass
 
 
 def requeue_recent_missing(window_hours: int = REQUEUE_WINDOW_HOURS) -> int:

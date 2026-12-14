@@ -292,7 +292,7 @@ def test_music_and_periodicals_are_translated(admin_client):
 def test_home_stats_and_labels_are_translated(admin_client):
     admin_client.post("/api/account/language", data={"language": "it"})
 
-    assert "La tua collezione è vuota." in admin_client.get("/").text
+    assert "Ancora nessun elemento." in admin_client.get("/").text
     assert "Statistiche della collezione" in admin_client.get("/stats").text
     assert "Riepilogo: ottobre 2026" in admin_client.get("/stats/wrapup?period=2026-10").text
     assert "Etichette delle copie" in admin_client.get("/labels").text
@@ -370,7 +370,7 @@ def test_home_and_scan_are_translated_into_german(admin_client, db):
 
     home = admin_client.get("/").text
     assert '<html lang="de"' in home
-    for text in ("Sammlung ansehen", "Zuletzt hinzugefügt", "Videospiel", "Fehlende Cover"):
+    for text in ("Sammlung ansehen", "Zuletzt hinzugefügt", "Videospiel"):
         assert text in home, text
 
     scan = admin_client.get("/scan").text

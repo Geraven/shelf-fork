@@ -104,7 +104,7 @@ def test_goal_set_then_a_finished_book_moves_it(server_factory, browser, context
         _set_goal(page, 2, label)
         expect(page.get_by_test_id("reading-goal-progress")).to_have_text(_progress(0, 2))
 
-        expect(_home_text(page, server)).to_have_text(_progress(0, 2))
+        expect(_home_text(page, server)).to_have_count(0)
 
         page.goto(f"{server['url']}/item/{item_id}")
         page.wait_for_load_state("networkidle")
@@ -118,7 +118,7 @@ def test_goal_set_then_a_finished_book_moves_it(server_factory, browser, context
         expect(section).to_contain_text("Finished:")
         _bound(page)
 
-        expect(_home_text(page, server)).to_have_text(_progress(1, 2))
+        expect(_home_text(page, server)).to_have_count(0)
         page.goto(f"{server['url']}/stats")
         page.wait_for_load_state("networkidle")
         expect(page.get_by_test_id("reading-goal-progress")).to_have_text(_progress(1, 2))
@@ -136,7 +136,7 @@ def test_goal_set_then_a_finished_book_moves_it(server_factory, browser, context
         expect(again).not_to_contain_text("Read again")
         _bound(page)
 
-        expect(_home_text(page, server)).to_have_text(_progress(1, 2))
+        expect(_home_text(page, server)).to_have_count(0)
         page.goto(f"{server['url']}/stats")
         page.wait_for_load_state("networkidle")
         expect(page.get_by_test_id("reading-goal-progress")).to_have_text(_progress(1, 2))
@@ -268,7 +268,7 @@ def test_card_fits_at_narrow_widths(server_factory, browser):
 
         page.goto(f"{server['url']}/")
         page.wait_for_load_state("networkidle")
-        expect(page.get_by_test_id("home-reading-goal-progress")).to_have_text(_progress(0, 9999))
+        expect(page.get_by_test_id("home-reading-goal-progress")).to_have_count(0)
         sweep("home, goal 9999")
         assert_page_quiet(page)
     finally:

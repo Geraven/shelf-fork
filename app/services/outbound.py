@@ -20,6 +20,8 @@ wrong, and their endpoints are user-supplied rather than public APIs.
 
 import asyncio
 import logging
+import math
+from email.utils import parsedate_to_datetime
 import random
 import time
 
@@ -47,6 +49,39 @@ JITTER = 0.25  # +/- fraction applied to computed backoff, not to Retry-After
 # time (or carried across tests) would bind locks to a dead loop.
 # tests/conftest.py resets this between tests (GOTCHAS G13).
 _hosts: dict[str, list] = {}
+_quota_until: dict[str, float] = {}
+
+
+def _quota_source(url: httpx.URL) -> str | None:
+    if url.host in ("www.googleapis.com", "books.googleapis.com") and url.path.startswith("/books/v1/volumes"):
+        return "Google Books"
+    if url.host == "www.comics.org" and url.path.startswith("/api/v2/"):
+        return "Grand Comics Database"
+    return None
+
+
+def _paused(source, method, url):
+    remaining = _quota_until.get(source, 0) - time.monotonic()
+    if remaining > 0:
+        return httpx.Response(429, request=httpx.Request(method, url),
+                              headers={"Retry-After": str(math.ceil(remaining))})
+    return None
+
+
+def _pause_on_quota(source, response):
+    if not source or response.status_code != 429:
+        return False
+    delay = _retry_after_seconds(response)
+    if delay is None and (header := response.headers.get("Retry-After")):
+        try:
+            delay = parsedate_to_datetime(header).timestamp() - time.time()
+        except (ValueError, TypeError, OverflowError):
+            pass
+    if delay is None or not math.isfinite(delay):
+        delay = 3600
+    until = time.monotonic() + max(delay, 1)
+    _quota_until[source] = max(until, _quota_until.get(source, 0))
+    return True
 
 # Indirection so tests can patch the waiting out. Never call asyncio.sleep
 # directly in this module.
@@ -56,6 +91,7 @@ _sleep = asyncio.sleep
 def reset() -> None:
     """Drop the per-host limiter registry. Called by the test fixture."""
     _hosts.clear()
+    _quota_until.clear()
 
 
 def _interval(host: str) -> float:
@@ -197,14 +233,20 @@ async def fetch(
     `retries` and `retry_timeouts` are consumed here; every other keyword is
     passed through to `client.request` untouched.
     """
-    host = httpx.URL(url).host
+    parsed_url = httpx.URL(url)
+    host = parsed_url.host
+    source = _quota_source(parsed_url)
     transient_excs: tuple[type[Exception], ...] = (httpx.ConnectError,)
     if retry_timeouts:
         transient_excs += (httpx.TimeoutException,)
 
     for attempt in range(retries + 1):
         last = attempt == retries
+        if refused := _paused(source, method, url):
+            return refused
         await acquire(host)
+        if refused := _paused(source, method, url):
+            return refused
         try:
             resp = await client.request(method, url, **kwargs)
         except transient_excs as exc:
@@ -221,6 +263,8 @@ async def fetch(
             await _sleep(delay)
             continue
 
+        if _pause_on_quota(source, resp):
+            return resp
         delay = _retry_delay(resp, attempt, last, host, method, log_url or url)
         if delay is not None:
             await _sleep(delay)
@@ -253,7 +297,9 @@ async def fetch_capped(
     `follow_redirects` is split from the `build_request` keywords (`headers`,
     `params`) and handed to `send`. Retry semantics match `fetch`.
     """
-    host = httpx.URL(url).host
+    parsed_url = httpx.URL(url)
+    host = parsed_url.host
+    source = _quota_source(parsed_url)
     follow = kwargs.pop("follow_redirects", httpx.USE_CLIENT_DEFAULT)
     transient_excs: tuple[type[Exception], ...] = (httpx.ConnectError,)
     if retry_timeouts:
@@ -261,7 +307,11 @@ async def fetch_capped(
 
     for attempt in range(retries + 1):
         last = attempt == retries
+        if refused := _paused(source, "GET", url):
+            return refused, b""
         await acquire(host)
+        if refused := _paused(source, "GET", url):
+            return refused, b""
         try:
             request = client.build_request("GET", url, **kwargs)
             resp = await client.send(request, stream=True, follow_redirects=follow)
@@ -279,6 +329,8 @@ async def fetch_capped(
             continue
 
         try:
+            if _pause_on_quota(source, resp):
+                return resp, b""
             delay = _retry_delay(resp, attempt, last, host, "GET", log_url or url)
             if delay is None:
                 return resp, await _read_capped(resp, max_bytes)

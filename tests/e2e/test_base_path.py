@@ -87,6 +87,27 @@ def test_redirect_and_refresh_headers(server):
     assert resp.headers["refresh"] == f"0;url={PREFIX}/browse?q=a"
 
 
+def test_home_search_keeps_the_selected_book_category_and_series_scope(server, browser):
+    insert_item(server["data_dir"], title="Space Hero", media_type="comic", isbn="9789020009095")
+    insert_item(server["data_dir"], title="Space Novel", media_type="book", isbn="9789020009101")
+    ctx = browser.new_context(locale="fr-BE", viewport={"width": 390, "height": 844})
+    try:
+        page = _login(ctx, server)
+        page.get_by_role("navigation", name="Type de livre").get_by_role("link", name="Comics", exact=True).click()
+        page.get_by_role("link", name="Titres indépendants", exact=True).click()
+        expect(page.get_by_test_id("home-recent-items")).to_contain_text("Space Hero")
+        expect(page.get_by_test_id("home-recent-items")).not_to_contain_text("Space Novel")
+        field = page.get_by_role("searchbox", name="Rechercher dans le catalogue")
+        field.fill("Space")
+        field.press("Enter")
+        expect(page.locator("#item-grid")).to_contain_text("Space Hero")
+        expect(page.locator("#item-grid")).not_to_contain_text("Space Novel")
+        assert "series_scope=standalone" in page.url
+        assert_page_clean(page)
+    finally:
+        ctx.close()
+
+
 def test_account_menu_shortcut_help_under_the_prefix(server, browser):
     ctx = browser.new_context(locale="en-US")
     try:

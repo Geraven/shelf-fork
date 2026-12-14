@@ -114,6 +114,14 @@ the original language.
 It retains your original ISBN and metadata and labels the cover as coming from
 another edition. Title/author recovery keeps its existing language behavior.
 English candidates also appear in the manual cover picker.
+Shelf also checks a small batch of missing book covers in the background every
+30 minutes when the cover worker is idle. Each unsuccessful item is eligible
+again the next day. The queue remembers its schedule after a restart and skips
+existing covers and items dismissed in Cover Review. For a numbered comic,
+Shelf can use Grand Comics Database if it can confirm the issue and edition.
+When Google Books or Grand Comics Database answers with a rate limit, Shelf
+pauses requests to that API and continues with available sources.
+
 Use Retry Missing Covers to process older missing covers; existing covers are
 never automatically replaced.
 

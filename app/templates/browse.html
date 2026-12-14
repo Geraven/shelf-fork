@@ -208,6 +208,20 @@
 
             {% set f = initial_filters or {} %}
             {% include "fragments/romm_platform_filter.html" %}
+            {% for name, label, options in [
+                ('book_group', _('Book category'), book_groups),
+                ('series_scope', _('Series membership'), series_scopes)
+            ] %}
+            <select name="{{ name }}" aria-label="{{ label }}"
+                    hx-get="{{ base_path }}/api/search" hx-trigger="change" hx-target="#item-grid"
+                    hx-include="{{ filter_includes(name) }}"
+                    class="bg-shelf-card border border-shelf-border rounded-lg px-3 py-2 text-sm text-shelf-text focus:ring-2 focus:ring-shelf-accent outline-hidden">
+                <option value="">{{ label }} · {{ _('All') }}</option>
+                {% for key, text in options.items() %}
+                <option value="{{ key }}" {{ 'selected' if f[name] == key else '' }}>{{ _(text) }}</option>
+                {% endfor %}
+            </select>
+            {% endfor %}
             <!-- Media Type Filter -->
             <select id="type-filter" name="media_type_filter" data-clears-filter="media_types_filter"
                     hx-get="{{ base_path }}/api/search" hx-trigger="change" hx-target="#item-grid"

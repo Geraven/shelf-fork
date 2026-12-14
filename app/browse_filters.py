@@ -330,6 +330,39 @@ class BrowseFilter:
         return bool(value) and value != self.default
 
 
+BOOK_GROUPS = {"books": N_("Books"), "bd": N_("Franco-Belgian comics"),
+               "comics": N_("Comic books"), "manga": N_("Mangas")}
+SERIES_SCOPES = {"series": N_("Series"), "standalone": N_("Standalone titles")}
+
+# Photo imports can store comics as books and record their format as a tag.
+_BOOK_GROUP = """
+CASE
+    WHEN i.media_type = 'manga' THEN 'manga'
+    WHEN i.media_type = 'comic' THEN 'comics'
+    WHEN i.media_type IN ('book', 'ebook', 'audiobook') THEN COALESCE((
+        SELECT CASE LOWER(t.name) WHEN 'bd' THEN 'bd'
+            WHEN 'comic' THEN 'comics' WHEN 'comics' THEN 'comics' ELSE 'manga' END
+        FROM item_tags it JOIN tags_live t ON t.id = it.tag_id
+        WHERE it.item_id = i.id AND LOWER(t.name) IN ('bd','comic','comics','manga','mangas')
+        ORDER BY CASE LOWER(t.name) WHEN 'bd' THEN 1 ELSE 0 END, t.id LIMIT 1
+    ), 'books')
+END
+"""
+_SERIES_NAME = "TRIM(COALESCE(i.series_name, ''))"
+
+
+def _book_group(value):
+    return (_BOOK_GROUP + " = ?", [value]) if value in BOOK_GROUPS else None
+
+
+def _series_scope(value):
+    if value == "series":
+        return _SERIES_NAME + " != ''", []
+    if value == "standalone":
+        return _SERIES_NAME + " = ''", []
+    return None
+
+
 # Order is the order the querystring and the filter chips are written in —
 # user-visible in the URL bar. SQL condition order follows from it and is
 # immaterial (AND commutes, and each condition's params travel with it).
@@ -337,6 +370,8 @@ FILTERS: tuple[BrowseFilter, ...] = (
     BrowseFilter("q", prefix=N_("Search"), condition=_search),
     BrowseFilter("media_type_filter", prefix=N_("Type"), condition=_column("i.media_type")),
     BrowseFilter(MULTI_TYPE_FILTER, prefix=N_("Types"), condition=_media_types, quote_in_qs=True),
+    BrowseFilter("book_group", prefix=N_("Book category"), condition=_book_group),
+    BrowseFilter("series_scope", prefix=N_("Series membership"), condition=_series_scope),
     BrowseFilter("source_filter", prefix=N_("Source"), condition=_column("i.source")),
     BrowseFilter("romm_platform", prefix=N_("RomM platform"), condition=_romm_platform, quote_in_qs=True),
     BrowseFilter("location_filter", prefix=N_("Location"), condition=_location),

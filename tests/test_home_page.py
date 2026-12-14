@@ -1,5 +1,6 @@
 """User-facing coverage for Shelf's collection Home page."""
 
+from app.services import tags
 from tests.conftest import _insert_item
 
 
@@ -8,7 +9,8 @@ def test_root_renders_home_instead_of_redirecting_to_browse(admin_client):
     assert response.status_code == 200
     assert "<h1" in response.text
     assert ">Home<" in response.text
-    assert 'data-testid="home-summary"' in response.text
+    assert 'id="home-search"' in response.text
+    assert 'data-testid="home-summary"' not in response.text
 
 
 def test_home_links_to_browse_without_replacing_it(admin_client):
@@ -35,14 +37,13 @@ def test_home_renders_summary_and_recent_items(admin_client, db):
     assert "Newest Item" in html
     assert "Older Item" in html
     assert 'data-testid="home-recent-items"' in html
-    assert 'data-testid="home-media-types"' in html
+    assert 'data-testid="home-media-types"' not in html
     assert "Wishlist" in html
 
 
 def test_viewer_home_does_not_offer_scan_action(viewer_client):
     html = viewer_client.get("/").text
     assert "Browse collection" in html
-    assert "Statistics" in html
     assert "Scan item" not in html
 
 
@@ -119,50 +120,27 @@ def _goal_year():
     return pages._today().year
 
 
-def test_home_shows_the_goal_row_above_in_progress(admin_client, admin_user, db):
-    book = _insert_item(db, title="Mid Book", media_type="book", owned=1, isbn="9780000000011")
-    _mark(db, admin_user, book, "reading")
-    _insert_item(db, title="Done", media_type="book", isbn=None, reading_status="read",
-                 date_finished=f"{_goal_year()}-01-02")
-    db.commit()
+def test_reading_goal_is_available_only_in_statistics(admin_client, admin_user):
     _goal_put(admin_user, "3", _goal_year())
-    html = admin_client.get("/").text
-    assert 'data-testid="home-reading-goal"' in html
-    row = html.split('data-testid="home-reading-goal"')[1].split("</a>")[0]
-    assert f"1 of 3 books in {_goal_year()}" in row
-    assert "Goal reached" not in row
-    assert html.index('data-testid="home-reading-goal"') < html.index('data-testid="home-in-progress"')
+    home = admin_client.get("/").text
+    stats = admin_client.get("/stats").text
+    assert 'data-testid="home-reading-goal"' not in home
+    assert 'data-testid="reading-goal-progress"' in stats
 
 
-def test_home_row_says_goal_reached(admin_client, admin_user, db):
-    _insert_item(db, title="Done", media_type="book", isbn=None, reading_status="read",
-                 date_finished=f"{_goal_year()}-01-02")
+def test_home_groups_legacy_books_and_keeps_scope_when_opening_catalogue(admin_client, db):
+    bd = _insert_item(db, title="River Adventure", isbn=None, series_name="River")
+    tags.attach_tags(db, bd, ["BD"])
+    comic = _insert_item(db, title="Super City", isbn=None)
+    tags.attach_tags(db, comic, ["Comics"])
+    _insert_item(db, title="Unrelated Novel", isbn=None)
+    _insert_item(db, title="Space Story", isbn=None, media_type="comic", series_name="Space")
     db.commit()
-    _goal_put(admin_user, "1", _goal_year())
-    assert "Goal reached" in admin_client.get("/").text
 
-
-def test_home_row_is_absent_with_no_goal(admin_client):
-    assert 'data-testid="home-reading-goal"' not in admin_client.get("/").text
-
-
-def test_home_row_is_absent_for_last_years_goal(admin_client, admin_user):
-    _goal_put(admin_user, "30", _goal_year() - 1)
-    assert 'data-testid="home-reading-goal"' not in admin_client.get("/").text
-
-
-def test_home_row_is_absent_for_another_members_goal(admin_client, admin_user, viewer_user):
-    from tests.conftest import signed_in
-    _goal_put(admin_user, "30", _goal_year())
-    signed_in(admin_client, viewer_user)
-    assert 'data-testid="home-reading-goal"' not in admin_client.get("/").text
-
-
-def test_home_row_is_absent_with_statistics_off(admin_client, admin_user):
-    from app.database import get_db
-    from app.features import set_feature_enabled
-    _goal_put(admin_user, "30", _goal_year())
-    assert 'data-testid="home-reading-goal"' in admin_client.get("/").text
-    with get_db() as db:
-        set_feature_enabled(db, "stats", False)
-    assert 'data-testid="home-reading-goal"' not in admin_client.get("/").text
+    home = admin_client.get("/?book_group=comics&series_scope=standalone").text
+    assert 'name="book_group" value="comics"' in home
+    assert 'href="/browse?book_group=comics&amp;series_scope=standalone"' in home
+    assert "Super City" in home
+    assert all(title not in home for title in ("River Adventure", "Unrelated Novel", "Space Story"))
+    full = admin_client.get("/browse?book_group=bd&series_scope=series&q=Adventure").text
+    assert "River Adventure" in full and "Super City" not in full

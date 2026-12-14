@@ -1,0 +1,6 @@
+# Récupération des couvertures
+
+- Rechercher régulièrement les couvertures absentes des livres, BD et mangas, y compris les anciens imports. Reprendre après un redémarrage, sans relancer en boucle une fiche ni remplacer une couverture posée à la main.
+- Lors d’une réponse HTTP 429 de Google Books, respecter le délai annoncé, poursuivre avec les autres sources et retenter automatiquement les fiches éligibles.
+- Rechercher aussi dans Grand Comics Database. Vérifier la série, la langue, le numéro et le titre, ainsi que l’ISBN lorsqu’il est connu. Une édition incertaine reste à vérifier manuellement.
+- La recherche respecte les bibliothèques et les refus manuels existants. Un échec ne modifie ni la fiche ni ses exemplaires.

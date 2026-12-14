@@ -9,6 +9,7 @@ service needing edits.
 
 from __future__ import annotations
 
+from app import browse_filters
 from app.features import feature_enabled
 from app.services import journal, lists
 
@@ -56,6 +57,20 @@ def dashboard_summary(db, *, recent_limit: int = 8, strip_limit: int = 8) -> dic
     ).fetchall()
     media_types = [dict(row) for row in type_rows]
 
+    return {
+        "total_count": total,
+        "owned_count": owned,
+        "wishlist_count": wishlist,
+        "lent_out_count": lent_out,
+        "missing_cover_count": missing_cover,
+        "media_types": media_types,
+        **home_items(db, recent_limit=recent_limit, strip_limit=strip_limit),
+    }
+
+
+def home_items(db, *, filters=None, recent_limit=8, strip_limit=8):
+    """Return recent additions and the viewer's personal reading strips."""
+    where, params = browse_filters.build_where(filters or {})
     limit = max(0, min(int(recent_limit), 50))
     recent = []
     if limit:
@@ -64,8 +79,8 @@ def dashboard_summary(db, *, recent_limit: int = 8, strip_limit: int = 8) -> dic
             for row in db.execute(
                 "SELECT i.id, i.title, i.authors, i.media_type, i.cover_path, i.owned, "
                 f"i.created_at, {lists.WISHLISTED_SQL} AS wishlisted "
-                "FROM items_live i ORDER BY i.created_at DESC, i.id DESC LIMIT ?",
-                (limit,),
+                f"FROM items_live i {where} ORDER BY i.created_at DESC, i.id DESC LIMIT ?",
+                (*params, limit),
             ).fetchall()
         ]
 
@@ -108,12 +123,6 @@ def dashboard_summary(db, *, recent_limit: int = 8, strip_limit: int = 8) -> dic
         ]
 
     return {
-        "total_count": total,
-        "owned_count": owned,
-        "wishlist_count": wishlist,
-        "lent_out_count": lent_out,
-        "missing_cover_count": missing_cover,
-        "media_types": media_types,
         "recent_items": recent,
         "in_progress_items": in_progress,
         "up_next_items": up_next,

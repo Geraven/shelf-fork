@@ -15,6 +15,7 @@ logger = logging.getLogger(__name__)
 # Trusted domains for cover image downloads
 ALLOWED_COVER_DOMAINS = {
     "covers.openlibrary.org",
+    "files1.comics.org",  # image host returned by the GCD issues API
     "openlibrary.org",
     "books.google.com",
     "books.googleapis.com",

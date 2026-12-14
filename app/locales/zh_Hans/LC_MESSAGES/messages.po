@@ -5,9 +5,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-29 12:24-0500\n"
 "PO-Revision-Date: 2026-11-27 23:58-0500\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh_Hans\n"
@@ -15,8 +13,7 @@ msgstr ""
 "Plural-Forms: nplurals=1; plural=0;\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"Generated-By: Babel 2.18.0\n"
+"Content-Transfer-Encoding: 8bit"
 
 #: app/browse_columns.py:62 app/templates/intake.html:181
 #: app/templates/item_edit.html:111 app/templates/valuation_report.html:79
@@ -10260,4 +10257,50 @@ msgstr ""
 
 #: app/templates/scan.html
 msgid "Processed ISBN scans"
+msgstr ""
+
+#: app/browse_filters.py:333
+msgid "Books"
+msgstr ""
+
+#: app/browse_filters.py:333
+msgid "Franco-Belgian comics"
+msgstr ""
+
+#: app/browse_filters.py:334
+msgid "Comic books"
+msgstr ""
+
+#: app/browse_filters.py:334
+msgid "Mangas"
+msgstr ""
+
+#: app/browse_filters.py:335
+msgid "Standalone titles"
+msgstr ""
+
+#: app/browse_filters.py:373 app/templates/browse.html:212
+#: app/templates/home.html:48
+msgid "Book category"
+msgstr ""
+
+#: app/browse_filters.py:374 app/templates/browse.html:213
+#: app/templates/home.html:55
+msgid "Series membership"
+msgstr ""
+
+#: app/templates/home.html:42
+msgid "Search the catalogue"
+msgstr ""
+
+#: app/templates/home.html:43
+msgid "Search by title or author"
+msgstr ""
+
+#: app/templates/home.html:56
+msgid "All titles"
+msgstr ""
+
+#: app/templates/home.html:79
+msgid "No matching items."
 msgstr ""

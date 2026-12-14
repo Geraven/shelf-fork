@@ -40,7 +40,7 @@ from app.routers.series import find_gaps
 from app.routers import journal as journal_routes
 from app.services import item_copies, item_template, item_write
 from app.services import locations as location_svc
-from app.services.home_dashboard import dashboard_summary
+from app.services.home_dashboard import home_items
 
 router = APIRouter()
 
@@ -50,23 +50,22 @@ async def index(
     request: Request,
     _=Depends(require_role("viewer")),
 ):
-    """Render a collection overview while leaving Browse for exploration."""
+    """Find books and open the catalogue from the library home."""
+    values = browse_query.read_values(request.query_params)
+    filters = {name: values[name] for name, options in (
+        ("book_group", browse_filters.BOOK_GROUPS), ("series_scope", browse_filters.SERIES_SCOPES)
+    ) if values[name] in options}
     with get_db() as db:
-        summary = dashboard_summary(db, recent_limit=8)
-        reading_goal = None
-        if features.feature_enabled("stats"):
-            card = reading_goals.card(db, _today().year)
-            reading_goal = card if card["goal"] else None
+        items = home_items(db, filters=filters)
 
-    return request.app.state.templates.TemplateResponse(
-        request,
-        "home.html",
-        {
-            **summary,
-            "reading_goal": reading_goal,
-            "media_type_labels": MEDIA_TYPES,
-        },
-    )
+    return request.app.state.templates.TemplateResponse(request, "home.html", {
+        **items,
+        "home_filters": filters,
+        "catalogue_query": browse_filters.querystring(filters),
+        "book_groups": browse_filters.BOOK_GROUPS,
+        "series_scopes": browse_filters.SERIES_SCOPES,
+        "media_type_labels": MEDIA_TYPES,
+    })
 
 
 @router.get("/browse")
@@ -160,6 +159,8 @@ async def browse(
         "initial_query": values["q"],
         "author_filter_label": author_filter_label,
         "initial_filters": {name: values[name] for name in browse_filters.FILTER_NAMES},
+        "book_groups": browse_filters.BOOK_GROUPS,
+        "series_scopes": browse_filters.SERIES_SCOPES,
     }
     ctx.update(cross_library.browse_context(request.state.user, request.query_params, values["q"]))
     # `render_oob_counts` is deliberately NOT set: `browse.html` includes
