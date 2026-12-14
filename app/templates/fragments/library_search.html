@@ -1,0 +1,7 @@
+<form action="{{ base_path }}{{ search_path }}" method="get" role="search" class="library-search">
+    {% for name, value in search_filters.items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+    <button type="submit" class="library-search-button" aria-label="{{ _('Search') }}">{{ library_icon('search') }}</button>
+    <label for="{{ search_id }}" class="sr-only">{{ _('Search the catalogue') }}</label>
+    <input id="{{ search_id }}" type="search" name="q" value="{{ query or '' }}" maxlength="200"
+           placeholder="{{ _('Search by title or author') }}">
+</form>

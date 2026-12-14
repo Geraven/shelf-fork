@@ -1,0 +1,64 @@
+{% macro entry_link(entry, classes='') %}
+<a class="{{ classes }}"
+   {% if entry.series %}href="{{ base_path }}/series/{{ entry.series|path_segment }}{% if library_section %}?from={{ library_section }}{% endif %}"
+   {% else %}href="{{ base_path }}/item/{{ entry.id }}?from={{ library_section or 'catalogue' }}"{% endif %}>{{ caller() }}</a>
+{% endmacro %}
+
+{% macro series_count(entry) -%}
+{{ _('%(owned)s / %(total)s volumes owned', owned=entry.owned, total=entry.known_total or '?') if entry.series else '—' }}
+{%- endmacro %}
+
+{% macro entries_view(entries, test_id, empty_message) %}
+{% if not entries %}
+<p class="library-empty">{{ empty_message }}</p>
+{% elif layout == 'covers' %}
+<div class="library-gallery" data-testid="{{ test_id }}" data-layout="covers">
+    {% for entry in entries %}
+    {% call entry_link(entry, 'library-book') %}
+    <div class="library-cover cover-card" data-cover-shape="{{ cover_shape(entry.media_type) }}">
+        {% if entry.cover_path %}
+        <img src="{{ base_path }}/{{ entry.cover_path }}" alt="" loading="lazy">
+        {% else %}
+        <div class="library-cover-placeholder">{{ entry.title }}</div>
+        {% endif %}
+        {% if entry.wishlisted and not entry.series %}<span class="library-wishlist">{{ _('Wishlist') }}</span>{% endif %}
+    </div>
+    <p class="library-book-title">{{ entry.title }}</p>
+    {% if entry.authors or entry.publish_year %}<p class="library-meta">{{ entry.authors or '' }}{{ ' · ' if entry.authors and entry.publish_year else '' }}{{ entry.publish_year or '' }}</p>{% endif %}
+    {% if entry.series %}<p class="library-count">{{ series_count(entry) }}</p>{% endif %}
+    {% endcall %}
+    {% endfor %}
+</div>
+{% elif layout == 'titles' %}
+<ul class="library-title-index" data-testid="{{ test_id }}" data-layout="titles">
+    {% for entry in entries %}
+    <li>{% call entry_link(entry) %}{{ entry.title }} <span aria-hidden="true">›</span>{% endcall %}</li>
+    {% endfor %}
+</ul>
+{% else %}
+<div class="library-table-wrap">
+    <table class="library-table" aria-label="{{ _('Collection') }}" data-testid="{{ test_id }}" data-layout="list">
+        <thead>
+            <tr>
+                {% for key, label in [('title', _('Title')), ('authors', _('Author')), ('publish_year', _('Year'))] %}
+                <th scope="col"{% if sort_field == key %} aria-sort="{{ 'descending' if descending else 'ascending' }}"{% endif %}>
+                    <a href="{{ base_path }}{{ library_page }}?{{ sort_links[key] }}">{{ label }}{% if sort_field == key %} <span aria-hidden="true">{{ '↓' if descending else '↑' }}</span>{% endif %}</a>
+                </th>
+                {% endfor %}
+                <th scope="col">{{ _('Volumes') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for entry in entries %}
+            <tr class="library-book-row">
+                <th scope="row">{% call entry_link(entry) %}{{ entry.title }}{% endcall %}</th>
+                <td>{{ entry.authors or '—' }}</td>
+                <td>{{ entry.publish_year or '—' }}</td>
+                <td>{{ series_count(entry) }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+{% endmacro %}

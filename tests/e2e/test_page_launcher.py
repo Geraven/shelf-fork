@@ -46,7 +46,7 @@ def test_launcher_keyboard_empty_focus_and_local_only(live_server, authed_page, 
     button.click()
     query.fill('Browse')
     query.press('Enter')
-    page.wait_for_url('**/browse')
+    page.wait_for_url('**/catalogue')
     assert page.evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth')
     assert_page_clean(page)
 
@@ -120,8 +120,8 @@ def test_no_javascript_keeps_ordinary_navigation(live_server, authed_page, brows
     try:
         page.goto(live_server['url'] + '/')
         expect(page.locator('#page-launcher-trigger')).to_be_hidden()
-        page.locator('[data-nav-tab="browse"]').click()
-        page.wait_for_url('**/browse')
+        page.get_by_test_id('library-main-nav').get_by_role('link', name='Novels').click()
+        page.wait_for_url('**/catalogue?book_group=books')
         assert_page_clean(page)
     finally:
         context.close()

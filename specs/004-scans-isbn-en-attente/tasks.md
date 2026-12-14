@@ -10,3 +10,9 @@
 
 - [x] T006 Proposer la capture photo et le décodage local du code-barres lorsque la vidéo n’est pas disponible. Réutiliser la file et le traitement ISBN existants.
 - [x] T007 Vérifier la file avec un EAN-13 réel décodé dans un navigateur ouvert sur une origine HTTP non sécurisée. Vérifier également la vidéo en contexte sécurisé.
+
+## Scan en série et reprise
+
+- [x] T008 Rendre la file visible pendant le scan en série et proposer le démarrage, l’arrêt, la reprise et la saisie directe.
+- [x] T009 Réconcilier la capture non confirmée après rechargement avec la clé d’idempotence.
+- [x] T010 Vérifier plusieurs ISBN consécutifs, un rechargement avant confirmation et la file après l’arrêt.

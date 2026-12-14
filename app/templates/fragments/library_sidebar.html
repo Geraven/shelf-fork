@@ -1,0 +1,35 @@
+<aside class="library-sidebar">
+    <div class="library-sidebar-head">
+        <a class="library-brand" href="{{ base_path }}/">
+            <span class="library-brand-mark">{{ library_icon('library') }}</span>{{ _('Library') }}
+        </a>
+        {% if user %}
+        <div class="library-account">{% include "fragments/account_menu.html" %}</div>
+        {% endif %}
+    </div>
+    {% include "fragments/library_navigation.html" %}
+    {% if user %}
+    <div class="library-utilities">
+        {% for tab in nav_tabs if tab.key == 'scan' %}
+        <a href="{{ base_path }}/scan" class="library-utility" data-nav-tab="scan">
+            {{ library_icon('scan') }}{{ _('Scan') }}
+        </a>
+        {% endfor %}
+        <details class="library-tools">
+            <summary class="library-utility">{{ library_icon('tools') }}{{ _('Tools') }}</summary>
+            <nav aria-label="{{ _('Tools') }}" class="library-tools-links">
+                <a href="{{ base_path }}/catalogue" data-nav-tab="catalogue">{{ _('Browse collection') }}</a>
+                {% for tab in nav_tabs if tab.menu|default('') != 'account' and tab.key != 'scan' %}
+                <a href="{{ base_path }}{{ tab.path }}" data-nav-tab="{{ tab.key }}">
+                    {{ _('Advanced catalogue') if tab.key == 'browse' else _(tab.label) }}
+                </a>
+                {% endfor %}
+            </nav>
+        </details>
+        <button id="page-launcher-trigger" type="button" hidden aria-controls="page-launcher" aria-haspopup="dialog"
+                class="library-utility library-launcher" aria-label="{{ _('Go to page') }}" title="{{ _('Go to page (Ctrl/Cmd+K)') }}">
+            {{ library_icon('search') }}
+        </button>
+    </div>
+    {% endif %}
+</aside>

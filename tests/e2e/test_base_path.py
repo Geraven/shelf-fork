@@ -108,6 +108,12 @@ def test_home_search_keeps_the_selected_book_category_and_series_scope(server, b
         expect(results).to_contain_text("Space Hero")
         expect(results).not_to_contain_text("Space Novel")
         assert "series_scope=standalone" in page.url
+        sidebar = page.get_by_test_id("library-main-nav")
+        expect(sidebar.get_by_role("link")).to_have_count(6)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.set_viewport_size({"width": 1440, "height": 940})
+        expect(sidebar.get_by_role("link", name="À acheter")).to_be_visible()
+        assert sidebar.bounding_box()["x"] < results.bounding_box()["x"]
         assert_page_clean(page)
     finally:
         ctx.close()

@@ -334,7 +334,9 @@ window.shelfTrapTab = function(container, event) {
             }
         }
         else if (e.key === 's') { window.location.href = shelfUrl('/scan'); }
-        else if (e.key === 'b') { window.location.href = shelfUrl('/browse'); }
+        else if (e.key === 'b') {
+            window.location.href = document.querySelector('.library-shell') ? shelfUrl('/catalogue') : shelfUrl('/browse');
+        }
         else if (e.key === '?') { toggleHelp(); }
     });
 

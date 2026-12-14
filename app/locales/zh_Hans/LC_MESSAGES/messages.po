@@ -10343,3 +10343,36 @@ msgstr "拍摄条形码"
 
 msgid "The live camera needs HTTPS. You can scan from a photo or type the ISBN here."
 msgstr "实时摄像头需要 HTTPS。你可以拍摄条形码或在此输入 ISBN。"
+
+msgid "%(n)s to buy"
+msgstr "%(n)s 册待购"
+
+msgid "Advanced catalogue"
+msgstr "高级目录"
+
+msgid "ISBN not yet confirmed. Retry saving it."
+msgstr "ISBN 尚未确认，请重试保存。"
+
+msgid "Invalid ISBN. Check the number and try again."
+msgstr "ISBN 无效，请核对编号后重试。"
+
+msgid "Start batch scan"
+msgstr "开始连续扫描"
+
+msgid "Resume batch scan"
+msgstr "继续连续扫描"
+
+msgid "No ISBNs waiting to be processed."
+msgstr "没有待处理的 ISBN。"
+
+msgid "Retry saving ISBN"
+msgstr "重试保存 ISBN"
+
+msgid "Type an ISBN"
+msgstr "输入 ISBN"
+
+msgid "Add to scan queue"
+msgstr "加入扫描队列"
+
+msgid "Saving ISBN…"
+msgstr "正在保存 ISBN…"

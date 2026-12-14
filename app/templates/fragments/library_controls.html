@@ -1,0 +1,14 @@
+<div class="library-controls">
+    <nav aria-label="{{ _('Series membership') }}" class="library-segments">
+        {% for key, label in [('', _('All titles'))] + (series_scopes.items()|list) %}
+        <a href="{{ base_path }}{{ library_page }}?{{ scope_links[key] }}"
+           {% if key == scope %}aria-current="page"{% endif %}>{{ _(label) }}</a>
+        {% endfor %}
+    </nav>
+    <nav aria-label="{{ _('Catalogue layout') }}" class="library-segments library-modes">
+        {% for key, label in modes.items() %}
+        <a href="{{ base_path }}{{ library_page }}?{{ view_query }}&amp;layout={{ key }}"
+           {% if layout == key %}aria-current="page"{% endif %}>{{ library_icon(key) }}{{ _(label) }}</a>
+        {% endfor %}
+    </nav>
+</div>

@@ -77,7 +77,7 @@ def home_items(db, *, filters=None, recent_limit=8, strip_limit=8):
         recent = [
             dict(row)
             for row in db.execute(
-                "SELECT i.id, i.title, i.authors, i.media_type, i.cover_path, i.owned, "
+                "SELECT i.id, i.title, i.authors, i.publish_year, i.media_type, i.cover_path, i.owned, "
                 f"i.created_at, {lists.WISHLISTED_SQL} AS wishlisted "
                 f"FROM items_live i {where} ORDER BY i.created_at DESC, i.id DESC LIMIT ?",
                 (*params, limit),

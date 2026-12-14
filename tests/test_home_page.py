@@ -11,7 +11,8 @@ def test_root_renders_home_instead_of_redirecting_to_browse(admin_client):
     response = admin_client.get("/", follow_redirects=False)
     assert response.status_code == 200
     assert "<h1" in response.text
-    assert ">Home<" in response.text
+    assert ">Recently added<" in response.text
+    assert 'data-testid="library-main-nav"' in response.text
     assert 'id="home-search"' in response.text
     assert 'data-testid="home-summary"' not in response.text
 
@@ -19,6 +20,8 @@ def test_root_renders_home_instead_of_redirecting_to_browse(admin_client):
 def test_home_links_to_browse_without_replacing_it(admin_client):
     html = admin_client.get("/").text
     assert 'href="/catalogue"' in html
+    assert 'href="/catalogue?book_group=comics"' in html
+    assert 'href="/to-buy"' in html
     assert 'href="/browse"' in html
     assert "Browse collection" in html
     assert admin_client.get("/browse").status_code == 200
@@ -143,7 +146,8 @@ def test_home_groups_legacy_books_and_keeps_scope_when_opening_catalogue(admin_c
 
     home = admin_client.get("/?book_group=comics&series_scope=standalone").text
     assert 'name="book_group" value="comics"' in home
-    assert 'href="/browse?book_group=comics&amp;series_scope=standalone"' in home
+    assert 'action="/catalogue"' in home
+    assert 'name="series_scope" value="standalone"' in home
     assert "Super City" in home
     assert all(title not in home for title in ("River Adventure", "Unrelated Novel", "Space Story"))
     full = admin_client.get("/browse?book_group=bd&series_scope=series&q=Adventure").text
@@ -161,12 +165,27 @@ def test_catalogue_layouts_keep_grouping_and_minimal_cover_captions(admin_client
     url = "/catalogue?book_group=comics&series_scope=series&q=Adventure"
     covers = admin_client.get(url).text
     assert 'data-layout="covers"' in covers
-    assert covers.count('href="/series/River"') == 1
+    assert covers.count('href="/series/River?from=comics"') == 1
     assert "Author One · 2017" in covers and "2 / ? volumes owned" in covers
     assert "Independent Comic" not in covers
     assert 'data-layout="titles"' in admin_client.get(url + "&layout=titles").text
     assert 'data-layout="titles"' in admin_client.get(url).text
     assert 'data-layout="list"' in admin_client.get(url + "&layout=list").text
+
+
+def test_catalogue_orders_the_table_and_returns_to_the_active_rayon(admin_client, db):
+    _insert_item(db, title="Last by title", isbn=None, authors="Adam", publish_year=2017,
+                 media_type="comic", series_name="Élan", series_position=1)
+    item = _insert_item(db, title="First by title", isbn=None, authors="Zoé", publish_year=2026, media_type="comic")
+    db.commit()
+
+    response = admin_client.get("/catalogue?book_group=comics&layout=list&order=authors")
+    assert response.status_code == 200
+    assert 'aria-sort="ascending"' in response.text
+    assert response.text.index('/series/%C3%89lan?from=comics') < response.text.index(f'/item/{item}?from=comics')
+    assert admin_client.get("/catalogue?book_group=comics&q=elan").text.count('/series/%C3%89lan?from=comics') == 1
+    series = admin_client.get("/series/%C3%89lan?from=comics").text
+    assert 'href="/catalogue?book_group=comics" class="library-back"' in series
 
 
 def test_to_buy_recalculates_owned_volumes_and_keeps_reference_order(admin_client, db):
@@ -191,4 +210,6 @@ def test_to_buy_recalculates_owned_volumes_and_keeps_reference_order(admin_clien
     assert re.findall('class="volume-step" data-status="([^"]+)"', response.text) == [
         "owned", "missing", "owned", "missing",
     ]
-    assert "#2 · River Book 2" in response.text and "#4 · River Book 4" in response.text
+    assert "River Book 2" in response.text and "River Book 4" in response.text
+    assert '#2 · To buy' in response.text and '#4 · To buy' in response.text
+    assert 'href="/series/River?from=buy"' in response.text

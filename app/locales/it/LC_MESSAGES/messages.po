@@ -10376,3 +10376,36 @@ msgstr "Fotografa il codice a barre"
 
 msgid "The live camera needs HTTPS. You can scan from a photo or type the ISBN here."
 msgstr "La fotocamera in diretta richiede HTTPS. Puoi fotografare il codice a barre o digitare qui l’ISBN."
+
+msgid "%(n)s to buy"
+msgstr "%(n)s da acquistare"
+
+msgid "Advanced catalogue"
+msgstr "Catalogo avanzato"
+
+msgid "ISBN not yet confirmed. Retry saving it."
+msgstr "ISBN non ancora confermato. Riprova a salvarlo."
+
+msgid "Invalid ISBN. Check the number and try again."
+msgstr "ISBN non valido. Controlla il numero e riprova."
+
+msgid "Start batch scan"
+msgstr "Avvia scansione continua"
+
+msgid "Resume batch scan"
+msgstr "Riprendi scansione continua"
+
+msgid "No ISBNs waiting to be processed."
+msgstr "Nessun ISBN in attesa."
+
+msgid "Retry saving ISBN"
+msgstr "Riprova il salvataggio"
+
+msgid "Type an ISBN"
+msgstr "Digita un ISBN"
+
+msgid "Add to scan queue"
+msgstr "Aggiungi alla coda"
+
+msgid "Saving ISBN…"
+msgstr "Salvataggio ISBN…"

@@ -295,6 +295,13 @@ def nav_row(tabs: list[dict]) -> list[dict]:
 # here — including anything crafted to look like a URL or path — silently
 # degrades to the default with no `from=` param emitted at all.
 BACK_TARGETS = {
+    "recent": ("/", N_("Recently added")),
+    "catalogue": ("/catalogue", N_("Back to collection")),
+    "books": ("/catalogue?book_group=books", N_("Novels")),
+    "bd": ("/catalogue?book_group=bd", N_("Franco-Belgian comics")),
+    "comics": ("/catalogue?book_group=comics", N_("Comic books")),
+    "manga": ("/catalogue?book_group=manga", N_("Mangas")),
+    "buy": ("/to-buy", N_("To buy")),
     "series": ("/series", N_("Back to series")),
     "stats": ("/stats", N_("Back to stats")),
 }

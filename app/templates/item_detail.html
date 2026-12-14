@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{% set library_shell = true %}
+{% set library_section = back.key if back.key in library_book_groups or back.key in ('recent', 'buy') else '' %}
 {% block title %}{{ item.title }} — Shelf{% endblock %}
 {% block head %}
 {% if feature_on('romm') %}
@@ -11,7 +13,7 @@
 {% block content %}
 <div class="max-w-4xl mx-auto">
     <!-- Back link -->
-    <a href="{{ base_path }}{{ back.path }}" class="text-shelf-muted hover:text-shelf-text text-sm mb-4 inline-block">&larr; {{ _(back.label) }}</a>
+    <a href="{{ base_path }}{{ back.path }}" class="library-back">&larr; {{ _(back.label) }}</a>
 
     <div class="bg-shelf-card rounded-xl border border-shelf-border p-6">
         <div class="flex flex-col sm:flex-row gap-6">

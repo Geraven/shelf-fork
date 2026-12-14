@@ -11,7 +11,7 @@
 {% set radar = radar_on and has_hardcover %}
 {% set on_page = series_host|default('list') == 'page' %}
 {% set has_stored = on_page and stored is not none %}
-    <div class="bg-shelf-card rounded-xl border border-shelf-border p-5"
+    <div class="{{ 'library-panel library-series-panel' if on_page else 'bg-shelf-card rounded-xl border border-shelf-border p-5' }}"
          x-data="seriesCard"
          data-series-host="{{ series_host|default('list') }}"
          data-series-name="{{ s.name }}" data-description="{{ s.description or '' }}"
@@ -188,9 +188,27 @@
             {% endif %}
         </div>
 
+        {% if on_page %}
+        <section x-show="!result" class="library-series-results">
+            <h2>{{ _('Volume order') }}</h2>
+            <ol class="volume-sequence" aria-label="{{ _('Volume order') }}" tabindex="0">
+                {% for item in s['items'] %}
+                <li class="volume-step" data-status="{{ 'owned' if item.owned else 'wishlist' if item.wishlisted else 'missing' }}">
+                    <a class="volume-thumb" href="{{ base_path }}/item/{{ item.id }}?from=series" aria-label="{{ item.title }}">
+                        {% if item.cover_path %}<img class="volume-cover" src="{{ base_path }}/{{ item.cover_path }}" alt="" loading="lazy">
+                        {% else %}<span class="volume-cover volume-placeholder">{{ item.title }}</span>{% endif %}
+                    </a>
+                    <span class="volume-position">{{ (item|series_number) or item.title }}</span>
+                    <span class="volume-legend">{{ _('Owned') if item.owned else _('On wishlist') if item.wishlisted else _('Missing') }}</span>
+                </li>
+                {% endfor %}
+            </ol>
+        </section>
+        {% endif %}
+
         <!-- Keep all local editions reachable, including duplicate editions of a matched volume. -->
         {% if on_page %}
-        <details class="mt-4" :open="!result">
+        <details class="mt-4" x-show="result">
             <summary class="cursor-pointer text-sm text-shelf-muted">{{ _('Collection') }}</summary>
         {% endif %}
         <div class="flex gap-3 mt-4 overflow-x-auto pb-2">
@@ -222,7 +240,9 @@
             <p class="text-sm text-shelf-error mt-2" x-text="error"></p>
         </template>
         <template x-if="result">
-            <div class="mt-3 border-t border-shelf-border pt-3">
+            <div class="{{ 'library-series-results' if on_page else 'mt-3 border-t border-shelf-border pt-3' }}">
+                {% if on_page %}<h2>{{ _('Volume order') }}</h2>{% endif %}
+                {% if not on_page %}
                 <p class="text-sm text-shelf-muted mb-2">
                     <span x-show="result.source === 'bnf'">BnF ·</span>
                     <span x-show="result.source === 'gcd'">Grand Comics Database ·</span>
@@ -233,21 +253,22 @@
                     <span x-show="result.missing === 0 && result.wishlisted > 0" class="text-shelf-success">{{ _('none missing;') }} <span x-text="result.wishlisted"></span> {{ _('on your wishlist.') }}</span>
                     <span x-show="result.missing > 0" class="text-shelf-warning"><span x-text="result.missing"></span> {{ _('missing:') }}</span>
                 </p>
+                {% endif %}
                 {% if on_page %}
                 <ol class="volume-sequence" aria-label="{{ _('Volume order') }}" tabindex="0" data-testid="series-volume-sequence">
                     <template x-for="(b, index) in orderedBooks" :key="index">
                         <li class="volume-step" :data-status="b.status"
                             :data-testid="b.status === 'owned' ? 'series-book-row' : 'series-volume-step'">
-                            <a class="volume-thumb" :href="volumeLink(b)" :aria-label="b.title" :title="b.title">
+                            <button type="button" class="volume-thumb" @click="showVolume(b)" :aria-label="b.title" :title="b.title">
                                 <template x-if="volumeImage(b)">
                                     <img class="volume-cover" :src="volumeImage(b)" alt="" loading="lazy" referrerpolicy="no-referrer">
                                 </template>
                                 <span x-show="!volumeImage(b)" class="volume-cover volume-placeholder" x-text="b.title"></span>
-                            </a>
-                            <span class="text-xs font-semibold" x-text="b.number ? '#' + b.number : b.title"></span>
+                            </button>
+                            <span class="volume-position" x-text="b.number || b.title"></span>
                             <span class="sr-only" x-text="b.title"></span>
-                            <span x-show="b.status === 'owned'" class="text-xs text-shelf-muted" data-testid="series-book-owned">{{ _('Owned') }}</span>
-                            <span x-show="b.status !== 'owned'" class="text-xs font-semibold">{{ _('To buy') }}</span>
+                            <span x-show="b.status === 'owned'" class="volume-legend" data-testid="series-book-owned">{{ _('Owned') }}</span>
+                            <span x-show="b.status !== 'owned'" class="volume-legend">{{ _('To buy') }}</span>
                         </li>
                     </template>
                 </ol>
@@ -255,16 +276,17 @@
                 <div class="{{ 'acquisition-volumes' if on_page else 'space-y-1.5' }}">
                     <template x-for="(b, index) in shownBooks" :key="index">
 
-                        <div class="{{ 'min-w-0 text-sm' if on_page else 'flex flex-wrap items-center gap-x-2 gap-y-1 text-sm' }}"
+                        <div class="{{ 'library-purchase' if on_page else 'flex flex-wrap items-center gap-x-2 gap-y-1 text-sm' }}"
                              :data-testid="b.status === 'missing' ? 'series-missing-row' : 'series-book-row'">
                             {% if on_page %}
-                            <a class="volume-thumb" :href="volumeLink(b)" :aria-label="b.title">
+                            <button type="button" class="volume-thumb" @click="showVolume(b)" :aria-label="b.title">
                                 <template x-if="volumeImage(b)">
                                     <img class="volume-cover" :src="volumeImage(b)" alt="" loading="lazy" referrerpolicy="no-referrer">
                                 </template>
                                 <span x-show="!volumeImage(b)" class="volume-cover volume-placeholder" x-text="b.title"></span>
-                            </a>
-                            <p class="mt-1 font-semibold wrap-anywhere" x-text="b.number ? '#' + b.number + ' · ' + b.title : b.title"></p>
+                            </button>
+                            <p class="library-purchase-title" x-text="b.title"></p>
+                            <p class="library-count" x-show="b.number" x-text="'#' + b.number"></p>
                             <span x-show="b.status === 'wishlist'" class="text-xs text-shelf-warning" data-testid="series-book-wishlist">{{ _('On wishlist') }}</span>
                             <span x-show="b.status === 'missing'" class="text-xs text-shelf-error" data-testid="series-book-missing">{{ _('To buy') }}</span>
                             {% else %}
@@ -292,6 +314,16 @@
                         </div>
                     </template>
                 </div>
+                {% if on_page %}
+                <p class="library-meta library-source">
+                    <span x-show="result.source === 'bnf'">BnF ·</span>
+                    <span x-show="result.source === 'gcd'">Grand Comics Database ·</span>
+                    <span x-show="result.source !== 'bnf' && result.source !== 'gcd'">{{ _('Hardcover lists') }}</span>
+                    <span x-text="result.total"></span> {{ _('Volumes') }}
+                    <span x-show="result.missing === 0 && result.wishlisted" class="text-shelf-success"> · {{ _('none missing;') }} <span x-text="result.wishlisted"></span> {{ _('on your wishlist.') }}</span>
+                    <span x-show="(result.source === 'bnf' || result.source === 'gcd') && result.missing === 0 && !result.wishlisted"> · {{ _('No volumes missing from the catalogue results.') }}</span>
+                </p>
+                {% endif %}
                 <template x-if="result.buy_links_disclosure">
                     <p class="text-xs text-shelf-muted mt-2" data-testid="series-buy-links-disclosure">
                         {{ _('Affiliate links carrying your own tags (Settings &rarr; Library &rarr; Buy links).') }}
@@ -300,4 +332,21 @@
                 </template>
             </div>
         </template>
+        {% if on_page %}
+        <dialog x-ref="volumeDialog" aria-labelledby="library-volume-title" class="library-volume-dialog">
+            <template x-if="volumeDetail">
+                <div>
+                    <h2 id="library-volume-title" x-text="volumeDetail.title"></h2>
+                    <p class="library-meta">
+                        <span x-show="volumeDetail.number" x-text="'#' + volumeDetail.number + ' · '"></span>
+                        <span x-show="volumeDetail.status === 'owned'">{{ _('Owned') }}</span>
+                        <span x-show="volumeDetail.status === 'wishlist'">{{ _('On wishlist') }}</span>
+                        <span x-show="volumeDetail.status === 'missing'">{{ _('To buy') }}</span>
+                    </p>
+                    <p class="library-meta" x-show="volumeDetail.authors" x-text="volumeDetail.authors"></p>
+                </div>
+            </template>
+            <form method="dialog"><button type="submit">{{ _('Close') }}</button></form>
+        </dialog>
+        {% endif %}
     </div>

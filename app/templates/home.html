@@ -1,6 +1,9 @@
 {% extends "base.html" %}
-{% block title %}{{ _('Home') }} — Shelf{% endblock %}
+{% set library_shell = true %}
+{% set library_section = 'recent' %}
+{% block title %}{{ _('Recently added') }} — {{ _('Library') }}{% endblock %}
 {% block content %}
+{% from "fragments/library_entries.html" import entries_view with context %}
 {% macro item_card(item, caption_tail) %}
 <a href="{{ base_path }}/item/{{ item.id }}" class="group relative">
     <div class="cover-card bg-shelf-card rounded-lg overflow-hidden border border-shelf-border group-hover:border-shelf-accent/50 transition-colors shadow-lg" data-cover-shape="{{ cover_shape(item.media_type) }}">
@@ -22,48 +25,17 @@
     </div>
 </a>
 {% endmacro %}
-{% set library_section = 'recent' %}
-{% include "fragments/library_navigation.html" %}
-{% set catalogue_suffix = '?' ~ catalogue_query if catalogue_query else '' %}
 <div>
-    <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
-        <h1 class="text-2xl font-bold">{{ _('Home') }}</h1>
-        <div class="flex flex-wrap gap-2">
-            <a href="{{ base_path }}/catalogue{{ catalogue_suffix }}" class="px-4 py-2 bg-shelf-accent text-white rounded-lg text-sm hover:bg-shelf-accent2">{{ _('Browse collection') }}</a>
-            {% if user and user.role in ('admin', 'editor') %}
-            <a href="{{ base_path }}/scan" class="px-4 py-2 bg-shelf-card border border-shelf-border rounded-lg text-sm hover:bg-shelf-hover">{{ _('Scan item') }}</a>
-            <a href="{{ base_path }}/scan?add=manual" class="px-4 py-2 bg-shelf-card border border-shelf-border rounded-lg text-sm hover:bg-shelf-hover">{{ _('Add by hand') }}</a>
-            {% endif %}
-        </div>
-    </div>
-
-    <form action="{{ base_path }}/catalogue" method="get" role="search" class="flex gap-2 mb-4">
-        {% for name, value in home_filters.items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
-        <label for="home-search" class="sr-only">{{ _('Search the catalogue') }}</label>
-        <input type="search" id="home-search" name="q" maxlength="200" placeholder="{{ _('Search by title or author') }}"
-               class="min-w-0 flex-1 bg-shelf-card border border-shelf-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-shelf-accent outline-hidden">
-        <button type="submit" class="px-4 py-2 bg-shelf-accent text-white rounded-lg text-sm hover:bg-shelf-accent2">{{ _('Search') }}</button>
-    </form>
-
+    <header class="library-page-head">
+        <h1 class="library-heading">{{ _('Recently added') }}</h1>
+        {% set search_filters = home_filters %}
+        {% set search_id = 'home-search' %}
+        {% include "fragments/library_search.html" %}
+    </header>
+    {% set scope = home_filters.get('series_scope', '') %}
+    {% include "fragments/library_controls.html" %}
     <section class="mb-8">
-        <div class="flex items-center justify-between gap-4 mb-4">
-            <div>
-                <h2 class="text-lg font-semibold">{{ _('Recently added') }}</h2>
-            </div>
-            <a href="{{ base_path }}/browse{{ catalogue_suffix }}" class="text-sm text-shelf-accent2 hover:text-shelf-accent">{{ _('See more') }}</a>
-        </div>
-
-        {% if recent_items %}
-        <div class="cover-grid" data-testid="home-recent-items">
-            {% for item in recent_items %}
-            {{ item_card(item, _(media_type_labels.get(item.media_type, item.media_type))) }}
-            {% endfor %}
-        </div>
-        {% else %}
-        <div class="bg-shelf-card border border-shelf-border rounded-lg p-5 text-sm text-shelf-muted">
-            {{ _('No matching items.') if home_filters else _('No items yet.') }} {% if user and user.role in ('admin', 'editor') %}<a href="{{ base_path }}/scan" class="text-shelf-accent2 hover:text-shelf-accent">{{ _('Start scanning') }}</a>.{% endif %}
-        </div>
-        {% endif %}
+        {{ entries_view(recent_items, 'home-recent-items', _('No matching items.') if home_filters else _('No items yet.')) }}
     </section>
 
     {% if in_progress_items %}

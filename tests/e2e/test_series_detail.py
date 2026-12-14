@@ -52,9 +52,14 @@ def test_a_series_opens_with_online_missing_issue_rows(live_server, authed_page,
     steps = authed_page.get_by_test_id("series-volume-sequence").get_by_role("listitem")
     expect(steps).to_have_count(4)
     for index, status in enumerate(("owned", "missing", "owned", "missing"), 1):
-        expect(steps.nth(index - 1)).to_contain_text(f"#{index}")
+        expect(steps.nth(index - 1).locator(".volume-position")).to_have_text(str(index))
         expect(steps.nth(index - 1)).to_have_attribute("data-status", status)
     expect(rows.nth(1)).to_contain_text("Last Moon")
+    steps.nth(1).get_by_role("button", name="New Moon").click()
+    dialog = authed_page.get_by_role("dialog", name="New Moon")
+    expect(dialog).to_be_visible()
+    dialog.get_by_role("button", name="Close", exact=True).click()
+    expect(dialog).to_be_hidden()
     expect(authed_page.get_by_text("Grand Comics Database")).to_be_visible()
     expect(rows.get_by_role("button", name="+ Wishlist")).to_have_count(0)
 

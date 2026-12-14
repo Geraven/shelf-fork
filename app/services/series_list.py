@@ -46,7 +46,7 @@ def series_list(db, *, name: str | None = None, q: str | None = None) -> list[di
         where += "AND " + series_names.MATCH_SQL.format(col="i.series_name") + " "
         params.append(series_names.key(name))
     rows = db.execute(
-        "SELECT i.id, i.title, i.authors, i.cover_path, i.series_name, "
+        "SELECT i.id, i.title, i.authors, i.publish_year, i.cover_path, i.series_name, "
         "i.series_position, i.series_label, i.owned, i.reading_status, i.media_type, i.hardcover_book_id, "
         f"{lists.WISHLISTED_SQL} AS wishlisted "
         "FROM items_live i " + where +

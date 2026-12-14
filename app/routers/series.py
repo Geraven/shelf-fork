@@ -10,7 +10,7 @@ import logging
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 
-from app import household, i18n
+from app import browse_filters, household, i18n
 from app.auth import require_role
 from app.features import feature_enabled, require_feature
 from app.config import BOOK_MEDIA_TYPES
@@ -165,10 +165,19 @@ async def series_detail_page(request: Request, name: str, _=Depends(require_role
     books = series_completeness.parse_stored_books(row["hc_books"]) if row is not None and row["hc_books"] else None
     stored = series_completeness.build_result(entry["name"], books, local, cfg) if books is not None else None
 
+    origin = request.query_params.get("from", "")
+    if origin not in (*browse_filters.BOOK_GROUPS, "buy", "recent"):
+        origin = ""
+    summary_items = entry["items"]
+    years = [item["publish_year"] for item in summary_items if isinstance(item["publish_year"], int) and item["publish_year"] > 0]
     return templates.TemplateResponse(
         request, "series_detail.html",
         {
             "series": entry,
+            "origin": origin,
+            "series_cover": next((item["cover_path"] for item in summary_items if item["cover_path"]), None),
+            "series_author": next((item["authors"] for item in summary_items if item["authors"]), None),
+            "series_year": min(years) if years else None,
             "stored": stored,
             "has_hardcover": has_hardcover,
             "radar_on": feature_enabled("release_radar") and feature_enabled("hardcover"),

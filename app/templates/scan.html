@@ -1,16 +1,17 @@
 {% extends "base.html" %}
+{% set library_shell = true %}
 {% block title %}{{ _('Scan') }} — Shelf{% endblock %}
 {% block head %}
 <script src="{{ base_path }}/static/vendor/html5-qrcode-2.3.8.min.js"></script>
 <script src="{{ base_path }}/static/vendor/zxing-browser-0.1.5.min.js"></script>
 {% endblock %}
 {% block content %}
-<div class="max-w-3xl mx-auto" x-data="scanPage" data-off-modes="{{ off_scan_modes }}"
+<div class="max-w-3xl mx-auto" x-data="scanPage" @online.window="retryIsbnCapture()" @pagehide.window="closeScanner()" data-off-modes="{{ off_scan_modes }}"
      {% if seed_mode %}data-seed-mode="{{ seed_mode }}"{% endif %}{% if seed_code %} data-seed-code="{{ seed_code }}"{% endif %}
      data-status-labels='{{ status_label_sets | tojson }}'>
 
     <!-- Mode Switcher -->
-    <div class="flex flex-wrap gap-2 mb-4">
+    <div class="flex flex-wrap gap-2 mb-4" x-show="!isbnBatchActive">
         <template x-for="m in modes" :key="m.id">
             <button @click="setMode(m.id)" type="button"
                     :class="mode === m.id
@@ -23,7 +24,7 @@
     </div>
 
     <!-- Mode heading + description -->
-    <h1 class="text-2xl font-bold mb-1" x-text="modeConfig.heading"></h1>
+    <h1 class="library-heading mb-2" x-text="modeConfig.heading"></h1>
     <p class="text-sm text-shelf-muted mb-6" x-text="modeConfig.description"></p>
 
     <!-- Inventory: the audit strip. Outside the scan form, so it adds no field
@@ -32,10 +33,13 @@
     <div id="audit-strip" x-show="mode === 'inventory'" style="display:none"
          class="bg-shelf-card rounded-xl border border-shelf-border p-4 mb-6" data-testid="audit-strip"></div>
 
-    <section x-show="mode === 'add'" style="display:none" class="bg-shelf-card border border-shelf-border rounded-lg p-4 mb-4"
+    <section x-show="mode === 'add' && !isbnBatchActive" style="display:none" class="bg-shelf-card border border-shelf-border rounded-lg p-4 mb-4"
+             {% if user and household %}data-isbn-scope="{{ user.id }}:{{ household.id }}"{% endif %}
              data-isbn-labels='{{ {
                  "captured": _("ISBN queued"),
-                 "captureError": _("ISBN could not be saved. Scan it again."),
+                 "saving": _("Saving ISBN…"),
+                 "retryPending": _("ISBN not yet confirmed. Retry saving it."),
+                 "invalid": _("Invalid ISBN. Check the number and try again."),
                  "error": _("Could not load or process ISBN scans."),
                  "added": _("Book added"),
                  "restored": _("Restored from Trash"),
@@ -68,53 +72,16 @@
                 {{ _('Process camera scans later') }}
             </label>
         </div>
-        <p x-show="isbnNotice" x-text="isbnNotice" class="text-sm text-shelf-muted mt-2" role="status"></p>
-        <details x-show="isbnScans.length" class="mt-4">
-            <summary class="cursor-pointer font-medium">{{ _('Pending ISBN scans') }} (<span x-text="isbnScans.length"></span>)</summary>
-            <button type="button" @click="processSelectedIsbns()" :disabled="isbnBusy || isbnCapturing"
-                    class="my-3 px-3 py-2 rounded-lg bg-shelf-accent text-white text-sm">
-                {{ _('Process selected scans') }}
-            </button>
-            <ul class="space-y-2">
-                <template x-for="scan in isbnScans" :key="scan.id">
-                    <li class="rounded-lg border border-shelf-border p-3 text-sm">
-                        <div class="flex flex-wrap items-center gap-3">
-                            <label class="flex items-center gap-2">
-                                <input type="checkbox" :checked="scan.selected"
-                                       @change="setIsbnSelection(scan, $event)" :disabled="isbnBusy || isbnCapturing">
-                                <span x-text="scan.isbn"></span>
-                            </label>
-                            <select :value="scan.action" @change="setIsbnAction(scan, $event)" :disabled="isbnBusy || isbnCapturing"
-                                    aria-label="{{ _('If the ISBN is already in the library') }}"
-                                    class="border border-shelf-border rounded bg-shelf-bg p-1">
-                                <option value="review">{{ _('Review each scan') }}</option>
-                                <option value="copy">{{ _('Add a copy') }}</option>
-                                <option value="refresh">{{ _('Refresh the existing entry') }}</option>
-                            </select>
-                            <button type="button" @click="processOneIsbn(scan)" :disabled="isbnBusy || isbnCapturing"
-                                    class="text-shelf-accent2 underline">{{ _('Process ISBN scan') }}</button>
-                            <button type="button" @click="discardIsbn(scan)" :disabled="isbnBusy || isbnCapturing"
-                                    class="text-shelf-muted underline">{{ _('Remove scan') }}</button>
-                        </div>
-                        <p x-show="scan.result" x-text="isbnResultLabel(scan.result)" class="text-shelf-muted mt-1"></p>
-                        <button type="button" x-show="canEnterPendingIsbn(scan)" @click="enterPendingIsbn(scan)"
-                                class="text-shelf-accent2 underline mt-1">{{ _('Add manually') }}</button>
-                    </li>
-                </template>
-            </ul>
-        </details>
-        <details x-show="isbnResults.length" class="mt-4">
-            <summary class="cursor-pointer font-medium">{{ _('Processed ISBN scans') }} (<span x-text="isbnResults.length"></span>)</summary>
-            <ul class="mt-2 space-y-1">
-                <template x-for="scan in isbnResults" :key="scan.id">
-                    <li class="text-sm"><span x-text="scan.isbn"></span> · <span x-text="isbnResultLabel(scan.result)"></span></li>
-                </template>
-            </ul>
-        </details>
     </section>
 
     <!-- Camera Scanner -->
-    <div class="mb-6">
+    <div class="mb-4">
+        <button x-show="mode === 'add' && liveCameraAvailable && !cameraActive" @click="startIsbnBatch()" type="button" x-cloak
+                :disabled="!isbnReady || isbnBusy || photoBusy" data-testid="isbn-batch-start"
+                class="border border-shelf-accent bg-shelf-accent text-white rounded-lg px-4 py-2 text-sm mb-3 disabled:opacity-50">
+            <span x-show="!isbnBatchResume">{{ _('Start batch scan') }}</span>
+            <span x-show="isbnBatchResume">{{ _('Resume batch scan') }}</span>
+        </button>
         <button x-show="liveCameraAvailable" @click="toggleCamera()" type="button" x-cloak :disabled="photoBusy"
                 :class="cameraActive ? 'bg-shelf-error/20 text-shelf-error border-shelf-error/40' : 'bg-shelf-card text-shelf-muted border-shelf-border hover:text-shelf-text hover:border-shelf-accent/50'"
                 class="border rounded-lg px-4 py-2 text-sm transition-colors mb-3">
@@ -182,6 +149,65 @@
         </div>
         <p x-show="cameraActive && !scanPaused" class="text-xs text-shelf-muted text-center mt-2">{{ _('Point your camera at a barcode') }}</p>
     </div>
+
+    <section x-show="mode === 'add' && isbnReady" x-cloak class="bg-shelf-card border border-shelf-border rounded-lg p-4 mb-6">
+        <p x-show="isbnNotice" x-text="isbnNotice" class="text-sm text-shelf-muted mt-2" role="status"></p>
+        <div class="mt-3">
+            <h2 class="font-semibold" data-testid="isbn-queue-heading">{{ _('Pending ISBN scans') }} (<span x-text="isbnScans.length + isbnOutbox.length"></span>)</h2>
+            <button x-show="isbnScans.length && !isbnBatchActive" type="button" @click="processSelectedIsbns()" :disabled="isbnBusy || isbnCapturing"
+                    class="my-3 px-3 py-2 rounded-lg bg-shelf-accent text-white text-sm">
+                {{ _('Process selected scans') }}
+            </button>
+            <p x-show="!isbnScans.length && !isbnOutbox.length" class="text-sm text-shelf-muted mt-2">{{ _('No ISBNs waiting to be processed.') }}</p>
+            <ul class="space-y-2 max-h-64 overflow-auto mt-2" data-testid="isbn-queue">
+                <template x-for="scan in newestIsbnScans" :key="scan.id || scan.capture_key">
+                    <li class="rounded-lg border border-shelf-border p-3 text-sm">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <label class="flex items-center gap-2">
+                                <input x-show="!isbnBatchActive && !scan.capture_key" type="checkbox" :checked="scan.selected"
+                                       @change="setIsbnSelection(scan, $event)" :disabled="isbnBusy || isbnCapturing">
+                                <span x-text="scan.isbn"></span>
+                            </label>
+                            <span x-show="scan.capture_key" class="text-xs text-shelf-muted">{{ _('Saving ISBN…') }}</span>
+                            <select x-show="!isbnBatchActive && !scan.capture_key" :value="scan.action" @change="setIsbnAction(scan, $event)" :disabled="isbnBusy || isbnCapturing"
+                                    aria-label="{{ _('If the ISBN is already in the library') }}"
+                                    class="border border-shelf-border rounded bg-shelf-bg p-1">
+                                <option value="review">{{ _('Review each scan') }}</option>
+                                <option value="copy">{{ _('Add a copy') }}</option>
+                                <option value="refresh">{{ _('Refresh the existing entry') }}</option>
+                            </select>
+                            <button x-show="!isbnBatchActive && !scan.capture_key" type="button" @click="processOneIsbn(scan)" :disabled="isbnBusy || isbnCapturing"
+                                    class="text-shelf-accent2 underline">{{ _('Process ISBN scan') }}</button>
+                            <button x-show="!isbnBatchActive && !scan.capture_key" type="button" @click="discardIsbn(scan)" :disabled="isbnBusy || isbnCapturing"
+                                    class="text-shelf-muted underline">{{ _('Remove scan') }}</button>
+                        </div>
+                        <p x-show="scan.result" x-text="isbnResultLabel(scan.result)" class="text-shelf-muted mt-1"></p>
+                        <button type="button" x-show="canEnterPendingIsbn(scan)" @click="enterPendingIsbn(scan)"
+                                class="text-shelf-accent2 underline mt-1">{{ _('Add manually') }}</button>
+                    </li>
+                </template>
+            </ul>
+        </div>
+        <details x-show="isbnResults.length" class="mt-4">
+            <summary class="cursor-pointer font-medium">{{ _('Processed ISBN scans') }} (<span x-text="isbnResults.length"></span>)</summary>
+            <ul class="mt-2 space-y-1">
+                <template x-for="scan in isbnResults" :key="scan.id">
+                    <li class="text-sm"><span x-text="scan.isbn"></span> · <span x-text="isbnResultLabel(scan.result)"></span></li>
+                </template>
+            </ul>
+        </details>
+        <button x-show="isbnSyncBlocked && isbnOutbox.length" type="button" @click="retryIsbnCapture()" :disabled="isbnCapturing"
+                class="text-sm text-shelf-accent2 underline">{{ _('Retry saving ISBN') }}</button>
+        <form @submit.prevent="submitManualIsbn()" class="mt-3 flex flex-wrap items-end gap-2">
+            <label for="isbn-queue-manual" class="flex flex-col gap-1 text-sm">
+                {{ _('Type an ISBN') }}
+                <input id="isbn-queue-manual" x-model="isbnManual" type="text" maxlength="24" autocomplete="off"
+                       class="rounded-lg border border-shelf-border bg-shelf-bg px-3 py-2">
+            </label>
+            <button type="submit" :disabled="isbnBusy"
+                    class="rounded-lg border border-shelf-border px-3 py-2 text-sm">{{ _('Add to scan queue') }}</button>
+        </form>
+    </section>
 
     <!-- Scan Form -->
     <form hx-post="{{ base_path }}/api/scan" hx-target="#scan-results" hx-swap="afterbegin" data-after-request="clear-scan-input">

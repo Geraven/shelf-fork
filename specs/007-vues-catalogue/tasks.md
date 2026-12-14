@@ -12,3 +12,10 @@ Validation initiale locale : 93 tests Python et 10 parcours Chromium ciblés ré
 - [x] T005 Indiquer le mode hors ligne lorsque Shelf est injoignable, puis vérifier le retour en ligne.
 
 Validation après correction : 25 scénarios Ingress et séries, 18 scénarios PWA et 91 tests Python réussis. Le scénario de reconnexion vérifie aussi la réponse du serveur après le retour du réseau.
+
+## Phase 3 : Intégration de la maquette validée
+
+- [x] T006 Intégrer le menu principal adaptatif et conserver l’accès aux outils avancés et au compte.
+- [x] T007 Reprendre la grille, l’index et le tableau triable sur les pages du catalogue et à l’accueil.
+- [x] T008 Reprendre les fiches et le tableau d’achats de la maquette avec des métadonnées, des frises et des liens réels.
+- [x] T009 Comparer le rendu dans Chromium aux deux tailles visées et vérifier les parcours sous Ingress.

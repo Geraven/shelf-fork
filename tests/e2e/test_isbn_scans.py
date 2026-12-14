@@ -33,9 +33,117 @@ def test_camera_queues_isbns_and_can_process_them_after_reload(live_server, auth
 
     pg.reload()
     expect(pref).to_have_value("copy")
-    pg.get_by_text("Pending ISBN scans").click()
     expect(pg.get_by_text("9780441013593", exact=True)).to_be_visible()
     expect(pg.get_by_text("9780345339683", exact=True)).to_be_visible()
     pg.get_by_role("button", name="Process selected scans").click()
-    expect(pg.get_by_text("Pending ISBN scans")).to_be_hidden()
+    expect(pg.get_by_test_id("isbn-queue-heading")).to_have_text("Pending ISBN scans (0)")
     expect(pg.get_by_role("status").filter(has_text="Copy added")).to_be_visible()
+
+
+def test_batch_keeps_video_running_and_recovers_an_unconfirmed_capture(live_server, authed_page):
+    pg = authed_page
+    pg.goto(f"{live_server['url']}/scan")
+    pg.evaluate("""() => {
+        window.scannerStarts = 0;
+        window.createBarcodeScanner = ({ onDecode }) => {
+            window.scannerDecode = onDecode;
+            return {engine: 'zxing', start: async () => { window.scannerStarts++; }, stop: async () => {}};
+        };
+    }""")
+    start = pg.get_by_test_id("isbn-batch-start")
+    start.click()
+    queue = pg.get_by_test_id("isbn-queue")
+    held = []
+
+    def hold_first_scan(route):
+        if route.request.method == "POST" and not held:
+            held.append(route)
+        else:
+            route.continue_()
+
+    pg.route("**/api/isbn-scans", hold_first_scan)
+    for code in ("9780261102217", "9780547928227"):
+        pg.evaluate("(code) => scannerDecode(code)", code)
+        expect(queue.locator("li").first).to_contain_text(code)
+    expect(queue.get_by_text("Saving ISBN…", exact=True).filter(visible=True)).to_have_count(2)
+    assert len(held) == 1
+    expect(pg.get_by_role("button", name="Stop Camera")).to_be_visible()
+    assert pg.evaluate("scannerStarts") == 1
+    held[0].continue_()
+    expect(queue.get_by_text("Saving ISBN…", exact=True).filter(visible=True)).to_have_count(0)
+    pg.unroute("**/api/isbn-scans", hold_first_scan)
+
+    captures = []
+
+    def lose_first_confirmation(route):
+        if route.request.method != "POST":
+            route.continue_()
+            return
+        captures.append(route.request.post_data_json["capture_key"])
+        accepted = route.fetch()
+        assert accepted.ok
+        if len(captures) == 1:
+            route.abort()
+        else:
+            route.fulfill(response=accepted)
+
+    pg.route("**/api/isbn-scans", lose_first_confirmation)
+    pg.evaluate("scannerDecode('9780547928210')")
+    expect(pg.get_by_role("button", name="Retry saving ISBN")).to_be_visible()
+    with pg.expect_response(lambda response: response.url.endswith("/api/isbn-scans")
+                            and response.request.method == "POST" and response.ok):
+        pg.reload()
+    expect(start).to_have_text("Resume batch scan", use_inner_text=True)
+    expect(pg.get_by_role("button", name="Retry saving ISBN")).to_be_hidden()
+    assert len(captures) == 2 and captures[0] == captures[1]
+    for code in ("9780261102217", "9780547928227", "9780547928210"):
+        expect(queue.get_by_text(code, exact=True)).to_have_count(1)
+
+    pg.get_by_label("Type an ISBN").fill("0-441-17271-7")
+    pg.get_by_role("button", name="Add to scan queue").click()
+    expect(queue.locator("li").first).to_contain_text("9780441172719")
+
+    start.click()
+    pg.get_by_role("button", name="Stop Camera").click()
+    expect(start).to_have_text("Start batch scan", use_inner_text=True)
+    expect(queue.get_by_text("9780547928210", exact=True)).to_be_visible()
+
+
+def test_zxing_reads_two_barcodes_from_the_same_live_video(live_server, authed_page):
+    pg = authed_page
+    pg.goto(f"{live_server['url']}/scan")
+    pg.evaluate("""() => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 700;
+        canvas.height = 320;
+        const ctx = canvas.getContext('2d');
+        let frame = '';
+        window.showIsbn = (bits) => { frame = bits; };
+        window.cameraStarts = 0;
+        navigator.mediaDevices.getUserMedia = async () => {
+            window.cameraStarts++;
+            return canvas.captureStream(15);
+        };
+        function draw() {
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = 'black';
+            Array.from(frame).forEach((bit, i) => {
+                if (bit === '1') ctx.fillRect(112 + i * 5, 65, 5, 190);
+            });
+            requestAnimationFrame(draw);
+        }
+        draw();
+    }""")
+    pg.get_by_test_id("isbn-batch-start").click()
+    queue = pg.get_by_test_id("isbn-queue")
+    for isbn, bits in (
+        ("9782070360024", "10101110110001001001101100011010010001000110101010100001010100001110010111001011011001011100101"),
+        ("9782253004226", "10101110110001001001101100100110111001011110101010111001011100101011100110110011011001010000101"),
+    ):
+        pg.evaluate("bits => showIsbn(bits)", bits)
+        expect(queue.locator("li").first).to_contain_text(isbn, timeout=12_000)
+    assert pg.evaluate("cameraStarts") == 1
+    pg.get_by_role("button", name="Stop Camera").click()
+    expect(queue.get_by_text("9782070360024", exact=True)).to_have_count(1)
+    expect(queue.get_by_text("9782253004226", exact=True)).to_have_count(1)

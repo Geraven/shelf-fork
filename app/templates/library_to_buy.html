@@ -1,5 +1,7 @@
 {% extends "base.html" %}
-{% block title %}{{ _('To buy') }} — {{ _('Collection') }}{% endblock %}
+{% set library_shell = true %}
+{% set library_section = 'buy' %}
+{% block title %}{{ _('To buy') }} — {{ _('Library') }}{% endblock %}
 {% macro volume_cover(volume) %}
 {% if volume.local_cover_path %}
 <img class="volume-cover" src="{{ base_path }}/{{ volume.local_cover_path }}" alt="" loading="lazy">
@@ -10,40 +12,50 @@
 {% endif %}
 {% endmacro %}
 {% block content %}
-{% set library_section = 'buy' %}
-{% include "fragments/library_navigation.html" %}
-<h1 class="text-2xl font-bold mb-4">{{ _('To buy') }}</h1>
+<header class="library-page-head">
+    <h1 class="library-heading">{{ _('To buy') }}</h1>
+    {% set search_filters = {} %}
+    {% set search_id = 'acquisition-search' %}
+    {% include "fragments/library_search.html" %}
+</header>
 {% if not cards %}
-<p class="text-shelf-muted">{{ _('No missing volumes identified yet.') }}</p>
+<p class="library-empty">{{ _('No matching items.') if query else _('No missing volumes identified yet.') }}</p>
 {% endif %}
-<div class="grid gap-4 lg:grid-cols-2" data-testid="acquisition-board">
+<div class="library-board" data-testid="acquisition-board">
     {% for card in cards %}
-
-    <article class="min-w-0 rounded-xl border border-shelf-border bg-shelf-card p-4">
-        <h2 class="text-lg font-semibold wrap-anywhere"><a href="{{ base_path }}/series/{{ card.name|path_segment }}" class="hover:underline">{{ card.name }}</a></h2>
+    <article class="library-panel">
+        <header class="library-panel-head">
+            <h2><a href="{{ base_path }}/series/{{ card.name|path_segment }}?from=buy">{{ card.name }}</a></h2>
+            {% if card.missing %}<p class="library-meta">{{ _('%(n)s to buy', n=card.missing|length) }}</p>{% endif %}
+        </header>
         <ol class="volume-sequence" aria-label="{{ _('Volume order') }}" tabindex="0">
             {% for volume in card.volumes %}
             <li class="volume-step" data-status="{{ volume.status }}">
-                {{ volume_cover(volume) }}
-                <span class="text-xs font-semibold">{{ '#' ~ volume.number if volume.number else volume.title }}</span>
-                <span class="sr-only">{{ volume.title }} · {{ _('Owned') if volume.status == 'owned' else _('To buy') }}</span>
+                {% if volume.local_item_id %}
+                <a class="volume-thumb" href="{{ base_path }}/item/{{ volume.local_item_id }}" aria-label="{{ volume.title }}">{{ volume_cover(volume) }}</a>
+                {% else %}
+                <a class="volume-thumb" href="{{ base_path }}/series/{{ card.name|path_segment }}?from=buy" aria-label="{{ volume.title }}">{{ volume_cover(volume) }}</a>
+                {% endif %}
+                <span class="volume-position">{{ volume.number or volume.title }}</span>
+                <span class="volume-legend">{{ _('Owned') if volume.status == 'owned' else _('To buy') }}</span>
             </li>
             {% endfor %}
         </ol>
         {% if card.gaps %}
-        <p class="mt-2 text-xs text-shelf-muted">{{ _('Possibly missing volumes: %(numbers)s', numbers=card.gaps[:12]|join(', ')) }}
-            <a href="{{ base_path }}/series/{{ card.name|path_segment }}" class="text-shelf-accent2 hover:underline">{{ _('Find volumes') }}</a>
+        <p class="library-meta">{{ _('Possibly missing volumes: %(numbers)s', numbers=card.gaps[:12]|join(', ')) }}
+            <a href="{{ base_path }}/series/{{ card.name|path_segment }}?from=buy" class="library-link">{{ _('Find volumes') }}</a>
         </p>
         {% endif %}
         {% if card.missing %}
         <ul class="acquisition-volumes">
             {% for volume in card.missing %}
             <li>
-                <a class="block text-sm font-semibold wrap-anywhere hover:underline"
+                <a class="library-purchase"
                    {% if volume.local_item_id %}href="{{ base_path }}/item/{{ volume.local_item_id }}"
-                   {% else %}href="{{ base_path }}/series/{{ card.name|path_segment }}"{% endif %}>
+                   {% else %}href="{{ base_path }}/series/{{ card.name|path_segment }}?from=buy"{% endif %}>
                     {{ volume_cover(volume) }}
-                    <span class="block mt-1">{{ '#' ~ volume.number ~ ' · ' if volume.number else '' }}{{ volume.title }}</span>
+                    <span class="library-purchase-title">{{ volume.title }}</span>
+                    <span class="library-count">{{ '#' ~ volume.number ~ ' · ' if volume.number else '' }}{{ _('To buy') }}</span>
                 </a>
             </li>
             {% endfor %}

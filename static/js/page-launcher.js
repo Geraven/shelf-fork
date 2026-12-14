@@ -12,6 +12,7 @@
     var returnFocus = null;
     var entries = [];
     var allowed = {
+        catalogue: shelfUrl('/catalogue'), 'to-buy': shelfUrl('/to-buy'),
         browse: shelfUrl('/browse'), scan: shelfUrl('/scan'),
         series: shelfUrl('/series'), music: shelfUrl('/music'),
         periodicals: shelfUrl('/periodicals'), stats: shelfUrl('/stats'), journal: shelfUrl('/journal'),

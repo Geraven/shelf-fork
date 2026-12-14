@@ -1,4 +1,5 @@
 @import "tailwindcss" source(none);
+@import "./library.css";
 @source "../../app/templates";
 @source "../js";
 @theme {

@@ -1,17 +1,36 @@
 {% extends "base.html" %}
-{% block title %}{{ series.name }} — {{ _('Series') }} — Shelf{% endblock %}
+{% set library_shell = true %}
+{% set library_section = origin %}
+{% block title %}{{ series.name }} — {{ _('Library') }}{% endblock %}
 {% block content %}
-<div class="mb-6">
-    <a href="{{ base_path }}/series" class="text-shelf-muted hover:text-shelf-text text-sm mb-4 inline-block" data-testid="series-back">&larr; {{ _('All series') }}</a>
-    <h1 class="text-2xl font-bold wrap-anywhere" data-testid="series-title">{{ series.name }}</h1>
-</div>
+{% if origin == 'buy' %}
+<a href="{{ base_path }}/to-buy" class="library-back" data-testid="series-back">&larr; {{ _('To buy') }}</a>
+{% elif origin == 'recent' %}
+<a href="{{ base_path }}/" class="library-back" data-testid="series-back">&larr; {{ _('Recently added') }}</a>
+{% elif origin in library_book_groups %}
+<a href="{{ base_path }}/catalogue?book_group={{ origin }}" class="library-back" data-testid="series-back">&larr; {{ _('Novels') if origin == 'books' else _(library_book_groups[origin]) }}</a>
+{% else %}
+<a href="{{ base_path }}/series" class="library-back" data-testid="series-back">&larr; {{ _('All series') }}</a>
+{% endif %}
+<header class="library-detail-head">
+    <div class="library-cover cover-card">
+        {% if series_cover %}<img src="{{ base_path }}/{{ series_cover }}" alt="">
+        {% else %}<div class="library-cover-placeholder">{{ series.name }}</div>{% endif %}
+    </div>
+    <div>
+        <h1 class="library-heading" data-testid="series-title">{{ series.name }}</h1>
+        {% if series_author or series_year %}
+        <p class="library-meta">{{ series_author or '' }}{{ ' · ' if series_author and series_year else '' }}{{ series_year or '' }}</p>
+        {% endif %}
+        {% if series.book_family %}
+        <p class="library-count">{{ _('%(owned)s / %(total)s volumes owned', owned=stored.total - stored.missing - stored.wishlisted if stored and stored.total else series.owned_count, total=stored.total if stored and stored.total else '?') }}</p>
+        {% endif %}
+    </div>
+</header>
 
 {% set s = series %}
 {% set series_host = 'page' %}
 {% include "fragments/series_card.html" %}
-
-{# rename's merge warning reads every series name in the library, not only
-   this page's one (components-item.js, seriesCard.mergeTarget). #}
 <datalist id="series-names">
     {% for n in series_names %}<option value="{{ n }}"></option>{% endfor %}
 </datalist>

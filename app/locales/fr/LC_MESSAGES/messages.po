@@ -4756,7 +4756,7 @@ msgstr "Suivant"
 
 #: app/templates/home.html:231
 msgid "Recently added"
-msgstr "Récemment ajouté"
+msgstr "Ajouts récents"
 
 #: app/templates/home.html:232
 msgid "The latest items to enter your catalogue."
@@ -10379,3 +10379,36 @@ msgstr "Photographier le code-barres"
 
 msgid "The live camera needs HTTPS. You can scan from a photo or type the ISBN here."
 msgstr "La vidéo en direct nécessite HTTPS. Tu peux photographier le code-barres ou saisir l’ISBN ici."
+
+msgid "%(n)s to buy"
+msgstr "%(n)s à acheter"
+
+msgid "Advanced catalogue"
+msgstr "Catalogue avancé"
+
+msgid "ISBN not yet confirmed. Retry saving it."
+msgstr "ISBN en attente de confirmation. Réessaie de l’enregistrer."
+
+msgid "Invalid ISBN. Check the number and try again."
+msgstr "ISBN invalide. Vérifie le numéro, puis réessaie."
+
+msgid "Start batch scan"
+msgstr "Scanner en série"
+
+msgid "Resume batch scan"
+msgstr "Reprendre le scan en série"
+
+msgid "No ISBNs waiting to be processed."
+msgstr "Aucun ISBN en attente."
+
+msgid "Retry saving ISBN"
+msgstr "Réessayer l’enregistrement"
+
+msgid "Type an ISBN"
+msgstr "Saisir un ISBN"
+
+msgid "Add to scan queue"
+msgstr "Ajouter à la file"
+
+msgid "Saving ISBN…"
+msgstr "Enregistrement de l’ISBN…"

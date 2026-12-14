@@ -1,9 +1,28 @@
 """Catalogue cards and acquisition views over the active library."""
 from collections import defaultdict
+from unicodedata import combining, normalize
 
 from app import browse_filters
 from app.config import BOOK_MEDIA_TYPES
 from app.services import lists, series_completeness, series_names, series_number
+
+
+SORT_FIELDS = ("title", "authors", "publish_year")
+
+
+def search_text(text):
+    return "".join(char for char in normalize("NFD", text.casefold()) if not combining(char))
+
+
+def order_entries(entries, layout, field, descending):
+    if layout == "covers":
+        return entries
+    if layout == "titles":
+        field, descending = "title", False
+    known = [entry for entry in entries if entry.get(field)]
+    unknown = [entry for entry in entries if not entry.get(field)]
+    key = (lambda entry: entry[field]) if field == "publish_year" else (lambda entry: search_text(entry[field]))
+    return sorted(known, key=key, reverse=descending) + unknown
 
 
 def _reference_lists(db):
@@ -40,11 +59,11 @@ def catalogue(db, filters, query, *, group_series):
         grouped[key or item["id"]].append(item)
     references = _reference_lists(db) if group_series else {}
 
-    query = query.casefold()
+    query = search_text(query)
     entries = []
     for key, volumes in grouped.items():
         if query and not any(
-            query in (item[field] or "").casefold()
+            query in search_text(str(item[field] or ""))
             for item in volumes for field in ("title", "series_name", "authors", "isbn")
         ):
             continue
@@ -72,7 +91,8 @@ def catalogue(db, filters, query, *, group_series):
     return sorted(entries, key=lambda e: (e["title"].casefold(), e["id"]))
 
 
-def acquisitions(db, series_entries):
+def acquisitions(db, series_entries, query=""):
+    query = search_text(query)
     references = _reference_lists(db)
     cards = []
     for series in series_entries:
@@ -89,6 +109,11 @@ def acquisitions(db, series_entries):
             series_completeness.position(b["series_position"]), b["number"],
         ))
         missing = [volume for volume in volumes if volume["status"] != "owned"]
+        if query and not any(query in search_text(value) for value in [
+            series["name"], *(volume["title"] for volume in volumes),
+            *(item["authors"] or "" for item in local),
+        ]):
+            continue
         known = {volume["number"] for volume in volumes}
         gaps = [n for n in series["gaps"] if str(n) not in known] if not series["complete"] else []
         if missing or gaps:

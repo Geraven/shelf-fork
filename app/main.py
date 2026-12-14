@@ -1320,6 +1320,7 @@ templates.env.globals["browse_column_config"] = browse_columns.client_config
 # unknown key raises rather than rendering as falsy.
 templates.env.globals["feature_on"] = feature_enabled
 templates.env.globals["nav_row"] = nav_row
+templates.env.globals["library_book_groups"] = browse_filters.BOOK_GROUPS
 # The toggle route re-renders reading_status.html with only `item` in context,
 # so the status words must come from a global.
 templates.env.globals["status_labels"] = status_labels

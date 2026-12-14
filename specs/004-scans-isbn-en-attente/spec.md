@@ -49,6 +49,9 @@ Le membre rouvre la file « À traiter », consulte l’ISBN et le traitement ch
 - **FR-008** Une relance après interruption n’applique qu’une seule fois l’action d’une même entrée. Les refus et échecs restent explicites.
 - **FR-009** Les modes de prêt, retour, déplacement et inventaire gardent leur fonctionnement actuel.
 - **FR-010** Sur le réseau local en HTTP, la page Scan propose de photographier le code ou de saisir l’ISBN. Le navigateur décode la photo sur l’appareil et transmet seulement le code au parcours existant. En contexte sécurisé, la vidéo reste disponible.
+- **FR-011** Le scan en série utilise la vidéo en continu et ajoute les ISBN à la file sans requête bibliographique. La file affiche le dernier ajout sous la caméra. Arrêter la vidéo conserve la file, et la saisie manuelle rejoint cette même file.
+- **FR-012** À l’ouverture et après rechargement, la liste confirmée se recharge depuis le serveur. Les captures non confirmées se réessaient dans le même ordre et avec leurs clés d’origine, dans la session de la même personne et de la même bibliothèque. Proposer une reprise explicite de la caméra après rechargement.
+- **FR-013** Afficher instantanément chaque ISBN détecté avec son état de synchronisation. Continuer à décoder les livres suivants pendant l’enregistrement d’un ISBN. Sur interruption réseau, conserver les captures non confirmées et pouvoir les renvoyer.
 
 ### Entités
 

@@ -158,7 +158,7 @@
     }
 
     window.createBarcodeScanner = function (opts) {
-        var zxing = isIosDevice() || isDesktop();
+        var zxing = typeof ZXingBrowser !== 'undefined' && (opts.preferZxing || isIosDevice() || isDesktop());
         // One line in the console says which engine a device got, for support.
         if (window.console && console.info) console.info('[scanner] engine: ' + (zxing ? 'zxing' : 'html5-qrcode'));
         return zxing ? createZxingEngine(opts) : createHtml5Engine(opts);

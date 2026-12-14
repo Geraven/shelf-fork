@@ -47,6 +47,41 @@ from app.services.series_list import series_list
 router = APIRouter()
 
 
+CATALOGUE_MODES = {"covers": i18n.N_("Covers"), "titles": i18n.N_("Titles"), "list": i18n.N_("List")}
+CATALOGUE_PAGE_SIZE = 48
+
+
+def _library_display(request, path, params):
+    selected = request.query_params.get("layout")
+    layout = selected if selected in CATALOGUE_MODES else request.cookies.get("shelf-catalogue")
+    if layout not in CATALOGUE_MODES:
+        layout = "covers"
+    field = request.query_params.get("order")
+    if field not in library_catalogue.SORT_FIELDS:
+        field = "title"
+    descending = request.query_params.get("direction") == "desc"
+    sorting = {"order": field, "direction": "desc" if descending else "asc"}
+    return {
+        "library_page": path, "layout": layout, "modes": CATALOGUE_MODES,
+        "sort_field": field, "descending": descending,
+        "view_query": urlencode({**params, **sorting}),
+        "page_query": urlencode({**params, **sorting, "layout": layout}),
+        "sort_links": {key: urlencode({
+            **params, "layout": "list", "order": key,
+            "direction": "desc" if field == key and not descending else "asc",
+        }) for key in library_catalogue.SORT_FIELDS},
+    }
+
+
+def _remember_library_layout(request, response, display):
+    if request.query_params.get("layout") in CATALOGUE_MODES:
+        response.set_cookie(
+            "shelf-catalogue", display["layout"], max_age=31536000, httponly=True,
+            samesite="lax", path=BASE_PATH or "/",
+        )
+    return response
+
+
 @router.get("/")
 async def index(
     request: Request,
@@ -60,19 +95,22 @@ async def index(
     with get_db() as db:
         items = home_items(db, filters=filters)
 
-    return request.app.state.templates.TemplateResponse(request, "home.html", {
+    display = _library_display(request, "/", filters)
+    items["recent_items"] = library_catalogue.order_entries(
+        items["recent_items"], display["layout"], display["sort_field"], display["descending"],
+    )
+    response = request.app.state.templates.TemplateResponse(request, "home.html", {
         **items,
+        **display,
+        "scope_links": {key: urlencode({**filters, "series_scope": key, "layout": display["layout"]})
+                        for key in ("", *browse_filters.SERIES_SCOPES)},
         "home_filters": filters,
-        "catalogue_query": browse_filters.querystring(filters),
+        "search_path": "/catalogue",
         "book_groups": browse_filters.BOOK_GROUPS,
         "series_scopes": browse_filters.SERIES_SCOPES,
         "media_type_labels": MEDIA_TYPES,
-        "series_enabled": feature_enabled("series"),
     })
-
-
-CATALOGUE_MODES = {"covers": i18n.N_("Covers"), "titles": i18n.N_("Titles"), "list": i18n.N_("List")}
-CATALOGUE_PAGE_SIZE = 48
+    return _remember_library_layout(request, response, display)
 
 
 @router.get("/catalogue")
@@ -82,43 +120,37 @@ async def catalogue(request: Request, page: int = 1, _=Depends(require_role("vie
         ("book_group", browse_filters.BOOK_GROUPS), ("series_scope", browse_filters.SERIES_SCOPES)
     ) if values[name] in options}
     query = values["q"].strip()
-    selected = request.query_params.get("layout")
-    layout = selected if selected in CATALOGUE_MODES else request.cookies.get("shelf-catalogue")
-    if layout not in CATALOGUE_MODES:
-        layout = "covers"
+    params = {**filters, **({"q": query} if query else {})}
+    display = _library_display(request, "/catalogue", params)
     series_enabled = feature_enabled("series")
     with get_db() as db:
         entries = library_catalogue.catalogue(db, filters, query, group_series=series_enabled)
+    entries = library_catalogue.order_entries(entries, display["layout"], display["sort_field"], display["descending"])
     last_page = max(1, (len(entries) + CATALOGUE_PAGE_SIZE - 1) // CATALOGUE_PAGE_SIZE)
     page = max(1, min(page, last_page))
     start = (page - 1) * CATALOGUE_PAGE_SIZE
-    params = {**filters, **({"q": query} if query else {})}
     response = request.app.state.templates.TemplateResponse(request, "library_catalogue.html", {
+        **display,
         "entries": entries[start:start + CATALOGUE_PAGE_SIZE],
-        "layout": layout, "modes": CATALOGUE_MODES, "page": page, "last_page": last_page,
-        "filters": filters, "query": query, "view_query": urlencode({**params, "page": page}),
-        "page_query": urlencode({**params, "layout": layout}),
+        "page": page, "last_page": last_page,
+        "filters": filters, "query": query,
         "search_query": urlencode({"q": query}) if query else "",
-        "scope_links": {key: urlencode({**params, "series_scope": key, "layout": layout})
+        "scope_links": {key: urlencode({**params, "series_scope": key, "layout": display["layout"]})
                         for key in ("", *browse_filters.SERIES_SCOPES)},
         "book_groups": browse_filters.BOOK_GROUPS, "series_scopes": browse_filters.SERIES_SCOPES,
         "series_enabled": series_enabled,
     })
-    if selected in CATALOGUE_MODES:
-        response.set_cookie(
-            "shelf-catalogue", layout, max_age=31536000, httponly=True,
-            samesite="lax", path=BASE_PATH or "/",
-        )
-    return response
+    return _remember_library_layout(request, response, display)
 
 
 @router.get("/to-buy")
 async def to_buy(request: Request, _=Depends(require_role("viewer")),
                  __=Depends(require_feature("series"))):
+    query = browse_query.read_values(request.query_params)["q"].strip()
     with get_db() as db:
-        cards = library_catalogue.acquisitions(db, series_list(db))
+        cards = library_catalogue.acquisitions(db, series_list(db), query)
     return request.app.state.templates.TemplateResponse(request, "library_to_buy.html", {
-        "cards": cards, "book_groups": browse_filters.BOOK_GROUPS, "series_enabled": True,
+        "cards": cards, "query": query, "search_path": "/to-buy",
     })
 
 

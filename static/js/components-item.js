@@ -42,7 +42,7 @@ document.addEventListener('alpine:init', function () {
             // The single-series page (data-series-host="page") rather than
             // one card of many on /series (G91): every page-only behaviour
             // below is gated on it.
-            onPage: false, referenceSource: '',
+            onPage: false, referenceSource: '', volumeDetail: null,
             init() {
                 rootEl = this.$el;
                 this.onPage = rootEl.dataset.seriesHost === 'page';
@@ -325,8 +325,13 @@ document.addEventListener('alpine:init', function () {
             volumeImage(book) {
                 return book.local_cover_path ? shelfUrl('/' + book.local_cover_path) : book.display_cover_url;
             },
-            volumeLink(book) {
-                return book.local_item_id ? shelfUrl('/item/' + book.local_item_id + '?from=series') : null;
+            showVolume(book) {
+                if (book.local_item_id) {
+                    window.location.href = shelfUrl('/item/' + book.local_item_id + '?from=series');
+                    return;
+                }
+                this.volumeDetail = book;
+                this.$nextTick(() => this.$refs.volumeDialog.showModal());
             },
             check() {
                 if (this.checking) return;
