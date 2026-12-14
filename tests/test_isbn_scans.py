@@ -115,6 +115,47 @@ def test_lookup_quota_stays_pending_and_can_be_retried(editor_client, db, monkey
     assert process(editor_client, scan)["status"] == "added"
 
 
+
+@pytest.mark.parametrize("requested,medium,category", [
+    ("auto", "comic", True), ("book", "book", False), ("manga", "manga", False),
+])
+def test_isbn_queue_classifies_only_automatic_scans(editor_client, db, monkeypatch, requested, medium, category):
+    metadata = {"title": "Histoire illustrée", "media_type_hint": "comic", "book_category_tag": "BD"}
+
+    async def lookup(*args, **kwargs):
+        return metadata, "bnf", {}, provider_result.found("bnf", metadata)
+
+    monkeypatch.setattr(isbn_scans.items_common, "_lookup_metadata", lookup)
+    response = editor_client.post(API, json={"isbn": ISBN, "action": "refresh",
+                                            "capture_key": str(uuid4()), "media_type": requested})
+    assert response.status_code == 200
+    receipt = response.json()
+    assert db.execute("SELECT media_type FROM pending_isbn_scans WHERE id=?", (receipt["id"],)).fetchone()[0] == requested
+    result = process(editor_client, receipt)
+    assert result["status"] == "added"
+    assert db.execute("SELECT media_type FROM items_live WHERE id=?", (result["item_id"],)).fetchone()[0] == medium
+    tag = db.execute("SELECT t.name FROM tags_live t JOIN item_tags it ON it.tag_id=t.id WHERE it.item_id=?",
+                     (result["item_id"],)).fetchone()
+    assert bool(tag) is category
+    if category:
+        assert tag["name"] == "BD"
+
+
+def test_immediate_automatic_scan_files_a_comic_and_reuses_it(editor_client, db, monkeypatch):
+    metadata = {"title": "Histoire illustrée", "media_type_hint": "comic"}
+
+    async def lookup(*args, **kwargs):
+        return metadata, "bnf", {}, provider_result.found("bnf", metadata)
+
+    monkeypatch.setattr(isbn_scans.items_common, "_lookup_metadata", lookup)
+    for expected in ("added", "duplicate"):
+        response = editor_client.post("/api/scan", data={"isbn": ISBN, "media_type": "auto"})
+        assert response.status_code == 200
+        assert f'data-scan-status="{expected}"' in response.text
+    rows = db.execute("SELECT title, media_type FROM items_live WHERE isbn=?", (ISBN,)).fetchall()
+    assert [tuple(row) for row in rows] == [(metadata["title"], "comic")]
+
+
 def test_sudoc_volume_title_links_a_comic_without_isbn(editor_client, db, monkeypatch):
     code = "9782302000513"
     original = _insert_item(db, title="Histoires trolles", authors="Christophe Arleston", media_type="comic", isbn=None)

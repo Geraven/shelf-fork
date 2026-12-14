@@ -28,3 +28,9 @@
 - [x] T014 Séparer les pauses Google Books et signaler le quota dans la file.
 - [x] T015 Intégrer le Sudoc en contrôlant l’ISBN de chaque notice et l’édition retenue.
 - [x] T016 Valider la nouvelle source, la file, les régressions et les cinq ISBN de référence.
+
+## Type des albums
+
+- [x] T017 Reclasser les albums identifiés dans le catalogue actif sans fusionner les fiches.
+- [x] T018 Préserver le choix automatique et appliquer le genre vérifié pendant le traitement de l’ISBN.
+- [x] T019 Vérifier les catégories Romans, BD, Comics et Mangas ainsi que les choix manuels.

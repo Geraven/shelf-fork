@@ -167,6 +167,23 @@ class TestParseRecord:
         metadata = bnf._parse_record(record)
         assert metadata == {"title": "Chroniques"}
 
+
+    def test_graphic_genre_and_script_drawing_credits_identify_comic_editions(self):
+        language = _df("101", a="fre").replace('ind1=" "', 'ind1="0"')
+        bd = _record(_df("200", a="Une aventure"), _df("105", a="    t   00|a|"), language)
+        assert bnf._parse_record(bd)["media_type_hint"] == "comic"
+        assert bnf._parse_record(bd)["book_category_tag"] == "BD"
+
+        comic = _record(_df("200", a="Une aventure", f="scénario, A. Auteur", g="dessins, B. Auteur"))
+        assert bnf._parse_record(comic)["media_type_hint"] == "comic"
+
+    def test_manga_genre_takes_priority_and_comic_as_subject_is_not_genre(self):
+        manga = _record(_df("200", a="Une aventure"), _df("608", a="Mangas"), _df("105", a="||||t   00|a|"))
+        assert bnf._parse_record(manga)["media_type_hint"] == "manga"
+        novel = _record(_df("200", a="Un roman", g="illustrations d’A. Auteur"),
+                        _df("606", a="Bandes dessinées"), _df("608", a="Romans"))
+        assert "media_type_hint" not in bnf._parse_record(novel)
+
     def test_no_title_is_none(self):
         assert bnf._parse_record(_record(_df("210", c="Gallimard"))) is None
 

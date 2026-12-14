@@ -30,7 +30,7 @@ from app.config import HTTP_TIMEOUT, MEDIA_TYPES
 from app.database import get_db, get_setting
 from app.services import audnexus, bnf, covers, detect, googlebooks, hardcover, national, openlibrary, provider_result, sudoc
 from app.services import cover_queue
-from app.services import authors as authors_svc
+from app.services import authors as authors_svc, tags as tags_svc
 from app.services import cross_library, scan_outcome, title_lookup, title_match, upcitemdb
 from app.services import upc as upc_svc
 from app.services import isbn as isbn_svc
@@ -145,7 +145,7 @@ def _save_item(metadata: dict, isbn13: str, media_type: str, location_id: int | 
     """
     extra = {} if owned else {"owned": 0, "wishlisted": True}
     with (get_db() if connection is None else nullcontext(connection)) as db:
-        return insert_item(
+        item_id = insert_item(
             db,
             **extra,
             title=metadata["title"],
@@ -166,6 +166,10 @@ def _save_item(metadata: dict, isbn13: str, media_type: str, location_id: int | 
             hardcover_book_id=hc_ids.get("hardcover_book_id"),
             hardcover_edition_id=hc_ids.get("hardcover_edition_id"),
         )
+        if media_type == "comic" and metadata.get("book_category_tag") == "BD":
+            tags_svc.attach_tags(db, item_id, ["BD"])
+        return item_id
+
 
 async def _fetch_preview_cover(isbn13: str, client: httpx.AsyncClient) -> str | None:
     """Try to grab an Amazon cover preview for manual-add fallback.

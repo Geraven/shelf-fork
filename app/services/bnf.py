@@ -135,6 +135,37 @@ def _volume_fields(record, title_field, title):
     return metadata
 
 
+def _genre_fields(record):
+    terms = {fold_title(_subfield(field, "a") or "") for field in _datafields(record, "608")}
+    if any(term in {"manga", "mangas"} or term.startswith("mangas ") for term in terms):
+        return {"media_type_hint": "manga"}
+    graphic_genre = any(
+        term in {"bande dessinee", "bandes dessinees", "roman graphique", "romans graphiques"}
+        or term.startswith("bandes dessinees ") for term in terms
+    )
+    # 105$a positions 4–7 contain the nature-of-content codes. Read the
+    # raw fixed-width value so padding before these positions is preserved.
+    graphic_content = any(
+        "t" in (node.text or "")[4:8] for field in _datafields(record, "105")
+        for node in field.findall("{*}subfield[@code='a']")
+    )
+    graphic_class = any(
+        _subfield(field, "a") == "805"
+        and fold_title(_subfield(field, "2") or "").startswith("cadre de classement de la bibliographie nationale")
+        for field in _datafields(record, "686")
+    )
+    credits = " ".join(
+        fold_title(node.text or "") for field in _datafields(record, "200")
+        for node in field.findall("{*}subfield") if node.get("code") in ("f", "g")
+    ).split()
+    graphic_credits = "scenario" in credits and ("dessin" in credits or "dessins" in credits)
+    if not (graphic_genre or graphic_content or graphic_class or graphic_credits):
+        return {}
+    original_french = any(field.get("ind1") == "0" and _subfield(field, "a") == "fre"
+                          for field in _datafields(record, "101"))
+    return {"media_type_hint": "comic", **({"book_category_tag": "BD"} if original_french else {})}
+
+
 def _parse_record(record: ET.Element) -> dict | None:
     """Map one UNIMARC <record> to a metadata dict, or None if it has no title."""
     title_fields = _datafields(record, "200")
@@ -146,6 +177,7 @@ def _parse_record(record: ET.Element) -> dict | None:
 
     result: dict = {"title": title}
     result.update(_volume_fields(record, title_fields[0], title))
+    result.update(_genre_fields(record))
 
     subtitle = _subfield(title_fields[0], "e")
     if subtitle:
@@ -239,11 +271,14 @@ async def lookup(isbn13: str, client: httpx.AsyncClient) -> provider_result.Prov
         for record in root.findall(f".//{{{SRU_NS}}}recordData/{{{MXC_NS}}}record"):
             parsed = _parse_record(record)
             if parsed:
-                if parsed.get("volume_heading") and not any(
+                if (parsed.get("volume_heading") or parsed.get("media_type_hint")) and not any(
                     (isbn.canonical_isbn_pair(_subfield(field, "a") or "") or ("",))[0] == isbn13
                     for tag in ("010", "073") for field in _datafields(record, tag)
                 ):
-                    continue
+                    if parsed.get("volume_heading"):
+                        continue
+                    parsed.pop("media_type_hint", None)
+                    parsed.pop("book_category_tag", None)
                 return provider_result.found("bnf", parsed, status=resp.status_code)
         return provider_result.no_match("bnf", status=resp.status_code)
     except Exception:

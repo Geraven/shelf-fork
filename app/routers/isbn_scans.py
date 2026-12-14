@@ -97,7 +97,8 @@ def capture_scan(payload: Capture):
     pair = isbn.canonical_isbn_pair(payload.isbn)
     if pair is None:
         raise HTTPException(422, "Invalid ISBN")
-    media_type = detect.detect_media_type("isbn", canonical_media_type(payload.media_type), None, None).media_type
+    hint = canonical_media_type(payload.media_type)
+    media_type = "auto" if hint == "auto" else detect.isbn_media_type(hint)
     key = str(payload.capture_key)
     with get_db() as db:
         # Serialize the queue lookup and insertion, including across tabs.
@@ -173,8 +174,9 @@ def _apply(db, row, action, item, metadata, source, hc_ids, refresh, directory):
     if item is None:
         if not metadata:
             return {"status": "not_found"}, None
+        media_type = detect.isbn_media_type(row["media_type"], metadata.get("media_type_hint"))
         if action == "refresh":
-            candidate = book_identity.refresh_candidate(db, row["media_type"], metadata)
+            candidate = book_identity.refresh_candidate(db, media_type, metadata)
             if candidate is False:
                 return {"status": "ambiguous_title"}, None
             if candidate is not None:
@@ -186,7 +188,7 @@ def _apply(db, row, action, item, metadata, source, hc_ids, refresh, directory):
                     item_id if not candidate["cover_path"] else None
                 )
         item_id = items_common._save_item(
-            metadata, row["isbn"], row["media_type"], row["location_id"], source, hc_ids, connection=db,
+            metadata, row["isbn"], media_type, row["location_id"], source, hc_ids, connection=db,
         )
         return {"status": restored_status(item_id, "added"), "item_id": item_id}, item_id
 

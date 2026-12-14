@@ -506,12 +506,15 @@ async def _scan_isbn_inner(request, isbn, media_type, location_id, platform, mod
     with get_db() as db:
         db.execute("BEGIN IMMEDIATE")
         existing = db.execute(
-            "SELECT id, title FROM items_live WHERE isbn = ? AND media_type = ?",
-            (isbn13, media_type),
+            "SELECT id, title, media_type FROM items_live WHERE isbn = ? "
+            "AND (media_type = ? OR (? AND media_type IN ('comic', 'manga'))) "
+            "ORDER BY (media_type = ?) DESC, id LIMIT 1",
+            (isbn13, media_type, hint == "auto", media_type),
         ).fetchone()
         if existing and mode != "wishlist":
             promoted = item_write.promote_wishlisted(db, existing["id"])
     if existing:
+        media_type = existing["media_type"]
         return items_common._duplicate_card(request, templates, isbn13, media_type, existing, promoted, mode, isbn=isbn13, media_type=media_type)
 
     # Get optional metadata-provider credentials — and refuse a stale location
@@ -594,6 +597,10 @@ async def _scan_isbn_inner(request, isbn, media_type, location_id, platform, mod
                 },
             )
 
+        resolved_type = detect.isbn_media_type(hint, metadata.get("media_type_hint"))
+        if resolved_type != media_type:
+            media_type = resolved_type
+            detect_reason = None
         try:
             item_id = items_common._save_item(metadata, isbn13, media_type, location_id,
                                               source, hc_ids, owned=mode != "wishlist")

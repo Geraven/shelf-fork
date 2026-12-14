@@ -78,3 +78,5 @@ Le membre rouvre la file « À traiter », consulte l’ISBN et le traitement ch
 - La capture différée concerne les livres identifiés par ISBN. Elle ne s’applique pas aux autres codes-barres ni aux étiquettes d’exemplaire.
 - « Actualiser » conserve la fiche et son historique, conformément au choix confirmé par Geraven. La couverture et le résumé sont les champs à actualiser.
 - Le rattrapage des fiches déjà importées sans ISBN est une opération distincte. Il repose sur les catalogues éditeurs et sur la validation des éditions.
+
+Le type automatique reste dans la file jusqu’au traitement. Une notice de l’ISBN exact peut classer une bande dessinée ou un manga hors des romans. Un type saisi manuellement et le type d’une fiche existante sont préservés.

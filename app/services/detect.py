@@ -314,6 +314,13 @@ def _category_decides_cd(category: str) -> bool:
     return "music cd" in category.lower()
 
 
+def isbn_media_type(hint, metadata_type=None) -> str:
+    """Use an edition's verified format only for an automatic ISBN scan."""
+    if hint == "auto" and metadata_type in ("comic", "manga"):
+        return metadata_type
+    return detect_media_type("isbn", hint, None, None).media_type
+
+
 def detect_media_type(
     barcode_type: str, hint: str, title: str | None, category: str | None,
 ) -> Detection:

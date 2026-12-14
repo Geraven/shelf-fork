@@ -8,3 +8,5 @@
 - Isoler la pause Google Books par clé et distinguer les limites de requêtes dans la file. Tester les appels JSON et binaires soumis à la même pause.
 - Après une recherche BnF sans notice, utiliser le service ISBN du Sudoc et vérifier les identifiants de la notice UNIMARC avant de retenir ses champs. Pour les fiches existantes, employer le Sudoc pour les détails manquants de la même édition.
 - Vérifier les droits, la reprise, les doublons, l’actualisation partielle et le parcours Chromium avec un rappel caméra simulé.
+
+Conserver le choix automatique dans la file et exploiter les indices de genre explicites des notices ISBN. Réutiliser les catégories et les tags du catalogue afin que les albums franco-belges déjà vérifiés apparaissent dans la vue BD.

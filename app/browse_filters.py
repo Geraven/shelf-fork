@@ -334,18 +334,17 @@ BOOK_GROUPS = {"books": N_("Books"), "bd": N_("Franco-Belgian comics"),
                "comics": N_("Comic books"), "manga": N_("Mangas")}
 SERIES_SCOPES = {"series": N_("Series"), "standalone": N_("Standalone titles")}
 
-# Photo imports can store comics as books and record their format as a tag.
+# Keep explicit category tags on both legacy imports and native comic records.
 _BOOK_GROUP = """
 CASE
     WHEN i.media_type = 'manga' THEN 'manga'
-    WHEN i.media_type = 'comic' THEN 'comics'
-    WHEN i.media_type IN ('book', 'ebook', 'audiobook') THEN COALESCE((
+    WHEN i.media_type IN ('book', 'ebook', 'audiobook', 'comic') THEN COALESCE((
         SELECT CASE LOWER(t.name) WHEN 'bd' THEN 'bd'
             WHEN 'comic' THEN 'comics' WHEN 'comics' THEN 'comics' ELSE 'manga' END
         FROM item_tags it JOIN tags_live t ON t.id = it.tag_id
         WHERE it.item_id = i.id AND LOWER(t.name) IN ('bd','comic','comics','manga','mangas')
         ORDER BY CASE LOWER(t.name) WHEN 'bd' THEN 1 ELSE 0 END, t.id LIMIT 1
-    ), 'books')
+    ), CASE WHEN i.media_type = 'comic' THEN 'comics' ELSE 'books' END)
 END
 """
 _SERIES_NAME = "TRIM(COALESCE(i.series_name, ''))"

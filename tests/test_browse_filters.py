@@ -313,3 +313,17 @@ def test_rider_is_not_a_filter():
     assert "all_libraries" not in [c["name"] for c in bf.client_config()]
     assert "all_libraries" not in bf.querystring({"all_libraries": "1"})
     assert "all_libraries" not in bf.values_from({"all_libraries": "1"})
+
+
+def test_book_group_honours_the_franco_belgian_tag_on_a_native_comic(db):
+    from app.services.tags import attach_tags
+    from tests.conftest import _insert_item
+
+    bd = _insert_item(db, title="Album franco-belge", isbn=None, media_type="comic")
+    comic = _insert_item(db, title="Album américain", isbn=None, media_type="comic")
+    manga = _insert_item(db, title="Album japonais", isbn=None, media_type="manga")
+    novel = _insert_item(db, title="Roman", isbn=None, media_type="book")
+    attach_tags(db, bd, ["BD"])
+    for category, expected in (("bd", bd), ("comics", comic), ("manga", manga), ("books", novel)):
+        condition, args = bf._book_group(category)
+        assert [row["id"] for row in db.execute(f"SELECT i.id FROM items_live i WHERE {condition}", args)] == [expected]
