@@ -978,6 +978,7 @@ async def search_items(
         "page": page,
         "total": total,
         "has_filters": browse_filters.has_active_filters(values), "active_sort": sort,
+        "browse_item_query": nav.browse_item_query(values, request.query_params),
         "seven_days_ago": (datetime.now(tz=None) - timedelta(days=7)).strftime("%Y-%m-%d"),
     }
     ctx.update(cross_library.browse_context(request.state.user, request.query_params, values["q"], page))

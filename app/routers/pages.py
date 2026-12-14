@@ -249,6 +249,7 @@ async def browse(
         "initial_query": values["q"],
         "author_filter_label": author_filter_label,
         "initial_filters": {name: values[name] for name in browse_filters.FILTER_NAMES},
+        "browse_item_query": nav.browse_item_query(values, request.query_params),
         "book_groups": browse_filters.BOOK_GROUPS,
         "series_scopes": browse_filters.SERIES_SCOPES,
     }

@@ -33,7 +33,7 @@ import sqlite3
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse
 
-from app import i18n, row_ids
+from app import i18n, nav, row_ids
 from app.auth import require_role
 from app.database import get_db
 from app.routers import items_common
@@ -82,6 +82,7 @@ def _render_block(request: Request, db, item_id: int):
         {
             "item_id": item_id,
             "item": _item_with_location(db, item_id),
+            "back": nav.item_back(nav.item_page_params(request, item_id) or {}, db=db),
             "copies": item_copies.copies_for_item(db, item_id),
             "locations": _all_locations(db),
         },

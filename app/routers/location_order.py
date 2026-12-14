@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from app.row_ids import RowId
-from app import i18n
+from app import i18n, nav
 from app.auth import require_role
 from app.database import get_db
 from app.services import location_order as order_svc
@@ -22,7 +22,7 @@ async def locate_copy(request: Request, item_id: RowId, copy_id: RowId,
     if context is None:
         return HTMLResponse(i18n.gettext("Copy not found"), status_code=404)
     return request.app.state.templates.TemplateResponse(
-        request, "copy_locator.html", context,
+        request, "copy_locator.html", {**context, "back": nav.item_back(request.query_params)},
     )
 
 
@@ -54,6 +54,7 @@ async def arrange_location(
             "children": [dict(row) for row in children],
             "copies": copies,
             "can_edit": user["role"] in {"admin", "editor"},
+            "can_open_settings": user["role"] == "admin" or user.get("is_server_admin", False),
         },
     )
 

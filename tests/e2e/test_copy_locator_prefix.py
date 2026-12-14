@@ -10,7 +10,7 @@ pytestmark = pytest.mark.e2e
 
 
 def test_locator_under_mount(server, browser):
-    item = insert_item(server['data_dir'], title='Mounted copy')
+    item = insert_item(server['data_dir'], title='Mounted copy', series_name='Mounted shelf')
     conn = sqlite3.connect(str(server['data_dir'] / 'shelf.db'))
     try:
         copy = conn.execute('INSERT INTO item_copies (item_id, copy_number, is_primary) VALUES (?, 1, 1)', (item,)).lastrowid
@@ -20,12 +20,15 @@ def test_locator_under_mount(server, browser):
     context = browser.new_context(locale='en-US')
     try:
         page = _login(context, server)
-        page.goto(f"{server['url']}/item/{item}")
+        query = "?from=books&series_scope=series&via_series=Mounted+shelf"
+        page.goto(f"{server['url']}/item/{item}{query}")
         page.get_by_test_id(f'locate-copy-{copy}').click()
-        page.wait_for_url(f"{server['url']}/item/{item}/copies/{copy}/locate")
+        page.wait_for_url(f"{server['url']}/item/{item}/copies/{copy}/locate{query}")
         expect(page.get_by_text('No recorded location', exact=True)).to_be_visible()
         page.get_by_role('link', name='Back to item', exact=True).click()
-        page.wait_for_url(f"{server['url']}/item/{item}#copy-{copy}")
+        page.wait_for_url(f"{server['url']}/item/{item}{query}#copy-{copy}")
+        page.get_by_test_id("item-back").click()
+        page.wait_for_url(f"{server['url']}/series/Mounted%20shelf?from=books&series_scope=series")
         assert_page_clean(page)
     finally:
         context.close()

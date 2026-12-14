@@ -29,7 +29,7 @@
                         {% if item.authors %}<p class="text-shelf-accent2 mt-1">{{ item.authors }}</p>{% endif %}
                     </div>
                     <div class="flex gap-2 shrink-0">
-                        <a href="{{ base_path }}/item/{{ item.id }}" class="px-3 py-2 bg-shelf-bg border border-shelf-border rounded-lg text-sm text-shelf-muted hover:text-shelf-text">{{ _('Catalogue item') }}</a>
+                        <a href="{{ base_path }}/item/{{ item.id }}?from=music&amp;release_item_id={{ item.id }}" class="px-3 py-2 bg-shelf-bg border border-shelf-border rounded-lg text-sm text-shelf-muted hover:text-shelf-text">{{ _('Catalogue item') }}</a>
                         {% if release and user and user.role in ('admin', 'editor') %}
                         <form method="post" action="{{ base_path }}/api/music/items/{{ item.id }}/refresh">
                             <button type="submit" class="px-3 py-2 bg-shelf-accent text-white rounded-lg text-sm">{{ _('Refresh metadata') }}</button>

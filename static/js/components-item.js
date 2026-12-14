@@ -205,8 +205,8 @@ document.addEventListener('alpine:init', function () {
                         // regroup client-side (same call bulkUpdate() makes).
                         if (self.onPage) {
                             const origin = rootEl.dataset.seriesOrigin;
-                            const path = '/series/' + encodeURIComponent(d.name) + (origin ? '?' + origin : '');
-                            setTimeout(() => { location.href = shelfUrl(path); }, 600);
+                            const destination = shelfUrl('/series/' + encodeURIComponent(d.name)) + (origin ? '?' + origin : '');
+                            setTimeout(() => { location.href = destination; }, 600);
                         } else {
                             setTimeout(() => location.reload(), 600);
                         }

@@ -551,3 +551,26 @@ def test_series_context_survives_cover_upload_and_reading_status_under_ingress(s
         assert urlsplit(page.url).path == f"{PREFIX}/catalogue"
         assert parse_qs(urlsplit(page.url).query) == filters
         assert_page_clean(page)
+
+
+def test_advanced_catalogue_item_returns_to_the_filtered_list(server, browser):
+    title = "Harbour Navigation Probe"
+    item = insert_item(server["data_dir"], isbn="9789020009545", title=title, media_type="book")
+    with browser.new_context(locale="en-US", viewport={"width": 390, "height": 844}) as ctx:
+        page = _login(ctx, server)
+        page.goto(f'{server["url"]}/browse?q=Harbour&media_type_filter=book&sort=title_asc&view=list')
+        row = page.locator(f'tr[data-item-id="{item}"]')
+        expect(row).to_be_visible()
+        with page.expect_navigation():
+            row.get_by_role("link", name=title).press("Enter")
+        item_path = urlsplit(page.url)
+        assert item_path.path == f"{PREFIX}/item/{item}"
+        assert parse_qs(item_path.query)["view"] == ["list"]
+        page.get_by_test_id("item-back").click()
+        expect(row).to_be_visible()
+        target = urlsplit(page.url)
+        assert target.path == f"{PREFIX}/browse"
+        assert parse_qs(target.query) == {
+            "q": ["Harbour"], "media_type_filter": ["book"], "sort": ["title_asc"], "view": ["list"],
+        }
+        assert_page_clean(page)

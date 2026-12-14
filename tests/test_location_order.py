@@ -182,3 +182,17 @@ class TestArrangePageRendering:
         html = viewer_client.get(f"/locations/{location_id}/arrange").text
 
         assert "<img" not in html.split('data-copy-id')[1].split('</div>')[0]
+
+
+def test_location_back_link_respects_parent_and_reader_permissions(viewer_client, db):
+    parent = _location(db, "Bookcase")
+    child = _location(db, "Bookcase / Shelf")
+    db.execute("UPDATE locations SET parent_id = ? WHERE id = ?", (parent, child))
+    db.commit()
+
+    shelf = viewer_client.get(f"/locations/{child}/arrange")
+    assert shelf.status_code == 200
+    assert f'href="/locations/{parent}/arrange" class="library-back"' in shelf.text
+    bookcase = viewer_client.get(f"/locations/{parent}/arrange")
+    assert bookcase.status_code == 200
+    assert f'href="/browse?location_filter={parent}" class="library-back"' in bookcase.text

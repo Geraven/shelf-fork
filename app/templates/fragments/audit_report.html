@@ -19,7 +19,7 @@
             {% if line.deleted %}
             <span class="text-shelf-muted">{{ _('a record since deleted') }}</span>
             {% elif line.item_id %}
-            <a href="{{ base_path }}/item/{{ line.item_id }}?from=audits" class="hover:text-shelf-accent2">{{ line.title or "Untitled" }}</a>
+            <a href="{{ base_path }}/item/{{ line.item_id }}?from=audits&amp;audit_id={{ session.id }}" class="hover:text-shelf-accent2">{{ line.title or "Untitled" }}</a>
             {% else %}
             <span>{{ line.title or line.raw_code }}</span>
             {% endif %}

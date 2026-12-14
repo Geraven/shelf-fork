@@ -30,8 +30,10 @@ def test_unconfigured_instance_hides_intake_and_discover(live_server, nav_page):
     nav_page.get_by_test_id("library-tools-button").click()
     for key in ("browse", "store", "stats"):
         expect(nav_page.locator(f'[data-nav-tab="{key}"]')).to_be_visible()
-    for key in ("intake", "discover", "series"):
+    for key in ("intake", "discover"):
         expect(nav_page.locator(f'[data-nav-tab="{key}"]')).to_have_count(0)
+    expect(nav_page.get_by_test_id("library-main-nav").locator('[data-nav-tab="series"]')).to_be_visible()
+    expect(nav_page.get_by_test_id("library-tools-panel").locator('[data-nav-tab="series"]')).to_have_count(0)
 
 
 def test_hardcover_token_shows_discover_without_restart(live_server, nav_page):

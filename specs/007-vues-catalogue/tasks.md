@@ -53,5 +53,7 @@ Validation locale de la phase 7. Le parcours Romans → La Reine Faucon → Le F
 ## Phase 8 — Parcours transversaux
 
 - [x] T020 Rétablir les retours des fiches ouvertes depuis les outils, le journal et les vues de suivi.
-- [ ] T021 Préserver le contexte du catalogue avancé et le retour depuis la localisation physique.
-- [ ] T022 Parcourir les fonctions principales et vérifier les regressions sous Ingress.
+- [x] T021 Préserver le contexte du catalogue avancé et le retour depuis la localisation physique.
+- [x] T022 Parcourir les fonctions principales et vérifier les régressions sous Ingress.
+
+Validation de la phase 8 sous Chromium et Ingress simulé. La passe de 156 scénarios a couvert la navigation, le catalogue, les séries, les fiches, les exemplaires, le journal, les prêts, la qualité, le rangement et le mode librairie. Les parcours modifiés et les deux scénarios à remettre en phase avec le menu et la pagination ont été rejoués. Les tests serveur vérifient aussi les vues spécialisées d’inventaire, de musique et de périodiques.

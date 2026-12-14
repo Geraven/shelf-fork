@@ -243,7 +243,8 @@ def test_catalogue_review_from_tools_shows_incomplete_titles_and_editions(live_s
     data = live_server["data_dir"]
     suffix = uuid.uuid4().hex[:8]
     edition_title = f"Edition probe {suffix}"
-    incomplete_title = f"Imported probe {suffix}"
+    # The incomplete view is alphabetical and paginated on the shared server.
+    incomplete_title = f"000 Imported probe {suffix}"
     first = insert_item(data, title=edition_title, authors="Author Probe", isbn="9780141439587")
     second = insert_item(data, title=edition_title, authors="Author Probe", isbn="9780345458377")
     incomplete = insert_item(data, title=incomplete_title, authors="Author Probe", isbn=None)
@@ -263,7 +264,12 @@ def test_catalogue_review_from_tools_shows_incomplete_titles_and_editions(live_s
         section.get_by_role("link", name="ISBN", exact=True).click()
         entry = pg.get_by_test_id("incomplete-entry").filter(has_text=incomplete_title)
         expect(entry).to_contain_text("Missing: ISBN")
-        expect(entry.get_by_role("link")).to_have_attribute("href", f"/item/{incomplete}/edit")
+        edit = entry.get_by_role("link")
+        expect(edit).to_have_attribute("href", f"/item/{incomplete}/edit?from=duplicates&field=isbn")
+        edit.click()
+        pg.get_by_role("link", name="Back to item").click()
+        pg.get_by_test_id("item-back").click()
+        expect(pg.get_by_test_id("incomplete-entry").filter(has_text=incomplete_title)).to_be_visible()
         expect(pg.get_by_test_id("library-main-nav")).to_be_visible()
         assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth")
         assert_page_clean(pg)

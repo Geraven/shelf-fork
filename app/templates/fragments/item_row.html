@@ -11,6 +11,7 @@
    both of which throw under the CSP build (G5).
 
    This file is included once per row, so keep it cheap. #}
+{% set item_suffix = item.id ~ ('?' ~ browse_item_query if browse_item_query else '') %}
 {% set col_class = {
     'author': 'text-shelf-muted text-sm truncate max-w-[200px]',
     'status': '',
@@ -23,7 +24,8 @@
 } %}
 <tr class="border-b border-shelf-border hover:bg-shelf-hover/50 transition-colors cursor-pointer"
     data-item-id="{{ item.id }}"
-    @click="openOrToggle({{ item.id }}, '{{ base_path }}/item/{{ item.id }}', $event)"
+    data-item-url="{{ base_path }}/item/{{ item_suffix }}"
+    @click="openOrToggle({{ item.id }}, $el.dataset.itemUrl, $event)"
     :class="selectedIds.includes({{ item.id }}) ? 'bg-shelf-accent/10' : ''">
     {% for col in browse_columns %}
     {%- if col.name == 'select' %}
@@ -51,7 +53,7 @@
             {% if item.visibility == 'private' %}
             <span class="px-1.5 py-0.5 rounded-sm text-[10px] font-medium bg-shelf-border text-shelf-text shrink-0" data-testid="private-badge">{{ _('Private') }}</span>
             {% endif %}
-            <a href="{{ base_path }}/item/{{ item.id }}" @click.prevent
+            <a href="{{ base_path }}/item/{{ item_suffix }}" @click.prevent
                class="text-shelf-text text-sm font-medium truncate max-w-xs hover:underline">{{ item.title }}</a>
             {% if item.wishlisted %}
             <span class="px-1.5 py-0.5 rounded-sm text-[10px] font-medium bg-shelf-warning/90 text-black shrink-0">{{ _('Wishlist') }}</span>

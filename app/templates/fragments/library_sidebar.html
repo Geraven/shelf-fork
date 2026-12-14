@@ -12,7 +12,7 @@
     <nav class="library-utilities" aria-label="{{ _('Tools') }}">
         {% for tab in nav_tabs if tab.key == 'scan' %}
         <a href="{{ base_path }}/scan" class="library-utility" data-nav-tab="scan"
-           {% if request.url.path == tab.path %}aria-current="page"{% endif %}>
+           {% if request.url.path == tab.path or library_section == tab.key %}aria-current="page"{% endif %}>
             {{ library_icon('scan') }}{{ _('Scan') }}
         </a>
         {% endfor %}
@@ -22,7 +22,7 @@
             <div class="library-tools-links" data-testid="library-tools-panel">
                 {% for tab in nav_tabs if tab.menu|default('') != 'account' and tab.key not in ('scan', 'series') %}
                 <a href="{{ base_path }}{{ tab.path }}" data-nav-tab="{{ tab.key }}"
-                   {% if request.url.path == tab.path %}aria-current="page"{% endif %}>
+                   {% if request.url.path == tab.path or library_section == tab.key %}aria-current="page"{% endif %}>
                     {% if tab.key == 'browse' %}{{ _('Advanced catalogue') }}
                     {% else %}{{ _(tab.label) }}{% endif %}
                 </a>

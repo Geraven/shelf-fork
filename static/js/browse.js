@@ -41,6 +41,8 @@ function browsePage() {
             // first rather than being populated lazily.
             this.visibleCols = this.loadColumns();
             this.searchQuery = this.$el.dataset.initialQuery || '';
+            const view = new URLSearchParams(location.search).get('view');
+            if (view === 'grid' || view === 'list') this.viewMode = view;
             // Returning to a bare /browse re-applies the last filter set.
             // Falls through to the sort-only restore when there's nothing stored
             // (sessionStorage is per-tab, so a new tab always lands here).
@@ -484,8 +486,12 @@ function browsePage() {
         // anchor markup, which never reaches this handler).
         openOrToggle(id, url, event) {
             if (this.selectMode) { this.toggleItem(id); return; }
-            if (event && (event.ctrlKey || event.metaKey)) window.open(url, '_blank');
-            else window.location = url;
+            const destination = new URL(url, location.href);
+            if (destination.searchParams.get('from') === 'browse') {
+                destination.searchParams.set('view', this.viewMode);
+            }
+            if (event && (event.ctrlKey || event.metaKey)) window.open(destination, '_blank', 'noopener');
+            else window.location = destination;
         },
 
         toggleItem(id) {

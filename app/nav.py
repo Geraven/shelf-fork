@@ -20,7 +20,8 @@ from app import browse_filters
 
 from app.features import FEATURES, feature_enabled
 from app.i18n import N_
-from app.services import series_names
+from app.row_ids import SQLITE_INT_MAX
+from app.services import browse_query, series_names
 
 logger = logging.getLogger(__name__)
 
@@ -300,6 +301,7 @@ def nav_row(tabs: list[dict]) -> list[dict]:
 BACK_TARGETS = {
     "recent": ("/", N_("Recently added")),
     "catalogue": ("/catalogue", N_("Back to collection")),
+    "browse": ("/browse", N_("Advanced catalogue")),
     "books": ("/catalogue?book_group=books", N_("Novels")),
     "bd": ("/catalogue?book_group=bd", N_("Franco-Belgian comics")),
     "comics": ("/catalogue?book_group=comics", N_("Comic books")),
@@ -307,6 +309,7 @@ BACK_TARGETS = {
     "buy": ("/to-buy", N_("To buy")),
     "series": ("/series", N_("Back to series")),
     "stats": ("/stats", N_("Back to stats")),
+    "wrapup": ("/stats/wrapup", N_("Stats")),
     "journal": ("/journal", N_("Journal")),
     "scan": ("/scan", N_("Scan")),
     "intake": ("/intake", N_("Intake")),
@@ -316,6 +319,9 @@ BACK_TARGETS = {
     "gifts": ("/gifts", N_("Gift ideas")),
     "trash": ("/trash", N_("Trash")),
     "audits": ("/audits", N_("Audits")),
+    "location": ("/settings", N_("Locations")),
+    "periodicals": ("/periodicals", N_("Periodicals")),
+    "music": ("/music", N_("Music")),
 }
 DEFAULT_BACK_TARGET = ("/browse", N_("Back to collection"))
 
@@ -358,6 +364,10 @@ def library_back(params, *, default=""):
         state["book_group"] = params["book_group"]
     if key == "series" and params.get("completion") in ("complete", "incomplete"):
         state["completion"] = params["completion"]
+    if key == "wrapup":
+        period = params.get("period", "")
+        if period.isascii() and len(period) in (4, 7) and period.replace("-", "", 1).isdecimal():
+            state["period"] = period
     if key == "journal" and params.get("kind") in ("note", "quote"):
         state["kind"] = params["kind"]
     if key == "duplicates" and params.get("field") in ("title", "authors", "isbn"):
@@ -365,11 +375,33 @@ def library_back(params, *, default=""):
     query = params.get("q", "").strip()[:1000]
     if query and key in (*browse_filters.BOOK_GROUPS, "catalogue", "buy", "series"):
         state["q"] = query
+    path_param = {
+        "location": ("location_id", "/locations/{}/arrange"),
+        "audits": ("audit_id", "/audits/{}"),
+        "periodicals": ("publication_id", "/periodicals/{}"),
+        "music": ("release_item_id", "/music/item/{}"),
+    }.get(key)
+    if path_param:
+        field, path = path_param
+        value = str(params.get(field, ""))
+        if value.isascii() and value.isdecimal() and len(value) <= 19 and 0 < int(value) <= SQLITE_INT_MAX:
+            back["path"] = path.format(value)
+            back["query"] = urlencode({"from": key, field: value})
+            return back
+    if key == "browse":
+        state.update(browse_query.navigation_state(
+            browse_query.read_values(params), all_libraries=params.get("all_libraries") == "1"
+        ))
     if state:
         separator = "&" if "?" in back["path"] else "?"
         back["path"] += separator + urlencode(state)
     back["query"] = urlencode({"from": key, **state}) if key else ""
     return back
+
+
+def browse_item_query(values, params):
+    state = browse_query.navigation_state(values, all_libraries=params.get("all_libraries") == "1")
+    return urlencode({"from": "browse", **state})
 
 
 def item_back(params, *, db=None):

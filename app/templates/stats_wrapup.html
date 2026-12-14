@@ -65,7 +65,7 @@
     <ul class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3" data-testid="wrapup-tiles">
         {% for tile in summary.tiles %}
         <li data-wrapup-tile data-cover="{{ base_path ~ '/' ~ tile.cover_path if tile.cover_path else '' }}" data-title="{{ tile.title }}">{# base-path: ok — the expression starts with base_path; the empty arm stays empty #}
-            <a href="{{ base_path }}/item/{{ tile.id }}?from=stats" class="block">
+            <a href="{{ base_path }}/item/{{ tile.id }}?from=wrapup&amp;period={{ period.key }}" class="block">
                 {# The box owns the shape, so a cover file that 404s leaves an empty
                    tile rather than a collapsed broken image (qa-wrapups Obs 4). #}
                 <div class="w-full aspect-2/3 bg-shelf-hover rounded-sm overflow-hidden" data-cover-shape="{{ cover_shape(tile.media_type) }}">

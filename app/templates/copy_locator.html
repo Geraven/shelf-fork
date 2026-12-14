@@ -2,7 +2,7 @@
 {% block title %}{{ _('Find this copy') }} — Shelf{% endblock %}
 {% block content %}
 <div class="max-w-3xl mx-auto space-y-5 break-words">
-    <a href="{{ base_path }}/item/{{ copy.item_id }}#copy-{{ copy.id }}" class="text-shelf-accent hover:underline">{{ _('Back to item') }}</a>
+    <a href="{{ base_path }}/item/{{ copy.item_id }}{% if back.query %}?{{ back.query }}{% endif %}#copy-{{ copy.id }}" class="text-shelf-accent hover:underline">{{ _('Back to item') }}</a>
     <h1 class="text-2xl font-bold">{{ _('Find this copy') }}</h1>
     <h2 class="text-lg">{{ copy.title }} — #{{ copy.copy_number }}</h2>
     <p class="text-shelf-muted">{{ _('This is a recorded catalogue location, not confirmation that the physical copy is there.') }}</p>
@@ -28,7 +28,7 @@
     <ol class="space-y-3" data-copy-window>
         {% for neighbor in window %}
         <li{% if neighbor.copy_id == copy.id %} aria-current="true" class="border border-shelf-accent rounded-lg p-2"{% endif %}>
-            <a class="text-shelf-accent hover:underline" href="{{ base_path }}/item/{{ neighbor.item_id }}/copies/{{ neighbor.copy_id }}/locate">{{ neighbor.title }} — #{{ neighbor.copy_number }}</a>
+            <a class="text-shelf-accent hover:underline" href="{{ base_path }}/item/{{ neighbor.item_id }}/copies/{{ neighbor.copy_id }}/locate{% if back.query %}?{{ back.query }}{% endif %}">{{ neighbor.title }} — #{{ neighbor.copy_number }}</a>
             <span class="text-sm text-shelf-muted"> · {{ _('Recorded position') }}: {{ neighbor.position_order if neighbor.position_order is not none else _('Not recorded') }}{% if neighbor.position_order is not none and neighbor.position_count > 1 %} · {{ _('Tied position') }}{% endif %}</span>
             {% if neighbor.missing_since %}<span class="text-shelf-error"> · {{ _('missing since %(date)s', date=neighbor.missing_since) }}</span>{% endif %}
         </li>

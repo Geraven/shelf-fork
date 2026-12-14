@@ -1,5 +1,6 @@
 <div class="relative min-w-0">
-<a href="{{ base_path }}/item/{{ item.id }}" class="group relative library-book" data-item-id="{{ item.id }}" @click.prevent="openOrToggle({{ item.id }}, '{{ base_path }}/item/{{ item.id }}', $event)">
+<a href="{{ base_path }}/item/{{ item.id }}{% if browse_item_query %}?{{ browse_item_query }}{% endif %}"
+   class="group relative library-book" data-item-id="{{ item.id }}" @click.prevent="openOrToggle({{ item.id }}, $el.href, $event)">
     <div class="cover-card library-cover"
          data-cover-shape="{{ cover_shape(item.media_type) }}"
          :class="selectedIds.includes({{ item.id }}) ? 'ring-2 ring-shelf-accent' : ''">

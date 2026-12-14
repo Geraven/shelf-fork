@@ -200,7 +200,7 @@ class TestPages:
                          raw_code="9780000300021", result="confirmed")
         db.commit()
         html = editor_client.get(f"/audits/{audit}").text
-        assert html.count('href="/item/%d"' % item) == 1
+        assert html.count(f'href="/item/{item}?from=audits&amp;audit_id={audit}"') == 1
         assert "(2 copies)" in html
 
     def test_an_attacker_controlled_title_is_escaped(self, editor_client, db):

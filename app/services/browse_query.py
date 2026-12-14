@@ -68,6 +68,17 @@ def read_values(query_params) -> dict:
     return values
 
 
+def navigation_state(values, *, all_libraries=False):
+    """Keep the rendered filters and view without sending inactive controls."""
+    state = {f.name: values[f.name][:1000] for f in browse_filters.FILTERS
+             if f.in_url and f.is_active(values[f.name])}
+    if values["view"] in ("grid", "list"):
+        state["view"] = values["view"]
+    if all_libraries:
+        state["all_libraries"] = "1"
+    return state
+
+
 def order_clause(sort: str) -> str:
     """The ORDER BY body for a sort key; unknown keys fall back to newest.
 
