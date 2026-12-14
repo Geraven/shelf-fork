@@ -10385,3 +10385,51 @@ msgstr "在书店查验图书"
 
 msgid "Scan an ISBN to see whether you already own the book, even offline."
 msgstr "扫描 ISBN，查看你是否已拥有这本书。此功能支持离线使用。"
+
+msgid "Recent"
+msgstr "最近"
+
+msgid "Book details updated"
+msgstr "图书详情已更新"
+
+msgid "Catalogue quality"
+msgstr "目录质量"
+
+msgid "Copy barcode labels and shelf audits."
+msgstr "条码标签和书架盘点。"
+
+msgid "Different ISBN editions"
+msgstr "不同 ISBN 的版本"
+
+msgid "How to process ISBN scans"
+msgstr "如何处理 ISBN 扫描"
+
+msgid "ISBN added to the existing entry"
+msgstr "已将 ISBN 添加到现有条目"
+
+msgid "Incomplete entries"
+msgstr "信息不完整的条目"
+
+msgid "Matching entry unclear. Check the title and author before processing this ISBN."
+msgstr "无法确定对应条目。处理此 ISBN 前请核对书名和作者。"
+
+msgid "Missing title"
+msgstr "缺少书名"
+
+msgid "Missing: %(fields)s"
+msgstr "缺少：%(fields)s"
+
+msgid "No new details for this ISBN"
+msgstr "此 ISBN 没有新信息"
+
+msgid "Probably duplicates — check before merging."
+msgstr "可能重复。合并前请核对。"
+
+msgid "Same ISBN or barcode"
+msgstr "相同的 ISBN 或条码"
+
+msgid "Same title and author"
+msgstr "相同的书名和作者"
+
+msgid "These entries share a title and author, but have different ISBNs. Compare them with your physical copies."
+msgstr "这些条目的书名和作者相同，但 ISBN 不同。请与你的实体书核对。"

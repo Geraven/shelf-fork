@@ -10418,3 +10418,51 @@ msgstr "Controllare un libro in libreria"
 
 msgid "Scan an ISBN to see whether you already own the book, even offline."
 msgstr "Scansiona un ISBN per sapere se possiedi già il libro, anche offline."
+
+msgid "Recent"
+msgstr "Recenti"
+
+msgid "Book details updated"
+msgstr "Dettagli del libro aggiornati"
+
+msgid "Catalogue quality"
+msgstr "Qualità del catalogo"
+
+msgid "Copy barcode labels and shelf audits."
+msgstr "Etichette con codice a barre e inventari degli scaffali."
+
+msgid "Different ISBN editions"
+msgstr "Edizioni con ISBN diversi"
+
+msgid "How to process ISBN scans"
+msgstr "Elaborazione delle scansioni ISBN"
+
+msgid "ISBN added to the existing entry"
+msgstr "ISBN aggiunto alla scheda esistente"
+
+msgid "Incomplete entries"
+msgstr "Schede incomplete"
+
+msgid "Matching entry unclear. Check the title and author before processing this ISBN."
+msgstr "La scheda corrispondente è incerta. Controlla il titolo e l’autore prima di elaborare questo ISBN."
+
+msgid "Missing title"
+msgstr "Titolo mancante"
+
+msgid "Missing: %(fields)s"
+msgstr "Campi mancanti: %(fields)s"
+
+msgid "No new details for this ISBN"
+msgstr "Nessun nuovo dato per questo ISBN"
+
+msgid "Probably duplicates — check before merging."
+msgstr "Possibili duplicati. Verifica le schede prima di unirle."
+
+msgid "Same ISBN or barcode"
+msgstr "Stesso ISBN o codice a barre"
+
+msgid "Same title and author"
+msgstr "Stesso titolo e autore"
+
+msgid "These entries share a title and author, but have different ISBNs. Compare them with your physical copies."
+msgstr "Queste schede hanno lo stesso titolo e autore, ma ISBN diversi. Confrontale con le tue copie fisiche."

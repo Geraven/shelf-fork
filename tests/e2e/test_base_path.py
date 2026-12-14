@@ -119,6 +119,36 @@ def test_home_search_keeps_the_selected_book_category_and_series_scope(server, b
         ctx.close()
 
 
+@pytest.mark.parametrize("width", (320, 390))
+def test_mobile_library_tabs_stay_in_one_row_under_ingress(server, browser, width):
+    ctx = browser.new_context(locale="fr-BE", viewport={"width": width, "height": 844})
+    try:
+        page = _login(ctx, server)
+        nav = page.get_by_test_id("library-main-nav")
+        links = nav.get_by_role("link")
+        expect(links).to_have_count(6)
+        sizes = [link.bounding_box() for link in links.all()]
+        assert {box["y"] for box in sizes} == {sizes[0]["y"]}
+        assert all(box["height"] >= 44 and box["width"] >= 44 for box in sizes)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        expect(nav.get_by_text("Récents", exact=True)).to_be_visible()
+        if width == 390:
+            assert nav.evaluate("(el) => el.scrollWidth <= el.clientWidth")
+
+        last = nav.get_by_role("link", name="À acheter")
+        last.focus()
+        page.keyboard.press("Enter")
+        page.wait_for_url(server["url"] + "/to-buy")
+        expect(last).to_have_attribute("aria-current", "page")
+        tab, strip = last.bounding_box(), nav.bounding_box()
+        assert tab["x"] >= strip["x"] - 1
+        assert tab["x"] + tab["width"] <= strip["x"] + strip["width"] + 1
+        expect(last).to_have_css("background-color", "rgba(0, 0, 0, 0)")
+        assert_page_clean(page)
+    finally:
+        ctx.close()
+
+
 @pytest.mark.parametrize("width", (390, 1440))
 def test_tools_and_administration_share_library_navigation_under_ingress(server, browser, width):
     ctx = browser.new_context(locale="fr-BE", viewport={"width": width, "height": 844})

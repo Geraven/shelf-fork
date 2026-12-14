@@ -46,9 +46,12 @@
                  "duplicate": _("Book already in the library. Choose how to process this scan."),
                  "copy_added": _("Copy added"),
                  "updated": _("Cover and synopsis updated"),
+                 "detailsUpdated": _("Book details updated"),
+                 "linked": _("ISBN added to the existing entry"),
+                 "ambiguous_title": _("Matching entry unclear. Check the title and author before processing this ISBN."),
                  "coverUpdated": _("Cover updated"),
                  "descriptionUpdated": _("Synopsis updated"),
-                 "no_update": _("No new cover or synopsis for this ISBN"),
+                 "no_update": _("No new details for this ISBN"),
                  "not_found": _("ISBN not found. Enter the book details manually or retry."),
                  "not_owned": _("This item is not owned yet — add a copy once you own it"),
                  "ambiguous": _("Several entries match this ISBN. Choose the correct media type or enter it manually."),
@@ -57,7 +60,7 @@
              } | tojson }}'>
         <div x-show="isbnReady" class="flex flex-wrap items-end gap-4">
             <div class="flex flex-col gap-1 text-sm">
-                <label for="isbn-existing-action">{{ _('If the ISBN is already in the library') }}</label>
+                <label for="isbn-existing-action">{{ _('How to process ISBN scans') }}</label>
                 <select id="isbn-existing-action" x-model="isbnAction" @change="saveIsbnPreference()"
                         :disabled="isbnBusy || isbnCapturing"
                         class="border border-shelf-border rounded-lg bg-shelf-bg px-3 py-2">
@@ -169,7 +172,7 @@
                             </label>
                             <span x-show="scan.capture_key" class="text-xs text-shelf-muted">{{ _('Saving ISBN…') }}</span>
                             <select x-show="!isbnBatchActive && !scan.capture_key" :value="scan.action" @change="setIsbnAction(scan, $event)" :disabled="isbnBusy || isbnCapturing"
-                                    aria-label="{{ _('If the ISBN is already in the library') }}"
+                                    aria-label="{{ _('How to process ISBN scans') }}"
                                     class="border border-shelf-border rounded bg-shelf-bg p-1">
                                 <option value="review">{{ _('Review each scan') }}</option>
                                 <option value="copy">{{ _('Add a copy') }}</option>
@@ -209,7 +212,8 @@
     </section>
 
     <!-- Scan Form -->
-    <form hx-post="{{ base_path }}/api/scan" hx-target="#scan-results" hx-swap="afterbegin" data-after-request="clear-scan-input">
+    <form hx-post="{{ base_path }}/api/scan" hx-target="#scan-results" hx-swap="afterbegin" data-after-request="clear-scan-input"
+          @htmx:confirm="refreshTypedIsbn($event)">
         {# The id is what the manual panel's form pulls in with hx-include:
            the panel lives in its own x-data scope, and a cross-scope Alpine
            read under the CSP build fails silently. #}

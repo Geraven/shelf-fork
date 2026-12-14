@@ -99,6 +99,8 @@
     gap: 0.31rem;
 }
 
+.library-nav-short { display: none; }
+
 .library-nav a,
 .library-utility {
     display: flex;
@@ -537,21 +539,36 @@
     .library-brand-mark .library-icon { width: 1rem; height: 1rem; }
     .library-account [data-testid="account-menu-panel"] { left: -6rem; }
     .library-nav {
+        display: flex;
         grid-column: 1 / -1;
         grid-row: 2;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 0.1875rem;
-        margin-top: 0.375rem;
+        gap: 0.125rem;
+        min-width: 0;
+        margin-top: 0.125rem;
+        overflow-x: auto;
+        scrollbar-width: thin;
+        scrollbar-color: var(--library-border) transparent;
     }
     .library-nav a {
+        flex: none;
         justify-content: center;
-        min-height: 2.625rem;
-        gap: 0.25rem;
-        padding: 0 0.25rem;
-        font-size: 0.75rem;
+        min-width: 2.75rem;
+        min-height: 2.75rem;
+        padding: 0 0.3125rem;
+        border-radius: 0;
+        font-size: 0.875rem;
+        white-space: nowrap;
     }
-    .library-nav a span { white-space: nowrap; }
-    .library-nav a .library-icon { width: 0.9375rem; height: 0.9375rem; }
+    .library-nav .library-icon, .library-nav-long { display: none; }
+    .library-nav-short { display: inline; }
+    .library-nav a:hover { background: transparent; }
+    .library-nav a[aria-current="page"] {
+        background: transparent;
+        color: var(--library-ink);
+        font-weight: 700;
+        box-shadow: inset 0 -2px var(--library-accent);
+    }
+    .library-nav a:focus-visible { outline-offset: -3px; }
     .library-buy-nav { margin: 0; border: 0; }
     .library-utilities { display: flex; flex-wrap: nowrap; gap: 0.1rem; padding: 0; margin: 0; border: 0; }
     .library-utility { padding-inline: 0.3rem; }
@@ -575,5 +592,4 @@
 
 @media (max-width: 345px) {
     .library-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .library-nav a .library-icon { display: none; }
 }

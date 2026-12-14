@@ -237,3 +237,33 @@ def test_long_unbroken_title_stays_inside_the_viewport(live_server, authed_page,
         assert_page_clean(pg)
     finally:
         _cleanup(data_dir, item_ids=(first, second))
+
+
+def test_catalogue_review_from_tools_shows_incomplete_titles_and_editions(live_server, authed_page):
+    data = live_server["data_dir"]
+    suffix = uuid.uuid4().hex[:8]
+    edition_title = f"Edition probe {suffix}"
+    incomplete_title = f"Imported probe {suffix}"
+    first = insert_item(data, title=edition_title, authors="Author Probe", isbn="9780141439587")
+    second = insert_item(data, title=edition_title, authors="Author Probe", isbn="9780345458377")
+    incomplete = insert_item(data, title=incomplete_title, authors="Author Probe", isbn=None)
+    pg = authed_page
+    try:
+        pg.set_viewport_size({"width": 390, "height": 844})
+        pg.goto(live_server["url"] + "/")
+        pg.get_by_test_id("library-tools-button").click()
+        pg.get_by_role("link", name="Catalogue quality").click()
+        group = pg.get_by_test_id("edition-group").filter(has_text=edition_title)
+        expect(group.get_by_role("link")).to_have_count(2)
+        expect(group.get_by_role("button")).to_have_count(0)
+
+        section = pg.locator("#incomplete")
+        section.get_by_role("link", name="ISBN", exact=True).click()
+        entry = pg.get_by_test_id("incomplete-entry").filter(has_text=incomplete_title)
+        expect(entry).to_contain_text("Missing: ISBN")
+        expect(entry.get_by_role("link")).to_have_attribute("href", f"/item/{incomplete}/edit")
+        expect(pg.get_by_test_id("library-main-nav")).to_be_visible()
+        assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert_page_clean(pg)
+    finally:
+        _cleanup(data, item_ids=(first, second, incomplete))

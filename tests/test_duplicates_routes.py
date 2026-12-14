@@ -1,6 +1,6 @@
 """The Duplicates page and its dismiss API (app/routers/duplicates.py).
 
-Admin only, Collector tools. The client is `fetch`, so refusals answer 200
+Admin only, independent of Collector tools. The client is `fetch`, so refusals answer 200
 with `{"ok": false, "message": …}` and nothing is written.
 """
 
@@ -9,7 +9,7 @@ import pytest
 from app.services import duplicates, item_copies, item_write
 from tests.conftest import _insert_item
 from tests.test_audits_routes import _first_endpoint
-from tests.test_features_gate import NAV, assert_disabled_page, off
+from tests.test_features_gate import off
 
 
 def _book(db, title, **kw):
@@ -151,17 +151,14 @@ class TestAccess:
             assert resp.status_code == 303, method
             assert resp.headers["location"] == "/login"
 
-    def test_feature_off(self, admin_client, db):
+    def test_catalogue_review_stays_available_with_collector_tools_off(self, admin_client, db):
         a, b = _book(db, "Twin"), _book(db, "Twin")
         db.commit()
         off("collector")
-        assert_disabled_page(admin_client.get("/duplicates", headers=NAV),
-                             "Collector tools", enable_form=True)
-        for method in ("POST", "DELETE"):
-            resp = _dismiss(admin_client, [a, b], method)
-            assert resp.status_code == 403
-            assert resp.json()["error"] == "feature_disabled"
-        assert _dismissals(db) == []
+        page = admin_client.get("/duplicates")
+        assert page.status_code == 200 and 'id="incomplete"' in page.text
+        assert _dismiss(admin_client, [a, b]).json()["ok"]
+        assert _dismiss(admin_client, [a, b], "DELETE").json()["ok"]
 
     def test_csrf_header_is_required(self, admin_client, db):
         a, b = _book(db, "Twin"), _book(db, "Twin")

@@ -474,6 +474,24 @@ function scanPage() {
             if (await this.captureIsbn(code, true)) this.isbnManual = '';
         },
 
+        async refreshTypedIsbn(event) {
+            if (!this.isbnReady || this.mode !== 'add' || this.isbnAction !== 'refresh') return;
+            const form = event.currentTarget;
+            if (event.detail.elt !== form) return;
+            const input = form.elements.namedItem('isbn');
+            if (!input) return;
+            const code = input.value.toUpperCase().replace(/[-\s]/g, '');
+            if (!this.isIsbnBarcode(code)) return;
+
+            // A typed ISBN or a keyboard scanner must use the same receipt as the camera.
+            event.preventDefault();
+            if (this.isbnBusy) return;
+            this.isbnCodeInFrame = '';
+            if (await this.captureIsbn(code, false) && input.value.toUpperCase().replace(/[-\s]/g, '') === code) {
+                input.value = '';
+            }
+        },
+
         isIsbnBarcode(code) {
             return /^(?:\d{9}[\dX]|97[89]\d{10})$/.test(code);
         },
@@ -806,6 +824,7 @@ function scanPage() {
         isbnResultLabel(result) {
             if (!result) return '';
             if (result.status === 'updated') {
+                if (result.details) return this.isbnLabels.detailsUpdated;
                 if (result.cover && result.description) return this.isbnLabels.updated;
                 return result.cover ? this.isbnLabels.coverUpdated : this.isbnLabels.descriptionUpdated;
             }
@@ -817,7 +836,7 @@ function scanPage() {
             var visible = this.isbnScans.find(entry => entry.id === scan.id);
             if (visible) visible.result = result;
             this.isbnNotice = scan.isbn + ' · ' + this.isbnResultLabel(result);
-            if (['added', 'restored', 'copy_added', 'updated', 'promoted', 'discarded'].includes(result.status)) {
+            if (['added', 'restored', 'copy_added', 'updated', 'linked', 'promoted', 'discarded'].includes(result.status)) {
                 this.isbnScans = this.isbnScans.filter(entry => entry.id !== scan.id);
                 this.isbnResults.unshift({ id: scan.id, isbn: scan.isbn, result: result });
             }

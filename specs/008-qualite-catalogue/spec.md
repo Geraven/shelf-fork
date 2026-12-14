@@ -1,0 +1,6 @@
+# Qualité du catalogue et actualisation des ISBN
+
+- FR-001 : En mode Actualiser la fiche, rechercher d’abord l’édition par ISBN. Pour un ISBN absent du catalogue, réutiliser une fiche physique sans ISBN si le titre complet et l’auteur concordent et que la cible est unique. Si l’auteur de la fiche manque, permettre son ajout lorsque le titre identifie une seule fiche sans ISBN et que la source fournit l’auteur.
+- FR-002 : Préserver chaque ISBN existant. Si le titre et l’auteur concordent mais que l’édition enregistrée a déjà un autre ISBN, créer une fiche pour le nouvel ISBN. Une identité incertaine doit rester dans la file et ne doit modifier aucune fiche.
+- FR-003 : Conserver les exemplaires, le rangement et les informations saisies. Renseigner les champs manquants disponibles pour l’édition, notamment le titre, l’auteur, l’année de parution, l’éditeur et la pagination. Les modes de vérification et d’ajout de copies gardent leur fonctionnement.
+- FR-004 : Dans Outils, le propriétaire peut voir les correspondances entre fiches avec et sans ISBN, les éditions identifiées par des ISBN différents et les fiches où il manque un titre, un auteur ou un ISBN. Il peut ouvrir la fiche à corriger. Aucune fusion n’est automatique.

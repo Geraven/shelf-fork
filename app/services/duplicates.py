@@ -7,7 +7,8 @@ Two keys, both read through ``items_live`` and computed per request:
   what puts a pre-#20 row holding a UPC in ``isbn`` beside its correctly filed
   twin, which ``canonical_isbn_pair`` would reject as a non-ISBN.
 - **title_author** (probable) — ``(fold_title(title), first author's
-  name_key, media_type)``, only among rows with no identifier at all.
+  name_key, media_type)`` for unnumbered rows, including a matching
+  identified edition when there is only one possible ISBN.
 
 Invariants the page and its tests rest on:
 
@@ -15,9 +16,8 @@ Invariants the page and its tests rest on:
   are Related Media, not duplicates.
 - The periodical and music families take no part — their identity lives on
   issue and release records, not on the item row.
-- A title group never holds a row that has an identifier: two rows with
-  different ISBNs and one title are two editions, the case a
-  ``(title, media_type)`` unique index was rejected over.
+- Different ISBNs stay out of any merge group based on a title.
+  They appear in the read-only edition comparison.
 - An empty fold never groups. ``fold_title`` maps every CJK title to ``""``;
   grouping on it would make one "duplicate" of every such title.
 - Nothing is cached and no key is stored (G13, G57). The page is opened
@@ -37,8 +37,8 @@ import json
 from dataclasses import dataclass
 from itertools import combinations
 
-from app.config import MUSIC_MEDIA_TYPES, PERIODICAL_MEDIA_TYPES
-from app.services import authors, item_merge
+from app.config import BOOK_MEDIA_TYPES, MUSIC_MEDIA_TYPES, PERIODICAL_MEDIA_TYPES
+from app.services import authors, book_identity, isbn, item_merge
 from app.services.isbn import to_isbn13
 from app.services.title_match import fold_title
 
@@ -203,7 +203,17 @@ def groups(db, *, cap: int = 200) -> tuple[list[Group], list[Group], dict]:
     keyed = {row["id"]: identifier_key(row) for row in rows}
     by_identifier = _collect(rows, lambda r: (keyed[r["id"]], r["media_type"])
                              if keyed[r["id"]] else None)
-    by_title = _collect([r for r in rows if keyed[r["id"]] is None], title_author_key)
+    by_title = {}
+    for key, bucket in _collect(rows, title_author_key).items():
+        unnumbered = [row for row in bucket if keyed[row["id"]] is None]
+        numbered = [
+            row for row in bucket
+            if row["media_type"] in BOOK_MEDIA_TYPES and _canonical_isbn(row)
+        ]
+        if unnumbered and key[1] and len({_canonical_isbn(row) for row in numbered}) == 1:
+            unnumbered += numbered
+        if len(unnumbered) > 1:
+            by_title[key] = unnumbered
 
     dismissed = _dismissed(db)
     ident = _visible(by_identifier, dismissed)
@@ -239,6 +249,48 @@ def groups(db, *, cap: int = 200) -> tuple[list[Group], list[Group], dict]:
         ]
 
     return build("identifier", ident), build("title_author", title), hidden
+
+
+def _canonical_isbn(row):
+    for value in (row["isbn"], row["isbn10"]):
+        pair = isbn.canonical_isbn_pair(value) if value else None
+        if pair:
+            return pair[0]
+    return None
+
+
+def catalogue_review(db, field, page, page_size=50):
+    """Report different editions and incomplete ISBN-bearing media."""
+    rows = db.execute(
+        "SELECT id, title, authors, media_type, isbn, isbn10, publisher, publish_year FROM items_live "
+        "ORDER BY title COLLATE NOCASE, id"
+    ).fetchall()
+    books = [row for row in rows if row["media_type"] in BOOK_MEDIA_TYPES]
+    editions = []
+    for key, bucket in _collect(books, title_author_key).items():
+        if not key[1]:
+            continue
+        identified = [
+            {**dict(row), "canonical_isbn": code}
+            for row in bucket if (code := _canonical_isbn(row))
+        ]
+        if len({row["canonical_isbn"] for row in identified}) > 1:
+            editions.append(identified)
+
+    missing = []
+    for row in books:
+        fields = (
+            ("title", not book_identity.has_title(row["title"])),
+            ("authors", not book_identity.author_key(row["authors"])),
+            ("isbn", _canonical_isbn(row) is None),
+        )
+        absent = tuple(name for name, empty in fields if empty)
+        if absent and (not field or field in absent):
+            missing.append({"item": row, "fields": absent})
+    pages = max(1, (len(missing) + page_size - 1) // page_size)
+    page = min(page, pages)
+    start = (page - 1) * page_size
+    return editions, missing[start:start + page_size], page, pages
 
 
 def dismissed_pairs(db, limit: int = 200) -> list[dict]:

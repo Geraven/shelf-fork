@@ -10,9 +10,8 @@ One page and two API routes over `app/services/duplicates.py`:
 
 The merge itself is the existing `POST /api/items/merge`; the page's script
 calls it directly. That route is admin, so these are **admin** too, unlike
-their Labels and Audits siblings: an editor shown the finder would meet a
-button they cannot press. Every route declares `require_role("admin")`
-**then** `require_feature("collector")`, the order the registry lint checks.
+Labels and Audits: an editor shown the finder would meet a button they
+cannot press. Catalogue review is available independently of those tools.
 
 The client is `fetch`, not htmx, so a refusal answers **200** with
 `{"ok": false, "message": …}` — the merge route's own shape — and the script
@@ -20,12 +19,14 @@ shows the message. Both writes take `BEGIN IMMEDIATE` first (G18) and nothing
 logs under it (G3).
 """
 
-from fastapi import APIRouter, Depends, Request
+from typing import Literal
+
+from fastapi import APIRouter, Depends, Query, Request
 
 from app.auth import require_role
 from app.config import MEDIA_TYPES
 from app.database import get_db
-from app.features import require_feature
+from app.i18n import N_
 from app.services import duplicates, item_merge
 
 page_router = APIRouter()
@@ -35,21 +36,28 @@ router = APIRouter(prefix="/api/duplicates")
 @page_router.get("/duplicates")
 async def duplicates_page(
     request: Request,
+    field: Literal["", "title", "authors", "isbn"] = "",
+    page: int = Query(1, ge=1),
     _=Depends(require_role("admin")),
-    __=Depends(require_feature("collector")),
 ):
     with get_db() as db:
         identifier, title_author, hidden = duplicates.groups(db)
         dismissed = duplicates.dismissed_pairs(db)
+        editions, incomplete, page, pages = duplicates.catalogue_review(db, field, page)
     return request.app.state.templates.TemplateResponse(
         request, "duplicates.html", {
             "lists": (
-                ("identifier", "Same ISBN or barcode", None, identifier),
-                ("title_author", "Same title and author",
-                 "Probably duplicates — check before merging.", title_author),
+                ("identifier", N_("Same ISBN or barcode"), None, identifier),
+                ("title_author", N_("Same title and author"),
+                 N_("Probably duplicates — check before merging."), title_author),
             ),
             "hidden": hidden,
             "dismissed": dismissed,
+            "editions": editions,
+            "incomplete": incomplete,
+            "field": field,
+            "page": page,
+            "pages": pages,
             "media_types": MEDIA_TYPES,
             "fillable": sorted(item_merge.MERGE_FILLABLE),
             "max_ids": duplicates.MAX_IDS,
@@ -70,7 +78,6 @@ async def _ids(request: Request, *, exact: int | None = None) -> list[int] | str
 async def dismiss(
     request: Request,
     _=Depends(require_role("admin")),
-    __=Depends(require_feature("collector")),
 ):
     ids = await _ids(request)
     if isinstance(ids, str):
@@ -88,7 +95,6 @@ async def dismiss(
 async def restore(
     request: Request,
     _=Depends(require_role("admin")),
-    __=Depends(require_feature("collector")),
 ):
     ids = await _ids(request, exact=2)
     if isinstance(ids, str):

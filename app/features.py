@@ -367,11 +367,11 @@ FEATURES: dict[str, Feature] = {
     ),
     "collector": Feature(
         label=N_("Collector tools"),
-        description=N_("Copy barcode labels, shelf audits and the duplicate finder."),
+        description=N_("Copy barcode labels and shelf audits."),
         profile="everything",
-        nav_tabs=("labels", "audits", "duplicates"),
+        nav_tabs=("labels", "audits"),
         entry_path="/labels",
-        modules=("app.routers.labels", "app.routers.audits", "app.routers.duplicates"),
+        modules=("app.routers.labels", "app.routers.audits"),
         ungated={
             ("POST", "/api/audits"): _AUDIT_STRIP,
             ("GET", "/api/audits/summary"): _AUDIT_STRIP,

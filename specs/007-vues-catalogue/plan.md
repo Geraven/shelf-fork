@@ -7,3 +7,5 @@ Intégration de la maquette validée. Fournir un habillage commun aux pages d’
 ## Extension aux outils et à l’administration
 
 Partager le gabarit et les couleurs entre les écrans applicatifs. Conserver la page de vérification en librairie autonome pour le cache hors ligne et lui appliquer la même palette, les mêmes titres et un retour direct. Réutiliser la liste des destinations autorisées pour Outils et Compte. Respecter les URL existantes et les jetons de thème communs. Vérifier les parcours sur téléphone et ordinateur sous Ingress, le catalogue avancé, le journal, les statistiques, les permissions et le mode hors ligne.
+
+Sur téléphone, transformer la grille des catégories en une ligne de liens. Donner à chaque lien une zone tactile d’au moins 44 px et remettre le lien actif dans la partie visible après une navigation, sans faire défiler la page.

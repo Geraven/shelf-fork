@@ -71,8 +71,7 @@ NAV_TABS = [
      "menu": "account", "heading": N_("Library")},
     {"key": "borrow_requests", "label": N_("Borrow requests"), "path": "/borrow-requests",
      "roles": ("admin", "editor"), "menu": "account", "heading": N_("Library")},
-    {"key": "duplicates", "label": N_("Duplicates"), "path": "/duplicates", "roles": ("admin",),
-     "menu": "account", "heading": N_("Library")},
+    {"key": "duplicates", "label": N_("Catalogue quality"), "path": "/duplicates", "roles": ("admin",)},
     # Settings serves both the library's owner ("admin") and the server admin
     # (Households 2a); Logs is an instance duty, server admins only.
     {"key": "settings", "label": N_("Settings"), "path": "/settings", "roles": ("admin",),

@@ -135,14 +135,15 @@ _LEADING_ARTICLES = frozenset({"the", "a", "an"})
 def fold_title(title: str) -> str:
     """The duplicate finder's title key: folded, with one leading article dropped.
 
-    The composition `titles_match_exactly` uses — diacritics stripped, then
-    casefolded with punctuation gone — so "Café" and "Cafe" fold alike. One
+    Ligatures are expanded, diacritics are stripped, and the result is
+    casefolded with punctuation removed, so "Café" and "Cafe" fold alike. One
     leading "the"/"a"/"an" is dropped only when another token follows, the
     shape imports produce ("The Hobbit" vs "Hobbit"); "The" alone stays.
 
     An empty result means "cannot tell" and must never group: every CJK title
     folds to "", so grouping on it would make one duplicate of them all.
     """
+    title = title.casefold().replace("œ", "oe").replace("æ", "ae")
     tokens = _normalize(_fold(title)).split()
     if len(tokens) > 1 and tokens[0] in _LEADING_ARTICLES:
         tokens = tokens[1:]

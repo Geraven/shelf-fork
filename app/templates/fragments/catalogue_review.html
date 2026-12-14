@@ -1,0 +1,54 @@
+<section id="editions" class="space-y-3">
+    <h2 class="text-lg font-semibold">{{ _('Different ISBN editions') }}</h2>
+    <p class="text-sm text-shelf-muted">{{ _('These entries share a title and author, but have different ISBNs. Compare them with your physical copies.') }}</p>
+    {% for group in editions %}
+    <article class="library-panel" data-testid="edition-group">
+        <p class="font-semibold wrap-anywhere">{{ group[0].title }}</p>
+        <p class="library-meta wrap-anywhere">{{ group[0].authors }}</p>
+        <ul class="flex flex-wrap gap-x-6 gap-y-3 mt-2">
+            {% for edition in group %}
+            <li class="min-w-0">
+                <a href="{{ base_path }}/item/{{ edition.id }}" class="library-link" aria-label="{{ edition.title }} · {{ edition.canonical_isbn }}">{{ edition.canonical_isbn }}</a>
+                {% if edition.publisher or edition.publish_year %}
+                <p class="library-meta">{{ [edition.publisher, edition.publish_year]|select|join(' · ') }}</p>
+                {% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+    </article>
+    {% else %}
+    <p class="library-empty">{{ _('Nothing here.') }}</p>
+    {% endfor %}
+</section>
+<section id="incomplete" class="space-y-3">
+    <h2 class="text-lg font-semibold">{{ _('Incomplete entries') }}</h2>
+    {% set labels = {'title': _('Title'), 'authors': _('Author'), 'isbn': _('ISBN')} %}
+    <nav class="library-segments" aria-label="{{ _('Incomplete entries') }}">
+        {% for key, label in [('', _('All'))] + (labels.items()|list) %}
+        <a href="{{ base_path }}/duplicates{% if key %}?field={{ key }}{% endif %}#incomplete"
+           {% if field == key %}aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+    </nav>
+    <ul class="space-y-2">
+        {% for entry in incomplete %}
+        <li class="library-panel flex flex-wrap items-center justify-between gap-2" data-testid="incomplete-entry">
+            <div class="min-w-0 max-w-full">
+                <a href="{{ base_path }}/item/{{ entry.item.id }}/edit" class="library-link wrap-anywhere">{{ entry.item.title if 'title' not in entry.fields else _('Missing title') }}</a>
+                {% if entry.item.authors %}<p class="library-meta">{{ entry.item.authors }}</p>{% endif %}
+            </div>
+            {% set missing_labels = namespace(values=[]) %}
+            {% for name in entry.fields %}{% set missing_labels.values = missing_labels.values + [labels[name]] %}{% endfor %}
+            <p class="library-meta">{{ _('Missing: %(fields)s', fields=missing_labels.values|join(', ')) }}</p>
+        </li>
+        {% else %}
+        <li class="library-empty">{{ _('Nothing here.') }}</li>
+        {% endfor %}
+    </ul>
+    {% if pages > 1 %}
+    <nav class="library-pagination" aria-label="{{ _('Pages') }}">
+        {% if page > 1 %}<a href="{{ base_path }}/duplicates?field={{ field }}&amp;page={{ page - 1 }}#incomplete">{{ _('Previous') }}</a>{% endif %}
+        <span>{{ page }} / {{ pages }}</span>
+        {% if page < pages %}<a href="{{ base_path }}/duplicates?field={{ field }}&amp;page={{ page + 1 }}#incomplete">{{ _('Next') }}</a>{% endif %}
+    </nav>
+    {% endif %}
+</section>

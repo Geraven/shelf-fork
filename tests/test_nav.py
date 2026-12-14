@@ -49,14 +49,14 @@ def test_registry_covers_the_nineteen_tabs():
         assert tab["label"] and tab["path"].startswith("/")
 
 
-def test_only_trash_labels_audits_borrow_requests_duplicates_settings_and_logs_render_in_the_account_menu():
+def test_only_trash_labels_audits_borrow_requests_settings_and_logs_render_in_the_account_menu():
     """`menu` is what base.html asks instead of naming a key.
 
     It is the whole reason a tab can move out of the row without either
     template learning its name, so pin the membership rather than the flag.
     """
     assert [t["key"] for t in NAV_TABS if t.get("menu") == "account"] == [
-        "trash", "labels", "audits", "borrow_requests", "duplicates", "settings", "logs",
+        "trash", "labels", "audits", "borrow_requests", "settings", "logs",
     ]
     assert all(t.get("menu", "") in ("", "account") for t in NAV_TABS)
 

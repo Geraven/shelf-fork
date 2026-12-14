@@ -27,3 +27,9 @@ Validation après correction : 25 scénarios Ingress et séries, 18 scénarios P
 - [x] T012 Vérifier le retour à l’accueil, le thème, les routes Ingress et les fonctions existantes.
 
 Validation locale de la phase 4 : 65 parcours Chromium sur le dernier rendu, dont la navigation sous Ingress et la librairie hors ligne. La suite de mise en page a couvert six largeurs de 320 à 1024 pixels. 81 tests Python ciblés validés après les derniers ajustements visuels.
+
+## Phase 5 : Navigation mobile compacte
+
+- [x] T013 Mettre en place les onglets mobiles et vérifier leur géométrie, l’accès à À acheter et le retour à l’accueil sous Ingress.
+
+Validé dans Chromium. Douze parcours couvrent la rangée sur mobile, les six onglets visibles à 390 px en français, le défilement à 320 px et la navigation sous Ingress.

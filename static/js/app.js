@@ -449,3 +449,18 @@ document.body.addEventListener('htmx:afterRequest', function (evt) {
         window.location = shelfUrl('/browse');
     }
 });
+
+
+// Keep the current category visible when the mobile tab strip overflows.
+(function () {
+    const nav = document.querySelector('.library-nav');
+    if (!nav || nav.scrollWidth <= nav.clientWidth) return;
+
+    const current = nav.querySelector('[aria-current="page"]');
+    if (!current) return;
+
+    const strip = nav.getBoundingClientRect();
+    const tab = current.getBoundingClientRect();
+    if (tab.left < strip.left) nav.scrollBy(tab.left - strip.left, 0);
+    else if (tab.right > strip.right) nav.scrollBy(tab.right - strip.right, 0);
+})();

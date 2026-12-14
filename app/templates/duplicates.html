@@ -1,18 +1,24 @@
 {% extends "base.html" %}
-{% block title %}{{ _('Duplicates') }} — Shelf{% endblock %}
+{% block title %}{{ _('Catalogue quality') }} — {{ _('Library') }}{% endblock %}
 {% block head %}<script src="{{ base_path }}/static/js/duplicates.js" defer></script>{% endblock %}
 {% block content %}
 <div class="max-w-5xl mx-auto space-y-6">
     <div>
-        <h1 class="library-heading">{{ _('Duplicates') }}</h1>
+        <h1 class="library-heading">{{ _('Catalogue quality') }}</h1>
         <p class="text-sm text-shelf-muted mt-1" data-testid="dup-copies-note">{{ _('Merging keeps every physical copy — two records of one book become one record with two copies. The merged-away record cannot be restored.') }}</p>
     </div>
 
+    <nav class="library-segments" aria-label="{{ _('Catalogue quality') }}">
+        <a href="#identifier">{{ _('Duplicates') }}</a>
+        <a href="#editions">{{ _('Different ISBN editions') }}</a>
+        <a href="#incomplete">{{ _('Incomplete entries') }}</a>
+    </nav>
+
     {% for kind, heading, note, groups in lists %}
-    <section data-dup-list="{{ kind }}" class="space-y-4">
+    <section id="{{ kind }}" data-dup-list="{{ kind }}" class="space-y-4">
         <div>
-            <h2 class="text-lg font-semibold">{{ heading }}</h2>
-            {% if note %}<p class="text-sm text-shelf-muted">{{ note }}</p>{% endif %}
+            <h2 class="text-lg font-semibold">{{ _(heading) }}</h2>
+            {% if note %}<p class="text-sm text-shelf-muted">{{ _(note) }}</p>{% endif %}
         </div>
         <p data-dup-empty class="text-sm text-shelf-muted{% if groups %} hidden{% endif %}">{{ _('Nothing here.') }}</p>
         {% for group in groups %}
@@ -75,6 +81,8 @@
         {% endif %}
     </section>
     {% endfor %}
+
+    {% include "fragments/catalogue_review.html" %}
 
     <section data-dup-list="dismissed" class="space-y-3">
         <h2 class="text-lg font-semibold">{{ _('Dismissed') }}</h2>

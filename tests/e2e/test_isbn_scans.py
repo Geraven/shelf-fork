@@ -13,7 +13,7 @@ def test_camera_queues_isbns_and_can_process_them_after_reload(live_server, auth
     insert_item(live_server["data_dir"], title="Dune", isbn="9780441013593")
     insert_item(live_server["data_dir"], title="The Hobbit", isbn="9780345339683")
     pg.goto(f"{live_server['url']}/scan")
-    pref = pg.get_by_label("If the ISBN is already in the library", exact=True).first
+    pref = pg.get_by_label("How to process ISBN scans", exact=True).first
     with pg.expect_response(lambda response: response.url.endswith("/api/isbn-scans/preference")):
         pref.select_option("copy")
     pg.get_by_label("Process camera scans later").check()
@@ -147,3 +147,32 @@ def test_zxing_reads_two_barcodes_from_the_same_live_video(live_server, authed_p
     pg.get_by_role("button", name="Stop Camera").click()
     expect(queue.get_by_text("9782070360024", exact=True)).to_have_count(1)
     expect(queue.get_by_text("9782253004226", exact=True)).to_have_count(1)
+
+
+def test_typed_refresh_uses_the_isbn_queue_and_reports_the_link(live_server, authed_page):
+    pg = authed_page
+    pg.goto(f"{live_server['url']}/scan")
+    pref = pg.get_by_label("How to process ISBN scans", exact=True).first
+    with pg.expect_response(lambda response: response.url.endswith("/api/isbn-scans/preference")):
+        pref.select_option("refresh")
+
+    def pretend_provider_result(route):
+        assert route.request.post_data_json["action"] == "refresh"
+        route.fulfill(json={"status": "linked", "item_id": 1})
+
+    pg.route("**/api/isbn-scans/*/process", pretend_provider_result)
+    form = pg.locator('form[data-after-request="clear-scan-input"]')
+    field = form.locator('input[name="isbn"]')
+    field.fill("9780141439587")
+    with pg.expect_response(lambda r: r.url.endswith("/api/isbn-scans") and r.request.method == "POST") as captured:
+        field.press("Enter")
+    receipt = captured.value.json()
+    expect(pg.get_by_role("status").filter(has_text="ISBN added to the existing entry")).to_be_visible()
+    expect(field).to_have_value("")
+    pg.unroute("**/api/isbn-scans/*/process", pretend_provider_result)
+    pg.reload()
+    waiting = pg.get_by_test_id("isbn-queue").locator("li").filter(has_text=receipt["isbn"])
+    waiting.get_by_role("button", name="Remove scan").click()
+    expect(waiting).to_have_count(0)
+    with pg.expect_response(lambda response: response.url.endswith("/api/isbn-scans/preference")):
+        pref.select_option("review")

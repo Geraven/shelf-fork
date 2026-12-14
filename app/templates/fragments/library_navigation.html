@@ -1,6 +1,7 @@
 <nav aria-label="{{ _('Book category') }}" class="library-nav" data-testid="library-main-nav">
-    <a href="{{ base_path }}/" {% if library_section == 'recent' %}aria-current="page"{% endif %}>
-        {{ library_icon('recent') }}<span>{{ _('Recently added') }}</span>
+    <a href="{{ base_path }}/" aria-label="{{ _('Recently added') }}" {% if library_section == 'recent' %}aria-current="page"{% endif %}>
+        {{ library_icon('recent') }}<span class="library-nav-long">{{ _('Recently added') }}</span>
+        <span class="library-nav-short">{{ _('Recent') }}</span>
     </a>
     {% for key, label in (library_book_groups|default({})).items() %}
     <a href="{{ base_path }}/catalogue?book_group={{ key }}{% if search_query %}&amp;{{ search_query }}{% endif %}"

@@ -47,7 +47,7 @@ def _toast_header(message: str, toast_type: str = "success", *, events=()) -> st
 
 
 async def _lookup_metadata(isbn13: str, hc_token: str | None, client: httpx.AsyncClient,
-                           *, google_api_key: str | None = None
+                           *, google_api_key: str | None = None, exact_isbn: bool = False
                            ) -> tuple[dict | None, str, dict, provider_result.ProviderResult]:
     """Look up book metadata across sources.
 
@@ -94,7 +94,8 @@ async def _lookup_metadata(isbn13: str, hc_token: str | None, client: httpx.Asyn
             }
 
     if not metadata:
-        gb_result = await googlebooks.lookup(isbn13, client, api_key=google_api_key)
+        options = {"exact_isbn": True} if exact_isbn else {}
+        gb_result = await googlebooks.lookup(isbn13, client, api_key=google_api_key, **options)
         legs.append(gb_result)
         if gb_result.found:
             metadata = gb_result.payload

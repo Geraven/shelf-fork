@@ -30,6 +30,7 @@ class TestFoldTitle:
         ("An Instance", "instance"),
         ("The", "the"),
         ("Café", "cafe"),
+        ("Le Cœur de corbeau", "le coeur de corbeau"),
         ("Philosopher's Stone", "philosophers stone"),
         ("三体", ""),
     ])
@@ -101,10 +102,37 @@ class TestTitleGroups:
         _book(db, "Poems", authors="Bob Jones")
         assert duplicates.groups(db)[1] == []
 
-    def test_a_row_with_an_identifier_never_joins(self, db):
+    def test_a_row_with_an_identifier_needs_author_evidence_to_join(self, db):
         _insert_item(db, title="Emma", isbn="9780141439587")
         _book(db, "Emma")
         assert duplicates.groups(db) == ([], [], {"identifier": 0, "title_author": 0})
+
+    def test_mixed_isbn_group_and_distinct_editions(self, db):
+        a = _book(db, "Reine des batailles", authors="David Gemmell")
+        b = _book(db, "Reine des Batailles", authors="David Gemmell", isbn="9780441013593")
+        assert _ids(duplicates.groups(db)[1]) == [(a, b)]
+        c = _book(db, "Reine des Batailles", authors="David Gemmell", isbn="9780141439587")
+        assert duplicates.groups(db)[1] == []
+        editions, missing, _, _ = duplicates.catalogue_review(db, "isbn", 1)
+        assert [row["id"] for row in editions[0]] == [b, c]
+        assert [row["item"]["id"] for row in missing] == [a]
+
+    def test_edition_review_matches_a_ligature_and_its_expanded_spelling(self, db):
+        a = _book(db, "Le Cœur de corbeau", authors="David Gemmell", isbn="9780441013593")
+        b = _book(db, "Le coeur de corbeau", authors="David Gemmell", isbn="9780141439587")
+        editions, _, _, _ = duplicates.catalogue_review(db, "", 1)
+        assert {row["id"] for row in editions[0]} == {a, b}
+        assert duplicates.groups(db)[1] == []
+
+    def test_incomplete_review_identifies_each_missing_field(self, db):
+        a = _book(db, "Dark Moon")
+        b = _book(db, "Unknown — ISBN 9780441013593", authors="David Gemmell", isbn="9780441013593")
+        _book(db, "Music release", media_type="vinyl")
+        _, missing, page, pages = duplicates.catalogue_review(db, "", 1, page_size=1)
+        assert (page, pages) == (1, 2)
+        assert (missing[0]["item"]["id"], missing[0]["fields"]) == (a, ("authors", "isbn"))
+        _, missing, _, _ = duplicates.catalogue_review(db, "title", 1)
+        assert (missing[0]["item"]["id"], missing[0]["fields"]) == (b, ("title",))
 
     def test_cjk_titles_do_not_group(self, db):
         _book(db, "三体")

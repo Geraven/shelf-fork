@@ -17,7 +17,9 @@ from app.config import BOOK_MEDIA_TYPES, HTTP_TIMEOUT, canonical_media_type
 from app.database import get_db, get_setting
 from app.routers import items_common, scan_copy
 from app.row_ids import RowId
-from app.services import cover_queue, covers, detect, googlebooks, isbn, item_write, openlibrary, scan_outcome
+from app.services import (
+    book_identity, cover_queue, covers, detect, googlebooks, isbn, item_write, openlibrary, scan_outcome,
+)
 from app.services.restore_report import restored_status
 
 router = APIRouter(prefix="/api/isbn-scans", dependencies=[Depends(require_role("editor"))])
@@ -52,7 +54,7 @@ def _item(db, code, media_type):
     """Return a live edition, None for a new ISBN, or False for an ambiguous match."""
     pair = isbn.canonical_isbn_pair(code)
     candidates = db.execute(
-        "SELECT id, title, owned, location_id, media_type FROM items_live "
+        "SELECT * FROM items_live "
         "WHERE isbn = ? OR isbn = ? OR isbn10 = ?", (pair[0], pair[1], pair[1]),
     ).fetchall()
     books = [row for row in candidates if row["media_type"] in BOOK_MEDIA_TYPES]
@@ -129,7 +131,7 @@ async def _refresh_fields(code, item_id, client, api_key, directory):
     # a nearby edition, so its refresh results must confirm the identifier.
     metadata = (await openlibrary.lookup(code, client)).payload or {}
     google = {}
-    if not metadata.get("description") or not metadata.get("cover_id"):
+    if not all(metadata.get(field) for field in ("description", "cover_id", "title", "authors")):
         google = (await googlebooks.lookup(code, client, api_key=api_key, exact_isbn=True)).payload or {}
     description = metadata.get("description") or google.get("description")
     description = (description.strip() or None) if isinstance(description, str) else None
@@ -137,7 +139,8 @@ async def _refresh_fields(code, item_id, client, api_key, directory):
         item_id, code, google.get("cover_url"), metadata.get("cover_id"), client,
         destination=directory,
     )
-    return description, cover_path
+    details = {**google, **{key: value for key, value in metadata.items() if value}}
+    return description, cover_path, details
 
 
 def _apply(db, row, action, item, metadata, source, hc_ids, refresh, directory):
@@ -146,6 +149,18 @@ def _apply(db, row, action, item, metadata, source, hc_ids, refresh, directory):
     if item is None:
         if not metadata:
             return {"status": "not_found"}, None
+        if action == "refresh":
+            candidate = book_identity.refresh_candidate(db, row["media_type"], metadata)
+            if candidate is False:
+                return {"status": "ambiguous_title"}, None
+            if candidate is not None:
+                fields = book_identity.missing_details(candidate, metadata)
+                fields["isbn"] = row["isbn"]
+                item_id = candidate["id"]
+                item_write.update_item_fields(db, item_id, fields)
+                return {"status": "linked", "item_id": item_id}, (
+                    item_id if not candidate["cover_path"] else None
+                )
         item_id = items_common._save_item(
             metadata, row["isbn"], row["media_type"], row["location_id"], source, hc_ids, connection=db,
         )
@@ -165,15 +180,19 @@ def _apply(db, row, action, item, metadata, source, hc_ids, refresh, directory):
     if action == "refresh":
         if refresh is None or refresh[0] != item_id:
             return {"status": "retry"}, None
-        _, description, cover_path = refresh
+        _, description, cover_path, metadata = refresh
+        fields = book_identity.missing_details(item, metadata)
         if description:
-            item_write.update_item_fields(db, item_id, {"description": description})
+            fields["description"] = description
+        if fields:
+            item_write.update_item_fields(db, item_id, fields)
         if cover_path:
             (directory / f"{item_id}.jpg").replace(covers.COVERS_DIR / f"{item_id}.jpg")
             covers.set_item_cover(db, item_id, cover_path, touch=True)
         result = {
-            "status": "updated" if description or cover_path else "no_update",
+            "status": "updated" if fields or cover_path else "no_update",
             "item_id": item_id, "description": bool(description), "cover": bool(cover_path),
+            "details": any(field != "description" for field in fields),
         }
     return result, None
 
@@ -199,13 +218,14 @@ async def process_scan(scan_id: RowId, payload: ProcessScan):
                 if item is None:
                     metadata, source, hc_ids, cascade = await items_common._lookup_metadata(
                         row["isbn"], settings[0], client, google_api_key=settings[1],
+                        exact_isbn=action == "refresh",
                     )
                     lookup_failed = not metadata and scan_outcome.not_found_status(cascade) in {"offline", "unavailable"}
                 else:
-                    description, cover_path = await _refresh_fields(
+                    description, cover_path, details = await _refresh_fields(
                         row["isbn"], item["id"], client, settings[1], directory,
                     )
-                    refresh = (item["id"], description, cover_path)
+                    refresh = (item["id"], description, cover_path, details)
 
         new_item = None
         try:
@@ -219,7 +239,7 @@ async def process_scan(scan_id: RowId, payload: ProcessScan):
                 if result["status"] == "not_found" and lookup_failed:
                     result = {"status": "retry"}
                 finished = result["status"] not in {
-                    "not_found", "ambiguous", "not_owned", "retry", "no_update", "duplicate",
+                    "not_found", "ambiguous", "ambiguous_title", "not_owned", "retry", "no_update", "duplicate",
                 }
                 db.execute(
                     f"UPDATE pending_isbn_scans SET action = ?, result = ?, finished = ? WHERE id = ? AND {_SCOPE}",
@@ -235,7 +255,7 @@ async def process_scan(scan_id: RowId, payload: ProcessScan):
                 )
                 return json.loads(_scan(db, scan_id)["result"])
 
-    if new_item and result["status"] == "added":
+    if new_item and result["status"] in {"added", "linked"}:
         cover_queue.enqueue(new_item, {
             "cover_id": metadata.get("cover_id"),
             "cover_url": metadata.get("cover_url") if source != "hardcover" else None,

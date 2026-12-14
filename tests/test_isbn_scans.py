@@ -68,7 +68,8 @@ def test_refresh_writes_only_fields_found_for_the_scan(editor_client, db, monkey
         assert (code, target) == (ISBN, item_id)
         if with_cover:
             (directory / old_cover.name).write_bytes(b"new")
-        return "New synopsis" if with_description else None, f"covers/{old_cover.name}" if with_cover else None
+        return ("New synopsis" if with_description else None,
+                f"covers/{old_cover.name}" if with_cover else None, {})
 
     monkeypatch.setattr(isbn_scans, "_refresh_fields", lookup)
     scan = capture(editor_client, action="refresh")
@@ -104,3 +105,81 @@ def test_review_leaves_existing_isbn_pending_until_the_action_is_chosen(editor_c
     assert [row["id"] for row in editor_client.get(API).json()["scans"]] == [scan["id"]]
     assert process(editor_client, scan, "copy") == {"status": "copy_added", "item_id": item_id}
     assert editor_client.get(API).json()["scans"] == []
+
+
+@pytest.fixture
+def book_metadata(monkeypatch):
+    metadata = {"title": "Reine des batailles", "authors": "David Gemmell",
+                "publish_year": 2018, "publisher": "Éditeur", "page_count": 384}
+
+    async def lookup(code, token, client, *, google_api_key=None, exact_isbn=False):
+        assert code == ISBN and exact_isbn
+        return metadata, "openlibrary", {}, provider_result.found("openlibrary", metadata)
+
+    monkeypatch.setattr(isbn_scans.items_common, "_lookup_metadata", lookup)
+    monkeypatch.setattr(isbn_scans.cover_queue, "enqueue", lambda *args: None)
+    return metadata
+
+
+@pytest.mark.parametrize("authors,media_type", [("David Gemmell", "book"), (None, "book"),
+                                               ("David Gemmell", "comic")])
+def test_refresh_attaches_isbn_to_same_record_and_keeps_copies(editor_client, db, book_metadata, authors, media_type):
+    original = _insert_item(db, title="REINE DES BATAILLES", authors=authors,
+                            isbn=None, media_type=media_type, description="Note existante")
+    copies = db.execute("SELECT id FROM copies_live WHERE item_id = ?", (original,)).fetchall()
+    db.commit()
+
+    scan = capture(editor_client, action="refresh")
+    assert process(editor_client, scan) == {"status": "linked", "item_id": original}
+    assert process(editor_client, scan) == {"status": "linked", "item_id": original}
+    row = db.execute("SELECT * FROM items_live WHERE id = ?", (original,)).fetchone()
+    assert (row["isbn"], row["isbn10"]) == (ISBN, ISBN10)
+    assert row["authors"] == "David Gemmell"
+    assert row["title"] == "REINE DES BATAILLES"
+    assert row["media_type"] == media_type
+    assert row["description"] == "Note existante"
+    assert (row["publish_year"], row["publisher"], row["page_count"]) == (2018, "Éditeur", 384)
+    assert db.execute("SELECT COUNT(*) FROM items_live").fetchone()[0] == 1
+    assert db.execute("SELECT id FROM copies_live WHERE item_id = ?", (original,)).fetchall() == copies
+
+
+@pytest.mark.parametrize("original_isbn,media_type,authors", [
+    ("9780141439587", "book", "David Gemmell"),
+    (None, "ebook", "David Gemmell"),
+    (None, "book", "Another Author"),
+])
+def test_refresh_creates_new_edition_when_original_is_not_eligible(
+    editor_client, db, book_metadata, original_isbn, media_type, authors
+):
+    original = _insert_item(db, title=book_metadata["title"], authors=authors,
+                            isbn=original_isbn, media_type=media_type)
+    db.commit()
+    result = process(editor_client, capture(editor_client, action="refresh"))
+    assert result["status"] == "added" and result["item_id"] != original
+    assert db.execute("SELECT isbn FROM items_live WHERE id = ?", (original,)).fetchone()[0] == original_isbn
+    assert db.execute("SELECT COUNT(*) FROM items_live").fetchone()[0] == 2
+
+
+def test_refresh_does_not_guess_between_two_bare_records(editor_client, db, book_metadata):
+    for media_type in ("book", "comic"):
+        _insert_item(db, title=book_metadata["title"], authors=book_metadata["authors"],
+                     isbn=None, media_type=media_type)
+    db.commit()
+    scan = capture(editor_client, action="refresh")
+    assert process(editor_client, scan) == {"status": "ambiguous_title"}
+    assert editor_client.get(API).json()["scans"][0]["id"] == scan["id"]
+    assert db.execute("SELECT COUNT(*) FROM items_live WHERE isbn IS NOT NULL").fetchone()[0] == 0
+
+
+def test_refresh_on_exact_isbn_fills_placeholder_title_and_author(editor_client, db, monkeypatch):
+    original = _insert_item(db, title=f"Unknown — ISBN {ISBN}", authors=None, isbn=ISBN)
+    db.commit()
+
+    async def refresh(*args):
+        return None, None, {"title": "Dark Moon", "authors": "David Gemmell", "publish_year": 1996}
+
+    monkeypatch.setattr(isbn_scans, "_refresh_fields", refresh)
+    result = process(editor_client, capture(editor_client, action="refresh"))
+    assert (result["status"], result["item_id"], result["details"]) == ("updated", original, True)
+    row = db.execute("SELECT title, authors, publish_year FROM items_live WHERE id = ?", (original,)).fetchone()
+    assert tuple(row) == ("Dark Moon", "David Gemmell", 1996)
