@@ -273,3 +273,20 @@ def test_series_hub_uses_verified_volumes_for_completeness(admin_client, db):
     assert "1 / 4 volumes owned" in hub
     assert re.search(r'data-series-name="La Reine Faucon"[^>]+data-hc-missing="0"', hub)
     assert re.search(r'data-series-name="Rigante"[^>]+data-hc-missing="3"', hub)
+
+
+def test_paolini_long_title_counts_as_volume_four(admin_client, db):
+    for number, (title, isbn) in enumerate([
+        ("Eragon", "9782747014403"),
+        ("L’Aîné", "9782747014557"),
+        ("Brisingr", "9782747014564"),
+        ("L'héritage ou La crypte des âmes", "9782747028554"),
+    ], 1):
+        _insert_item(db, title=title, isbn=isbn, authors="Christopher Paolini",
+                     series_name="L’Héritage", series_position=number, owned=1)
+    db.commit()
+    catalogue = admin_client.get("/catalogue?book_group=books&series_scope=series")
+    assert "4 / 4 volumes owned" in catalogue.text
+    purchases = admin_client.get("/to-buy")
+    assert purchases.status_code == 200
+    assert "L’Héritage" not in purchases.text

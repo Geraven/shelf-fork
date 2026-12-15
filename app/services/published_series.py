@@ -37,7 +37,11 @@ _REFERENCES = (
     ("Jurassic Park", "crichton", "https://www.barnesandnoble.com/series/jurassic-park-series", (
         {"title": "Le Parc jurassique", "aliases": ("Jurassic Park",)}, "Le Monde perdu",
     )),
-    ("L’Héritage", "paolini", "https://www.paolini.net/works/", ("Eragon", "L’Aîné", "Brisingr", "L’Héritage")),
+    ("L’Héritage", "paolini", "https://www.paolini.net/works/", (
+        "Eragon", "L’Aîné", "Brisingr",
+        {"title": "L’Héritage", "aliases": ("L’Héritage ou La Crypte des âmes", "La Crypte des âmes"),
+         "comparison_isbn": "9782747028554"},
+    )),
     ("Les Chroniques des elfes", "fetjaine", "https://www.bdfi.net/series/pages/chron_elfes.php", (
         "Lliane", "L’Elfe des terres noires", "Le Sang des elfes",
     )),

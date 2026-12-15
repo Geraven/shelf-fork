@@ -62,3 +62,4 @@ Validation de la phase 8 sous Chromium et Ingress simulé. La passe de 156 scén
 
 - [x] T025 Ajouter le raccourci Vérifier et tester la consultation sans ajout et les conflits de tomes.
 - [x] T026 Afficher toutes les couvertures sans série sur plusieurs lignes, compteur et liste issus des mêmes fiches. Test sur 26 livres.
+- [x] T027 Reconnaître le titre long de L’Héritage IV (notice BnF du scan 9782747028554) dans le catalogue et les achats.
