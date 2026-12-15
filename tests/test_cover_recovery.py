@@ -151,6 +151,34 @@ async def test_recovery_reuses_only_a_local_cover_for_the_same_edition(db, tmp_p
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("found", [True, False])
+async def test_recovery_uses_epagine_by_exact_isbn_and_skips_its_placeholder(db, tmp_path, monkeypatch, found):
+    code = "9791026816171"
+    item_id = _insert_item(db, title="La totalité", isbn=code, media_type="comic")
+    db.commit()
+    monkeypatch.setattr(covers, "COVERS_DIR", tmp_path)
+    monkeypatch.setattr(outbound, "acquire", AsyncMock())
+    jpeg = b"\xff\xd8\xff" + b"a" * 1200
+    requests = []
+
+    def respond(request):
+        requests.append(str(request.url))
+        if request.url.host == "images.epagine.fr":
+            if found:
+                return httpx.Response(200, content=jpeg, headers={"Content-Type": "image/jpeg"})
+            return httpx.Response(200, content=b"\x89PNG\r\n\x1a\n" + b"b" * 2680,
+                                  headers={"Content-Type": "image/png"})
+        return httpx.Response(200, content=jpeg)
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        assert await cover_recovery.recover(item_id, client, {}) == f"covers/{item_id}.jpg"
+    assert (tmp_path / f"{item_id}.jpg").read_bytes() == jpeg
+    epagine = "https://images.epagine.fr/171/9791026816171_1_75.jpg"
+    open_library = f"https://covers.openlibrary.org/b/isbn/{code}-L.jpg"
+    assert requests == ([epagine] if found else [epagine, open_library])
+
+
+@pytest.mark.asyncio
 async def test_gcd_without_an_issue_title_still_requires_a_unique_series_and_number(db, monkeypatch):
     item_id = _insert_item(db, title="Les archers", isbn=None, media_type="comic",
                            language="fr", series_name="Thorgal", series_position=9)

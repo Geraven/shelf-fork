@@ -330,6 +330,7 @@ HOST_RATE_LIMITS: dict[str, float] = {
     # per-host interval cannot tell the two key types apart, so pace for the
     # limited one. Do not lower below 3.0.
     "covers.openlibrary.org": 3.0,
+    "images.epagine.fr": 1.0,  # Cover images, paced conservatively
     "services.dnb.de": 1.0,  # DNB SRU catalog — good citizenship
     "tagetes2.oszk.hu": 1.0,  # OSZK NEKTÁR Z39.50 catalog
     "portal.dnb.de": 1.0,  # DNB cover host, same citizenship

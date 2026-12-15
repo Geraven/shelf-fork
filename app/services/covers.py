@@ -9,12 +9,16 @@ import httpx
 
 from app.config import COVERS_DIR
 from app.services import audnexus, book_cover_search, igdb, national, outbound, porbase, provider_result, tmdb
+from app.services.isbn import canonical_isbn_pair
 
 logger = logging.getLogger(__name__)
+
+_EPAGINE_HOST = "images.epagine.fr"
 
 # Trusted domains for cover image downloads
 ALLOWED_COVER_DOMAINS = {
     "covers.openlibrary.org",
+    _EPAGINE_HOST,
     "files1.comics.org",  # image host returned by the GCD issues API
     "openlibrary.org",
     "books.google.com",
@@ -48,6 +52,15 @@ async def download_cover(item_id: int, isbn: str | None, cover_url: str | None, 
     # Try Open Library cover by cover ID first (best quality)
     if cover_id:
         url = f"https://covers.openlibrary.org/b/id/{cover_id}-L.jpg"
+        if await download(url, name, client):
+            return f"covers/{item_id}.jpg"
+
+    # ePagine serves French-group ISBNs, including 979 editions that do not
+    # have a corresponding ISBN-10 for the Amazon fallback.
+    edition = canonical_isbn_pair(isbn)
+    if edition and edition[0].startswith(("9782", "97910")):
+        isbn13 = edition[0]
+        url = f"https://{_EPAGINE_HOST}/{isbn13[-3:]}/{isbn13}_1_75.jpg"
         if await download(url, name, client):
             return f"covers/{item_id}.jpg"
 
@@ -680,6 +693,13 @@ async def _download(
             return False
         if content is None:
             logger.debug("Cover download rejected for %s: over %d bytes", url, MAX_COVER_SIZE)
+            return False
+        # Missing ePagine covers return HTTP 200 with a PNG placeholder at
+        # the same .jpg URL. A cover at this endpoint is served as JPEG.
+        if urlparse(url).hostname == _EPAGINE_HOST and (
+            resp.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "image/jpeg"
+            or not content.startswith(b"\xff\xd8\xff")
+        ):
             return False
         options = {} if destination is None else {"destination": destination}
         return store_cover(name, content, min_size=min_size, **options) is not None

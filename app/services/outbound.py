@@ -61,6 +61,8 @@ def _quota_source(url: httpx.URL, headers) -> str | None:
         return "Google Books"
     if url.host == "www.comics.org" and url.path.startswith("/api/v2/"):
         return "Grand Comics Database"
+    if url.host == "images.epagine.fr":
+        return "ePagine"
     return None
 
 
