@@ -198,7 +198,7 @@
         {% if on_page %}
         <section x-show="!result" class="library-series-results">
             <h2>{{ _('Volume order') }}</h2>
-            <ol class="volume-sequence" aria-label="{{ _('Volume order') }}" tabindex="0">
+            <ol class="volume-sequence series-order" aria-label="{{ _('Volume order') }}" tabindex="0">
                 {% for item in s['items'] %}
                 <li class="volume-step" data-status="{{ 'owned' if item.owned else 'wishlist' if item.wishlisted else 'missing' }}">
                     <a class="volume-thumb" href="{{ base_path }}/item/{{ item.id }}?{{ volume_query if on_page else entry_query }}"{% if not on_page %} data-series-context{% endif %} aria-label="{{ item.title }}">
@@ -262,7 +262,7 @@
                 </p>
                 {% endif %}
                 {% if on_page %}
-                <ol class="volume-sequence" aria-label="{{ _('Volume order') }}" tabindex="0" data-testid="series-volume-sequence">
+                <ol class="volume-sequence series-order" aria-label="{{ _('Volume order') }}" tabindex="0" data-testid="series-volume-sequence">
                     <template x-for="(b, index) in orderedBooks" :key="index">
                         <li class="volume-step" :data-status="b.status"
                             :data-testid="b.status === 'owned' ? 'series-book-row' : 'series-volume-step'">
