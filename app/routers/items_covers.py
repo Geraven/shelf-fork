@@ -22,7 +22,7 @@ from app.auth import require_role
 from app.config import BOOK_MEDIA_TYPES, HTTP_TIMEOUT
 from app.database import get_db, get_setting
 from app.routers import items_common
-from app.services import audnexus, covers, cover_queue, isbn, manual_cover, scan_outcome
+from app.services import audnexus, book_cover_search, covers, cover_queue, isbn, manual_cover, scan_outcome
 
 logger = logging.getLogger(__name__)
 
@@ -183,8 +183,9 @@ async def _cover_extension(request, item_id, item, shown, creds, **context):
     if not _can_extend_cover_search(item):
         return HTMLResponse(i18n.gettext("Not found"), status_code=404)
     async with httpx.AsyncClient(timeout=HTTP_TIMEOUT) as client:
-        result = await covers.search_book_covers(
-            item["title"], None, None, client, google_api_key=creds.get("google_books_api_key"),
+        result = await book_cover_search.search_related(
+            item["title"], item["authors"], item["series_name"], client,
+            google_api_key=creds.get("google_books_api_key"),
         )
     seen = set(shown.split(","))
     candidates = []
@@ -213,7 +214,8 @@ async def cover_search(
     templates = request.app.state.templates
     with get_db() as db:
         item = db.execute(
-            "SELECT title, authors, cover_path, media_type, publish_year, platform, isbn, asin, cover_edition_language, bgg_id "
+            "SELECT title, authors, series_name, cover_path, media_type, publish_year, platform, isbn, asin, "
+            "cover_edition_language, bgg_id "
             "FROM items_live WHERE id = ?", (item_id,)
         ).fetchone()
         # Key-by-key through get_setting, never the bulk settings accessor:

@@ -129,6 +129,64 @@ async def test_one_provider_outage_does_not_hide_other_candidates(monkeypatch):
     assert len(result.payload) == 1
 
 
+@pytest.mark.asyncio
+async def test_contextual_covers_keep_the_matching_tome_and_reject_homonyms(monkeypatch):
+    queries = []
+
+    def volume(title, creator, path, subtitle=None):
+        return {"volumeInfo": {"title": title, "subtitle": subtitle, "authors": [creator],
+                               "imageLinks": {"thumbnail": f"https://books.google.com/{path}.jpg"}}}
+
+    async def fetch(client, method, url, **kwargs):
+        queries.append(kwargs["params"])
+        if "googleapis" in url:
+            return _response(200, url, {"items": [
+                volume("Terra Incognita", "Alfred Hiatt", "cartography"),
+                volume("Les Naufragés d’Ythaq T14 - Le Joyau du Génie", "Christophe Arleston", "tome14"),
+                volume("Les Naufragés d’Ythaq T01", "Christophe Arleston", "tome1", "Terra incognita"),
+            ]})
+        return _response(200, url, {"docs": [
+            {"title": "Terra Incognita", "author_name": ["Alfred Hiatt"], "cover_i": 11},
+            {"title": "Terra Incognita", "author_name": ["Christophe Arleston"], "cover_i": 12},
+        ]})
+
+    monkeypatch.setattr(book_cover_search.outbound, "fetch", fetch)
+    result = await book_cover_search.search_related(
+        "Terra incognita", "Christophe Arleston / Adrien Floch", "Les Naufragés d’Ythaq", object(),
+    )
+    assert result.found
+    assert [row["url"] for row in result.payload] == [
+        "https://books.google.com/tome1.jpg", "https://covers.openlibrary.org/b/id/12-L.jpg",
+    ]
+    assert all(row["match"] == "title" for row in result.payload)
+    assert queries[0]["q"] == "Terra incognita Les Naufragés d’Ythaq"
+    assert queries[1]["author"] == "Christophe Arleston"
+
+
+@pytest.mark.asyncio
+async def test_contextual_covers_retry_with_author_when_the_series_has_no_cover(monkeypatch):
+    google_queries = []
+
+    async def fetch(client, method, url, **kwargs):
+        if "googleapis" not in url:
+            return _response(200, url, {})
+        query = kwargs["params"]["q"]
+        google_queries.append(query)
+        if "inauthor:" not in query:
+            return _response(200, url, {})
+        return _response(200, url, {"items": [{"volumeInfo": {
+            "title": "Terra incognita", "authors": ["Christophe Arleston"],
+            "imageLinks": {"thumbnail": "https://books.google.com/tome1.jpg"},
+        }}]})
+
+    monkeypatch.setattr(book_cover_search.outbound, "fetch", fetch)
+    result = await book_cover_search.search_related(
+        "Terra incognita", "Christophe Arleston", "Les Naufragés d’Ythaq", object(),
+    )
+    assert result.found and len(result.payload) == 1
+    assert google_queries == ["Terra incognita Les Naufragés d’Ythaq", 'Terra incognita inauthor:"Christophe Arleston"']
+
+
 # --- Sibling editions on the Open Library ISBN path (plan cover-editions) ---
 
 _FIXTURES = Path(__file__).parent / "fixtures"

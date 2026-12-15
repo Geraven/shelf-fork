@@ -13,7 +13,7 @@ import re
 
 import httpx
 
-from app.services import googlebooks, isbn as isbn_svc, outbound, provider_result
+from app.services import authors, googlebooks, isbn as isbn_svc, outbound, provider_result
 
 logger = logging.getLogger(__name__)
 
@@ -33,10 +33,25 @@ def _matching_isbn(identifiers, wanted: str) -> bool:
     return False
 
 
-def _google_candidates(data: dict, *, wanted: str | None) -> list[dict]:
+def _matches_context(title, author, series, result_title, subtitle, credits):
+    def contains(text, phrase):
+        words = " ".join(authors.normalize(phrase or ""))
+        return bool(words and f" {words} " in f" {text} ")
+
+    result = " ".join(authors.normalize(f"{result_title or ''} {subtitle or ''}"))
+    credit = authors.join_names(credits) if isinstance(credits, list) else None
+    author_matches = bool(author and authors.matches(author, credit))
+    # A series name already present in the requested title adds no evidence.
+    series_matches = contains(result, series) and not contains(" ".join(authors.normalize(title)), series)
+    return contains(result, title) and (author_matches or series_matches)
+
+
+def _google_candidates(data: dict, *, wanted: str | None, context=None) -> list[dict]:
     candidates = []
     for volume in data.get("items", [])[:5]:
         info = volume.get("volumeInfo") or {}
+        if context and not _matches_context(*context, info.get("title"), info.get("subtitle"), info.get("authors")):
+            continue
         images = info.get("imageLinks") or {}
         thumbnail = images.get("thumbnail") or images.get("smallThumbnail")
         url = images.get("large") or images.get("medium") or thumbnail
@@ -57,11 +72,14 @@ def _google_candidates(data: dict, *, wanted: str | None) -> list[dict]:
 
 async def google_candidates(
     title: str, author: str | None, isbn: str | None, client: httpx.AsyncClient,
-    *, api_key: str | None = None,
+    *, api_key: str | None = None, series: str | None = None, verify_context: bool = False,
 ) -> provider_result.ProviderResult:
     query = f"isbn:{isbn}" if isbn else title
-    if not isbn and author:
-        query += f"+inauthor:{author.split(',')[0].split('&')[0].strip()}"
+    if not isbn and series:
+        query = f"{title} {series}"
+    elif not isbn and author:
+        primary = author.split(',')[0].split('&')[0].strip()
+        query += f' inauthor:"{primary}"' if verify_context else f"+inauthor:{primary}"
     try:
         resp = await outbound.fetch(
             client, "GET", googlebooks.VOLUMES_URL,
@@ -74,7 +92,8 @@ async def google_candidates(
         )
         if classified is not None:
             return classified
-        candidates = _google_candidates(resp.json(), wanted=isbn)
+        context = (title, author, series) if verify_context else None
+        candidates = _google_candidates(resp.json(), wanted=isbn, context=context)
         return (provider_result.found("google", candidates) if candidates
                 else provider_result.no_match("google", status=200))
     except Exception:
@@ -143,7 +162,8 @@ async def _sibling_editions(
 
 
 async def openlibrary_candidates(
-    title: str, author: str | None, isbn: str | None, client: httpx.AsyncClient,
+    title: str, author: str | None, isbn: str | None, client: httpx.AsyncClient, *,
+    series: str | None = None, verify_context: bool = False,
 ) -> provider_result.ProviderResult:
     try:
         if isbn:
@@ -183,6 +203,8 @@ async def openlibrary_candidates(
         params = {"title": title, "limit": "5"}
         if author:
             params["author"] = author.split(",")[0].strip()
+        elif series:
+            params["q"] = series
         resp = await outbound.fetch(
             client, "GET", "https://openlibrary.org/search.json",
             params=params, timeout=10,
@@ -192,6 +214,10 @@ async def openlibrary_candidates(
             return classified
         candidates = []
         for doc in resp.json().get("docs", []):
+            if verify_context and not _matches_context(
+                title, author, series, doc.get("title"), doc.get("subtitle"), doc.get("author_name"),
+            ):
+                continue
             cover_id = doc.get("cover_i")
             if cover_id:
                 candidates.append({
@@ -204,6 +230,26 @@ async def openlibrary_candidates(
     except Exception:
         logger.debug("Open Library cover search failed", exc_info=True)
         return provider_result.transport_failed("openlibrary")
+
+
+async def search_related(title, credit, series, client, *, google_api_key=None):
+    """Expand a cover search with the series or lead creator as evidence."""
+    parsed = authors.parse((credit or "").replace(" / ", ", "))
+    author = parsed[0].name if parsed else None
+    series = (series or "").strip() or None
+    if not (author or series):
+        return await search(title, None, None, client, google_api_key=google_api_key)
+
+    google, library = await asyncio.gather(
+        google_candidates(title, author, None, client, api_key=google_api_key, series=series, verify_context=True),
+        openlibrary_candidates(title, author, None, client, series=series, verify_context=True),
+    )
+    if google.outcome == "no_match" and series and author:
+        google = await google_candidates(title, author, None, client, api_key=google_api_key, verify_context=True)
+    candidates = [candidate for result in (google, library) if result.found for candidate in result.payload]
+    if candidates:
+        return provider_result.found("book_covers", candidates[:12])
+    return provider_result.combine([google, library], provider="book_covers")
 
 
 async def search(

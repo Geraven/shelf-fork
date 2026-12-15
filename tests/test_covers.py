@@ -53,11 +53,13 @@ class TestCoverSearchQuery:
 
 @pytest.mark.parametrize("review", [False, True])
 def test_extend_cover_search_appends_only_new_title_results(editor_client, db, monkeypatch, review):
-    from app.services import covers
+    from app.services import book_cover_search, covers
 
     title = "Terra incognita"
+    credit = "Christophe Arleston / Adrien Floch"
+    series = "Les Naufragés d’Ythaq"
     code = "9782845659025"
-    item_id = _insert_item(db, title=title, authors="Christophe Arleston", isbn=code, media_type="comic")
+    item_id = _insert_item(db, title=title, authors=credit, series_name=series, isbn=code, media_type="comic")
     db.commit()
     root = f"/api/covers/review/{item_id}" if review else f"/api/items/{item_id}"
     exact_url = "https://covers.openlibrary.org/b/id/111-L.jpg"
@@ -67,11 +69,12 @@ def test_extend_cover_search_appends_only_new_title_results(editor_client, db, m
     def candidate(url, match):
         return {"url": url, "thumbnail": url, "source": "Open Library", "match": match}
 
-    search = AsyncMock(side_effect=[
-        _book_result([candidate(exact_url, "isbn"), candidate(sibling_url, "edition")]),
-        _book_result([candidate(exact_url, "title"), candidate(title_url, "title"), candidate(title_url, "title")]),
-    ])
-    monkeypatch.setattr(covers, "search_book_covers", search)
+    initial_search = AsyncMock(return_value=_book_result([candidate(exact_url, "isbn"), candidate(sibling_url, "edition")]))
+    extension = AsyncMock(return_value=_book_result([
+        candidate(exact_url, "title"), candidate(title_url, "title"), candidate(title_url, "title"),
+    ]))
+    monkeypatch.setattr(covers, "search_book_covers", initial_search)
+    monkeypatch.setattr(book_cover_search, "search_related", extension)
 
     initial = editor_client.get(root + "/cover-search", params={"pos": 2, "total": 8})
     assert initial.status_code == 200
@@ -90,7 +93,7 @@ def test_extend_cover_search_appends_only_new_title_results(editor_client, db, m
     assert exact_url not in extended.text and sibling_url not in extended.text
     assert extended.text.count('hx-post="' + root + '/cover-select"') == 1
     assert title_url in extended.text
-    assert search.await_args.args[:3] == (title, None, None)
+    assert extension.await_args.args[:3] == (title, credit, series)
     if review:
         assert 'hx-target="#cover-review"' in extended.text
         values = json.loads(re.search(r"hx-vals='([^']*)'", extended.text).group(1))
@@ -98,18 +101,21 @@ def test_extend_cover_search_appends_only_new_title_results(editor_client, db, m
 
 
 def test_initial_title_fallback_is_labelled_and_extension_omits_duplicate_heading(editor_client, db, monkeypatch):
-    from app.services import covers
+    from app.services import book_cover_search, covers
 
     item_id = _insert_item(db, title="Terra incognita", isbn="9782845659025", media_type="comic")
     db.commit()
     root = f"/api/items/{item_id}/cover-search"
     first = "https://covers.openlibrary.org/b/id/334-L.jpg"
     second = "https://covers.openlibrary.org/b/id/335-L.jpg"
-    search = AsyncMock(side_effect=[
-        _book_result([{"url": first, "thumbnail": first, "source": "Open Library", "match": "title"}]),
-        _book_result([{"url": second, "thumbnail": second, "source": "Open Library", "match": "title"}]),
-    ])
-    monkeypatch.setattr(covers, "search_book_covers", search)
+    initial_search = AsyncMock(return_value=_book_result([
+        {"url": first, "thumbnail": first, "source": "Open Library", "match": "title"},
+    ]))
+    extension = AsyncMock(return_value=_book_result([
+        {"url": second, "thumbnail": second, "source": "Open Library", "match": "title"},
+    ]))
+    monkeypatch.setattr(covers, "search_book_covers", initial_search)
+    monkeypatch.setattr(book_cover_search, "search_related", extension)
     initial = editor_client.get(root)
     assert "Results by title" in initial.text and "Results from ISBN" not in initial.text
     params = json.loads(re.search(r"hx-vals='([^']*\"shown\"[^']*)'", initial.text).group(1))
