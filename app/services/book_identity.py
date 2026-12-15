@@ -7,8 +7,8 @@ from app.config import BOOK_MEDIA_TYPES
 from app.services import authors, isbn, published_series, series_names, series_number
 from app.services.title_match import fold_title
 
-# Only a completed link to this exact record and code confirms a legacy
-# CSV edition. A duplicate/refresh receipt might itself reflect the bad ISBN.
+# A scan can attach a missing ISBN or refresh one already on the CSV row.
+# Only completed receipts for the same record and code count, never duplicates.
 # Use the active household, never another library's receipts.
 PROVISIONAL_SQL = """CASE WHEN i.source = 'csv_import'
     AND i.media_type IN ('book', 'comic', 'manga')
@@ -16,7 +16,7 @@ PROVISIONAL_SQL = """CASE WHEN i.source = 'csv_import'
     THEN (i.id, COALESCE(i.isbn, '')) NOT IN (
         SELECT json_extract(s.result, '$.item_id'), s.isbn FROM pending_isbn_scans s
         WHERE s.household_id = (SELECT household_id FROM temp._scope)
-        AND s.finished AND json_valid(s.result) AND json_extract(s.result, '$.status') = 'linked'
+        AND s.finished AND json_valid(s.result) AND json_extract(s.result, '$.status') IN ('linked', 'updated')
         AND json_type(s.result, '$.item_id') = 'integer'
     ) ELSE 0 END"""
 

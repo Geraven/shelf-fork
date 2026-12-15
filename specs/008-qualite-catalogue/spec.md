@@ -17,6 +17,6 @@ Le scan et la comparaison utilisent le sous-titre d’un en-tête de série num�
 Une notice peut employer un numéro nu ou romain pour la partie, et un autre numéro pour sa place dans la série. Quand la notice confirme les deux, l’interface conserve la partie et la position. Deux parties d’un même tome restent distinctes.
 
 ## Fiabilité de l’identification
-- FR-007 Les ISBN déduits des photos de tranches ne prouvent aucune édition. L’import générique dans l’interface ignore par défaut les ISBN papier. Une ancienne fiche CSV sans confirmation reste à vérifier. Un code-barres décodé sur une photo du code est un scan.
+- FR-007 Les ISBN déduits des photos de tranches ne prouvent aucune édition. L’import générique dans l’interface ignore par défaut les ISBN papier. Une ancienne fiche CSV reste à vérifier sauf si un scan terminé a rattaché ou actualisé le même ISBN sur cette fiche dans la même bibliothèque. Un code-barres décodé sur une photo du code est un scan.
 - FR-008 Deux parties explicites différentes restent séparées à l’import, au scan et avant toute action destructive, même en cas d’ISBN contradictoire. Une ambiguïté reste en attente.
 - FR-009 Une fiche ne compte qu’une fois par liste de référence. Les variantes de titre et les parties reconnues donnent des résultats cohérents dans les séries, les achats et le catalogue.

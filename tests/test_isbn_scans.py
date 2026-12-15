@@ -1,3 +1,4 @@
+import json
 from uuid import uuid4
 
 import pytest
@@ -346,3 +347,28 @@ def test_headings_and_unsafe_scan_candidates(db, admin_client):
     assert identity.refresh_candidate(db, "book", dict(title="L’Assassin royal", subtitle="L’Apprenti assassin",
                                                        authors="Robin Hobb"))["title"] == "L’Apprenti assassin"
     assert identity.refresh_candidate(db, "book", dict(title="Rainbow Six", authors="Tom Clancy")) is False
+
+
+def test_historical_csv_refresh_requires_a_completed_matching_receipt(admin_client, db):
+    from app.services import duplicates
+
+    item = _insert_item(db, title="Scanned book", authors="A", isbn=ISBN, source="csv_import", owned=1)
+    db.commit()
+    scan = capture(admin_client, action="refresh")
+
+    def receipt(status="updated", *, target=item, code=ISBN, finished=True):
+        result = json.dumps({"status": status, "item_id": target})
+        db.execute("UPDATE pending_isbn_scans SET isbn=?, finished=?, result=? WHERE id=?",
+                   (code, finished, result, scan["id"]))
+        db.commit()
+        return isbn_scans._item(db, ISBN, "book")["provisional"]
+
+    assert receipt("duplicate")
+    assert receipt("no_update")
+    assert receipt(finished=False)
+    assert receipt(target=item + 1)
+    assert receipt(code="9780441172719")
+    assert not receipt()
+    assert not duplicates.catalogue_review(db, "isbn", 1)[1]
+    assert admin_client.get("/api/store/check?code=" + ISBN).json()["status"] == "owned"
+    assert process(admin_client, capture(admin_client))["status"] == "duplicate"
