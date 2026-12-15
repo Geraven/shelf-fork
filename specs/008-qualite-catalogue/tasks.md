@@ -25,3 +25,4 @@ Validé avec 134 tests Python et 11 parcours Chromium, dont les couvertures côt
 - [x] T010 Vérifier l’ensemble des groupes d’éditions et compléter les références certaines par ISBN.
 - [x] T011 Conserver le numéro de partie et le rang de série lors de l’import et de l’actualisation.
 - [x] T012 Tester les nombres explicites, les chiffres romains et les parties à un même rang de série.
+- [x] T013 Signaler les éditions à comparer quand un scan omet la tomaison et qu’un seul tome correspond au titre et à l’auteur. Vérifier les titres génériques, les tomes concurrents et les homonymes.

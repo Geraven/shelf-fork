@@ -130,6 +130,29 @@ class TestTitleGroups:
         assert _ids(titles) == [(b, d)]
 
 
+    @pytest.mark.parametrize("other_series, competing_volume, expected", [
+        (None, None, True),
+        (None, 4, False),
+        ("Une autre série", None, False),
+    ])
+    def test_edition_review_when_scan_lacks_a_volume(self, db, other_series, competing_volume, expected):
+        a = _book(db, "Le Sang des elfes", authors="Andrzej Sapkowski", series_name="Le Sorceleur",
+                  series_position=3, isbn="9782811205706")
+        b = _book(db, "Le sang des elfes", authors="Andrzej Sapkowski", series_name=other_series,
+                  isbn="9782253263661")
+        _book(db, "Le Sang des elfes", authors="Jean-Louis Fetjaine", series_position=3,
+              series_name="Les Chroniques des elfes", isbn="9782265085787")
+        if competing_volume is not None:
+            _book(db, "Le Sang des elfes", authors="Andrzej Sapkowski", series_position=competing_volume)
+        editions, _, _, _ = duplicates.catalogue_review(db, "", 1)
+        assert _ids(editions) == ([(a, b)] if expected else [])
+
+    def test_edition_review_keeps_generic_series_titles_separate(self, db):
+        _book(db, "Le Sorceleur", authors="Andrzej Sapkowski", series_name="Le Sorceleur",
+              series_position=3, isbn="9782811205706")
+        _book(db, "Le Sorceleur", authors="Andrzej Sapkowski", isbn="9782253263661")
+        assert duplicates.catalogue_review(db, "", 1)[0] == []
+
     def test_two_parts_of_one_numbered_volume_are_not_editable_as_reprints(self, db):
         a = _book(db, "L’Énigme", authors="A Auteur", series_position=3,
                   series_label="3 (partie 1)", isbn="9780141439587")

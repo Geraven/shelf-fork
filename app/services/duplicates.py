@@ -290,12 +290,24 @@ def catalogue_review(db, field, page, page_size=50):
     ).fetchall()
     books = [row for row in rows if row["media_type"] in BOOK_MEDIA_TYPES]
     by_edition = {}
-    for key, bucket in _collect(books, _title_volume_key).items():
+    for key, bucket in _collect(books, title_author_key).items():
         if not key[1]:
             continue
-        identified = [row for row in bucket if _canonical_isbn(row)]
-        if len({_canonical_isbn(row) for row in identified}) > 1:
-            by_edition[key] = identified
+        by_volume = {}
+        for row in bucket:
+            number = series_number.edition_number(row)
+            by_volume.setdefault(number, []).append(row)
+        # A missing number can join a single known volume if the title
+        # identifies the work and the available series names agree.
+        if None in by_volume and len(by_volume) == 2:
+            series = {fold_title(row["series_name"] or "") for row in bucket} - {""}
+            if len(series) <= 1 and key[0] not in series:
+                unknown = by_volume.pop(None)
+                next(iter(by_volume.values())).extend(unknown)
+        for number, volumes in by_volume.items():
+            identified = [row for row in volumes if _canonical_isbn(row)]
+            if len({_canonical_isbn(row) for row in identified}) > 1:
+                by_edition[(*key, number)] = identified
     editions, = _build_groups(db, ("editions", _visible(by_edition, _dismissed(db))))
 
     missing = []
