@@ -90,8 +90,8 @@ def test_an_htmx_cover_upload_reports_the_cover_cap_not_the_ceiling(editor_clien
     path = f"/api/items/{item_id}/cover-upload"
     resp = editor_client.post(
         path, content=b"x" * (ceiling_for("POST", path) + 1), headers={"HX-Request": "true"})
-    _assert_htmx_413(resp, 10485760)
-    assert covers.MAX_COVER_SIZE == 10485760  # the figure the route's own refusal names
+    _assert_htmx_413(resp, 33554432)
+    assert covers.MAX_COVER_SIZE == 33554432  # the figure the route's own refusal names
 
 
 def test_the_refusal_echoes_nothing_from_the_request(admin_client):

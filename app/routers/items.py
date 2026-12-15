@@ -827,7 +827,7 @@ async def manual_add(request: Request, _=Depends(require_role("editor"))):
         if cover_file and hasattr(cover_file, "read"):
             content = await cover_file.read(covers.MAX_COVER_SIZE + 1)
             if content and len(content) > 100:
-                cover_path = covers.save_uploaded_cover(item_id, content)
+                cover_path = await asyncio.to_thread(covers.save_uploaded_cover, item_id, content)
 
         # If no upload, check for preview cover from scan, then try Amazon —
         # unless this restored a row that keeps its stored cover.
@@ -1268,7 +1268,8 @@ async def update_item(request: Request, item_id: row_ids.RowId, _=Depends(requir
     if cover_file and hasattr(cover_file, "read"):
         content = await cover_file.read(covers.MAX_COVER_SIZE + 1)
         if content and len(content) > 100 and covers.validate_uploaded_cover(content):
-            cover_content = content
+            cover_content = await asyncio.to_thread(covers.optimize, content)
+        if cover_content:
             fields["cover_path"] = f"covers/{item_id}.jpg"
 
     if not fields:

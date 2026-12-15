@@ -877,7 +877,7 @@ class TestPastingACoverUrl:
         assert "1 of 3" in r.text
         trigger = json_loads(r.headers["HX-Trigger"])
         assert trigger["showToast"]["message"] == (
-            "Could not use that cover URL — use a public HTTPS JPEG, PNG, GIF or WebP under 10 MB")
+            "Could not use that cover URL — use a public HTTPS JPEG, PNG, GIF or WebP under 32 MB")
         assert trigger["showToast"]["type"] == "error"
         row = db.execute("SELECT cover_path FROM items WHERE id = ?", (a,)).fetchone()
         assert row["cover_path"] is None

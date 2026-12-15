@@ -7,3 +7,4 @@
 - [x] T005 Ajouter les couvertures ePagine par ISBN exact et tester un succès ainsi que le repli en présence de son image générique.
 - [x] T006 Étendre le sélecteur manuel aux résultats par titre, conserver les vignettes existantes et distinguer l’origine des résultats dans les deux parcours.
 - [x] T007 Utiliser la série ou l’auteur pour filtrer les résultats élargis et tester les titres homonymes et les autres tomes de la série.
+- [x] T008 Accepter les couvertures jusqu’à 32 Mio, optimiser les images statiques sans recadrage et préserver les petits fichiers.

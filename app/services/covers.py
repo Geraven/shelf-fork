@@ -1,4 +1,6 @@
+import asyncio
 from functools import partial
+from app.services.cover_image import optimize
 import logging
 import os
 import re
@@ -109,7 +111,7 @@ async def download_cover(item_id: int, isbn: str | None, cover_url: str | None, 
     return None
 
 
-MAX_COVER_SIZE = 10 * 1024 * 1024  # 10 MB
+MAX_COVER_SIZE = 32 * 1024 * 1024  # capped input, including streamed downloads
 MIN_COVER_SIZE = 100  # bytes
 
 # JPEG, PNG, GIF, WebP magic bytes
@@ -163,6 +165,9 @@ def store_cover(name: str, content: bytes, *, min_size: int = MIN_COVER_SIZE, de
         return None
     if len(content) < min_size or len(content) > MAX_COVER_SIZE or not _looks_like_image(content):
         logger.debug("Cover write refused for %s: size=%d bytes or not an image", name, len(content))
+        return None
+    content = optimize(content)
+    if content is None or len(content) < MIN_COVER_SIZE:
         return None
     directory = COVERS_DIR if destination is None else destination
     directory.mkdir(parents=True, exist_ok=True)
@@ -702,7 +707,7 @@ async def _download(
         ):
             return False
         options = {} if destination is None else {"destination": destination}
-        return store_cover(name, content, min_size=min_size, **options) is not None
+        return await asyncio.to_thread(store_cover, name, content, min_size=min_size, **options) is not None
     except Exception:
         logger.debug("Cover download error for %s", url, exc_info=True)
         return False

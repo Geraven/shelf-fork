@@ -19,6 +19,7 @@ A pasted URL goes through `manual_cover.download` (public HTTPS only, DNS
 pinned, every redirect re-validated), not the provider allowlist a pick uses:
 the allowlist would refuse every host a person actually pastes (#210).
 """
+import asyncio
 import logging
 
 import httpx
@@ -148,14 +149,14 @@ async def cover_review_upload(
         # the rest ever being allocated — same read as the shipped endpoint.
         content = await cover_file.read(covers.MAX_COVER_SIZE + 1)
         if content:
-            cover_path = covers.save_uploaded_cover(item_id, content)
+            cover_path = await asyncio.to_thread(covers.save_uploaded_cover, item_id, content)
 
     if not cover_path:
         with get_db() as db:
             card, stayed = card_or_next(db, item_id, key)
             resp = render_card(request, db, card, pos if stayed else pos + 1, total)
         resp.headers["HX-Trigger"] = items_common._toast_header(
-            "Cover upload failed — needs a JPEG, PNG, GIF or WebP under 10 MB",
+            "Cover upload failed — needs a JPEG, PNG, GIF or WebP under 32 MB",
             "error")
         return resp
 
@@ -198,7 +199,7 @@ async def cover_review_url(
             card, stayed = card_or_next(db, item_id, key)
             resp = render_card(request, db, card, pos if stayed else pos + 1, total)
         resp.headers["HX-Trigger"] = items_common._toast_header(
-            "Could not use that cover URL — use a public HTTPS JPEG, PNG, GIF or WebP under 10 MB",
+            "Could not use that cover URL — use a public HTTPS JPEG, PNG, GIF or WebP under 32 MB",
             "error")
         return resp
 

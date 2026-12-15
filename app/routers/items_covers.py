@@ -341,7 +341,7 @@ async def cover_from_url(
     if not cover_path:
         resp = HTMLResponse("")
         resp.headers["HX-Trigger"] = items_common._toast_header(
-            "Could not use that cover URL — use a public HTTPS JPEG, PNG, GIF or WebP under 10 MB",
+            "Could not use that cover URL — use a public HTTPS JPEG, PNG, GIF or WebP under 32 MB",
             "error",
         )
         return resp
@@ -380,12 +380,12 @@ async def cover_upload(request: Request, item_id: RowId, _=Depends(require_role(
         # both live in the helper — do not duplicate them here.
         content = await cover_file.read(covers.MAX_COVER_SIZE + 1)
         if content:
-            cover_path = covers.save_uploaded_cover(item_id, content)
+            cover_path = await asyncio.to_thread(covers.save_uploaded_cover, item_id, content)
 
     if not cover_path:
         resp = HTMLResponse("")
         resp.headers["HX-Trigger"] = items_common._toast_header(
-            "Cover upload failed — needs a JPEG, PNG, GIF or WebP under 10 MB", "error")
+            "Cover upload failed — needs a JPEG, PNG, GIF or WebP under 32 MB", "error")
         return resp
 
     with get_db() as db:

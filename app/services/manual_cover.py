@@ -146,5 +146,5 @@ async def download(item_id: int, url: str) -> str | None:
             continue
         if status != 200 or content is None:
             return None
-        return covers.store_cover(f"{item_id}.jpg", content)
+        return await asyncio.to_thread(covers.store_cover, f"{item_id}.jpg", content)
     return None

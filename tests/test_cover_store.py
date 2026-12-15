@@ -18,13 +18,13 @@ def _leftovers(d):
 
 
 class TestAccept:
-    @pytest.mark.parametrize("body", [JPEG, PNG])
+    @pytest.mark.parametrize("body", [JPEG, PNG], ids=["jpeg", "png"])
     def test_writes_and_returns_the_relative_path(self, body):
         covers = _covers()
         assert covers.store_cover("7.jpg", body) == "covers/7.jpg"
         target = covers.COVERS_DIR / "7.jpg"
         assert target.read_bytes() == body
-        assert stat.S_IMODE(target.stat().st_mode) == 0o644
+        assert stat.S_IMODE(target.stat().st_mode) == (0o666 if os.name == "nt" else 0o644)
         assert _leftovers(covers.COVERS_DIR) == ["7.jpg"]
 
     def test_preview_name_is_accepted(self):
@@ -36,9 +36,9 @@ class TestRefuse:
     @pytest.mark.parametrize("body,kwargs", [
         (b"\xff\xd8\xff" + b"\x00" * 10, {}),                  # under the default floor
         (b"\xff\xd8\xff" + b"\x00" * 995, {"min_size": 1000}),  # 999 bytes, downloader floor
-        (b"\xff\xd8\xff" + b"\x00" * (10 * 1024 * 1024), {}),   # over MAX_COVER_SIZE
+        (b"\xff\xd8\xff" + b"\x00" * (32 * 1024 * 1024), {}),   # over MAX_COVER_SIZE
         (b"<!doctype html>" * 100, {}),                          # not an image
-    ])
+    ], ids=["too-small", "download-floor", "too-large", "html"])
     def test_bad_bytes_write_nothing(self, body, kwargs):
         covers = _covers()
         assert covers.store_cover("8.jpg", body, **kwargs) is None
@@ -95,3 +95,25 @@ class TestWrappers:
         with pytest.raises(ValueError):
             covers.write_uploaded_cover(3, b"not an image" * 50)
         assert _leftovers(covers.COVERS_DIR) == []
+
+
+def test_big_upload_is_resized_without_cropping():
+    from io import BytesIO
+    from PIL import Image
+    covers = _covers()
+    buf = BytesIO()
+    Image.new("RGB", (2000, 3000), "blue").save(buf, "PNG", compress_level=0)
+    assert len(buf.getvalue()) > 10 * 1024 * 1024
+    assert covers.save_uploaded_cover(7, buf.getvalue())
+    path = covers.COVERS_DIR / "7.jpg"
+    with Image.open(path) as im:
+        assert im.size == (1067, 1600)
+        im.load()
+    assert path.stat().st_size < 100_000
+
+
+def test_rejected_large_cover_keeps_existing_file():
+    covers = _covers()
+    assert covers.store_cover("7.jpg", JPEG)
+    assert not covers.store_cover("7.jpg", JPEG + bytes(11 * 1024 * 1024))
+    assert (covers.COVERS_DIR / "7.jpg").read_bytes() == JPEG

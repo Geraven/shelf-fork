@@ -8,7 +8,7 @@ Four refusals, each driven through the real page in a real browser:
 1b. the same toast when the control that sent the request is gone by the time
    the 429 arrives (the payload carries `"target": "body"`);
 2. a burst of refusals raises one toast per refusal, not one per request;
-3. a 17 MB upload answers the 413 and the page words it as `10 MB`;
+3. a 33 MB upload answers the 413 and the page words it as `32 MB`;
 4. a rate-limited sign-in gets its form back with the wait, in the browser's
    language.
 
@@ -37,7 +37,7 @@ pytestmark = pytest.mark.e2e
 
 _LIMITER_ON = {"SHELF_DISABLE_RATE_LIMIT": ""}
 _RATE_TOAST = re.compile(r"Troppe richieste: riprova tra \d+ s")
-_BODY_TOAST = "Supera il limite di 10 MB"
+_BODY_TOAST = "Supera il limite di 32 MB"
 
 _FILL_BUCKET = """async () => {
     for (let i = 0; i < 70; i++) {
@@ -260,7 +260,7 @@ def test_an_oversize_upload_raises_the_translated_413_toast(server_factory, brow
         upload = page.get_by_test_id("cover-upload")
         upload.locator('input[type="file"]').set_input_files({
             "name": "huge.jpg", "mimeType": "image/jpeg",
-            "buffer": b"\xff\xd8\xff" + b"\x00" * (17 * 1024 * 1024),
+            "buffer": b"\xff\xd8\xff" + b"\x00" * (33 * 1024 * 1024),
         })
         with page.expect_response(
             lambda r: r.url.endswith("/cover-upload") and r.request.method == "POST"
