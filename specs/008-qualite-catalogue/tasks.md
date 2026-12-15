@@ -46,3 +46,5 @@ Validation locale sur données synthétiques uniquement. Les lots de 192 tests (
 Avant tout changement de données, préparer sur une copie un inventaire par fiche des codes et des reçus, y compris les anciennes fiches en corbeille. Contrôler les codes imprimés et les titres, auteurs, parties et exemplaires. Un reçu de doublon seul ne confirme pas une édition. La confirmation de l’ISBN ne garantit pas les autres métadonnées. Comparer les couvertures, descriptions et éditions. Conserver les décisions humaines, prêts, lectures et emplacements. Présenter les opérations proposées et les incertitudes avant correction. Prévoir sauvegarde restaurable et comparaison avant/après.
 
 - [x] T020 FR-010 Tester la réimportation en modes ajout et mise à jour avant déploiement. Validation sur 179 tests ciblés.
+
+- [x] T021 FR-011 Tester la numérotation décalée, les ISBN formatés et les codes provisoires avant la mise en service. Validation sur 71 tests ciblés.

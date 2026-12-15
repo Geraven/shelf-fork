@@ -179,3 +179,20 @@ def test_verified_code_and_search_variants():
     assert sc.classify(books, [dict(row, provisional=True)])[3] == "missing"
     for a, b in [("L’Héritage", "L'Heritage"), ("cœur", "coeur"), ("978-2-7470-2855-4", row["isbn"])]:
         assert library_catalogue.search_text(a) == library_catalogue.search_text(b)
+
+
+def test_gcd_reserves_verified_editions_before_position_fallback():
+    books = [dict(_book(None, title, n), source="gcd", isbn=code) for n, title, code in (
+        (4, "Le Vampyre I", "978-2-88890-629-2"),
+        (5, "Le Vampyre II", "978-2-88890-666-7"),
+        (6, "Le Coup de Grâce I", "978-2-88890-999-6"),
+        (7, "Le Coup de Grâce II", "978-2-88890-765-7"),
+    )]
+    local = [dict(_local(1, "Le Vampire, première partie", 3), series_label="3a", isbn="9782888906292"),
+             dict(_local(2, "Le Vampire, deuxième partie", 4), isbn="9782888906667"),
+             dict(_local(3, "Le Coup de grâce, première partie", 5), isbn="9782888909996")]
+    result = sc.build_result("La Chronique des immortels", books, local, None)
+    assert [b.get("local_item_id") for b in result["books"]] == [1, 2, 3, None]
+    assert result["missing"] == 1
+    assert sc.classify(books, [local[-1]]) == ["missing", "missing", "owned", "missing"]
+    assert sc.classify(books, [dict(local[0], provisional=True)]) == ["missing"] * 4

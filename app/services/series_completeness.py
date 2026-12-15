@@ -60,8 +60,22 @@ def _matches(books, local):
         # The provider matched the edition using titles and positions.
         # A labelled part such as 2a cannot stand in for the whole tome 2.
         ranked = {"owned": 2, "wishlist": 1, "missing": 0}
+        # A publisher can count parts as separate volumes while the owner
+        # shelves them as 3, 3a, 4. Reserve confirmed ISBNs across the entire
+        # list first, so an earlier position cannot claim a later edition.
+        codes = [isbn.canonical_isbn_pair(book.get("isbn")) for book in books]
+        unique = {code for code, count in Counter(codes).items() if code and count == 1}
+        editions = {}
+        fallback = []
+        for row in sorted(local, key=lambda r: ranked[_status(r)]):
+            fields = dict(row)
+            code = isbn.stored_isbn_pair(fields.get("isbn"), fields.get("isbn10"))
+            if code in unique and not fields.get("provisional"):
+                editions[code] = row
+            else:
+                fallback.append(row)
         by_position = {}
-        for row in local:
+        for row in fallback:
             key = position(row["series_position"])
             if key is not None and series_number.for_row(row).isdecimal():
                 previous = by_position.get(key)
@@ -72,15 +86,15 @@ def _matches(books, local):
         titles = [series_reference.title_key(book["title"]) for book in books]
         counts = Counter(titles)
         unnumbered = {}
-        for row in sorted(local, key=lambda row: ranked[_status(row)]):
+        for row in fallback:
             if row["series_position"] is None:
                 unnumbered[series_reference.title_key(row["title"])] = row
         matches = []
         used = set()
-        for book, title in zip(books, titles):
+        for book, title, code in zip(books, titles, codes):
             numbered = by_position.get(position(book["series_position"]))
             exact = unnumbered.get(title) if title and counts[title] == 1 else None
-            available = [r for r in (numbered, exact) if r and r["id"] not in used]
+            available = [r for r in (editions.get(code), numbered, exact) if r and r["id"] not in used]
             best = max(available, key=lambda row: ranked[_status(row)], default=None)
             if best:
                 used.add(best["id"])

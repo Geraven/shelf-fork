@@ -22,3 +22,5 @@ Une notice peut employer un numéro nu ou romain pour la partie, et un autre num
 - FR-009 Une fiche ne compte qu’une fois par liste de référence. Les variantes de titre et les parties reconnues donnent des résultats cohérents dans les séries, les achats et le catalogue.
 
 - FR-010 Si l’utilisateur ignore les ISBN d’un CSV papier, réimporter un titre de même auteur, série, tome et support déjà identifié ne doit ni dupliquer, ni modifier, ni restaurer sa fiche.
+
+- FR-011 Pour une liste GCD, BnF ou Urban, un ISBN confirmé et unique dans la référence identifie son volume même si les positions locales diffèrent. Ne jamais réutiliser cette fiche à un autre rang.
