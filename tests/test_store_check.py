@@ -23,6 +23,9 @@ def test_verify_edition_and_distinct_volume(admin_client, db, monkeypatch):
     before = admin_client.get("/api/store/data?check=1").json()
     assert admin_client.get(path + "9782845659025").json()["status"] == "edition"
     assert lookup.call_args.kwargs["exact_isbn"]
+    book["title"] = "Contradictory album"
+    assert admin_client.get(path + "9782845659025").json()["status"] == "unknown"
+    book["title"] = "Terra incognita"
     book["series_position"] = 2
     assert admin_client.get(path + "9782845659025").json()["status"] == "unknown"
     assert admin_client.get("/api/store/data?check=1").json()["items"] == before["items"]

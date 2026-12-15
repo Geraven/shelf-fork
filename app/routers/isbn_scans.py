@@ -55,7 +55,7 @@ def _item(db, code, media_type):
     """Return a live edition, None for a new ISBN, or False for an ambiguous match."""
     pair = isbn.canonical_isbn_pair(code)
     candidates = db.execute(
-        "SELECT * FROM items_live "
+        f"SELECT i.*, {book_identity.PROVISIONAL_SQL} AS provisional FROM items_live i "
         "WHERE isbn = ? OR isbn = ? OR isbn10 = ?", (pair[0], pair[1], pair[1]),
     ).fetchall()
     books = [row for row in candidates if row["media_type"] in BOOK_MEDIA_TYPES]
@@ -169,6 +169,8 @@ async def _refresh_fields(code, item, client, api_key, directory):
 
 
 def _apply(db, row, action, item, metadata, source, hc_ids, refresh, directory):
+    if item and item["provisional"]:
+        return {"status": "csv_conflict"}, None
     if item is False:
         return {"status": "ambiguous"}, None
     if item is None:
@@ -239,7 +241,7 @@ async def process_scan(scan_id: RowId, payload: ProcessScan):
     covers.COVERS_DIR.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".isbn-", dir=covers.COVERS_DIR) as temporary:
         directory = Path(temporary)
-        if item is None or (item and action == "refresh"):
+        if item is None or (item and not item["provisional"] and action == "refresh"):
             async with httpx.AsyncClient(timeout=HTTP_TIMEOUT) as client:
                 if item is None:
                     metadata, source, hc_ids, cascade = await items_common._lookup_metadata(
@@ -268,7 +270,7 @@ async def process_scan(scan_id: RowId, payload: ProcessScan):
                     elif lookup_status in {"offline", "unavailable"}:
                         result = {"status": "retry"}
                 finished = result["status"] not in {
-                    "not_found", "quota", "ambiguous", "ambiguous_title", "not_owned", "retry", "no_update", "duplicate",
+                    "not_found", "quota", "ambiguous", "ambiguous_title", "csv_conflict", "not_owned", "retry", "no_update", "duplicate",
                 }
                 db.execute(
                     f"UPDATE pending_isbn_scans SET action = ?, result = ?, finished = ? WHERE id = ? AND {_SCOPE}",

@@ -19,8 +19,8 @@ def compare(db, metadata, code):
         return {"status": "unknown"}
     hits = []
     for row in db.execute(
-        "SELECT title, authors, series_name, series_position, series_label, isbn, isbn10 "
-        "FROM items_live WHERE owned=1 AND media_type IN ('book', 'comic', 'manga')"
+        f"SELECT title, subtitle, authors, series_name, series_position, series_label, isbn, isbn10, {book_identity.PROVISIONAL_SQL} AS provisional "
+        "FROM items_live i WHERE owned=1 AND media_type IN ('book', 'comic', 'manga')"
     ):
         other = identity(row)
         if not other.author or other.author != target.author:
@@ -30,6 +30,8 @@ def compare(db, metadata, code):
         if target.number and other.number and target.number != other.number:
             continue
         same_slot = target.series_slot and target.series_slot == other.series_slot
+        if same_slot and target.title != other.title and not (target.heading or other.heading):
+            continue
         if not same_slot:
             if target.title != other.title or target.heading or other.heading:
                 continue
@@ -38,7 +40,7 @@ def compare(db, metadata, code):
         hits.append(row)
     if len(hits) == 1:
         row = hits[0]
-        pair = isbn.stored_isbn_pair(row["isbn"], row["isbn10"])
+        pair = None if row["provisional"] else isbn.stored_isbn_pair(row["isbn"], row["isbn10"])
         status = "possible" if not pair else "owned" if pair[0] == code else "edition"
         return {"status": status, "title": row["title"], "authors": row["authors"]}
     return {"status": "unknown", "title": metadata.get("title"), "authors": metadata.get("authors")}

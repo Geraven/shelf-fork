@@ -32,3 +32,13 @@ Validé avec 134 tests Python et 11 parcours Chromium, dont les couvertures côt
 Pour la réconciliation des imports sur photo, un reçu de scan confirme l’ISBN de l’exemplaire. Un ISBN déduit de la tranche reste provisoire. Avant toute substitution, vérifier le titre et la partie auprès d’une référence bibliographique et confirmer que l’ancien ISBN n’a pas été scanné. Sauvegarder la base et la liste des opérations, puis conserver les exemplaires et leurs emplacements.
 
 Validation du 15 décembre 2026 avec 138 tests ciblés sur les scans, les doublons, les séries et les références bibliographiques.
+
+- [x] T016 FR-007 Protéger les scans et la vérification des ISBN CSV non confirmés.
+- [x] T017 FR-008 Distinguer les volumes à l’import et avant les actions groupées.
+- [x] T018 FR-009 Tester les titres partagés, parties et variantes de recherche.
+
+
+Validation locale sur données synthétiques uniquement. Les lots de 192 tests (séries et catalogue), 125 et 179 tests (imports, scans, qualité et magasin), puis 81 tests (corbeille et parcours associés) se recoupent. Contrôles de syntaxe JavaScript, traductions et version du cache réussis. Aucun test navigateur ou en production.
+
+## Étape ultérieure indépendante
+Avant tout changement de données, préparer sur une copie un inventaire par fiche des codes et des reçus, y compris les anciennes fiches en corbeille. Contrôler les codes imprimés et les titres, auteurs, parties et exemplaires. Un reçu de simple actualisation ou de doublon ne prouve pas le rattachement au bon livre. Comparer les couvertures, descriptions et éditions. Conserver les décisions humaines, prêts, lectures et emplacements. Présenter les opérations proposées et les incertitudes avant correction. Prévoir sauvegarde restaurable et comparaison avant/après.

@@ -22,11 +22,11 @@ def _export(client):
     return resp.text
 
 
-def _import(client, content, mode="skip"):
+def _import(client, content, mode="skip", **options):
     resp = client.post(
         "/api/import/csv",
         files={"file": ("export.csv", io.BytesIO(content.encode()), "text/csv")},
-        data={"mode": mode},
+        data={"mode": mode, **options},
     )
     assert resp.status_code == 200
     return resp.json()
@@ -870,11 +870,11 @@ class TestSeriesLabelRoundTrip:
         assert self._pair(db, "C") == (3.0, None)
 
     def test_update_with_plain_number_clears_the_label(self, admin_client, db):
-        _insert_item(db, title="Upd", isbn=None, authors="Z", series_position=3.1)
+        _insert_item(db, title="Upd", isbn="9780441013593", authors="Z", series_position=3.1)
         db.execute("UPDATE items SET series_label = '3.10' WHERE title = 'Upd'")
         db.execute("COMMIT")
         result = _import(admin_client, _csv(
-            {"title": "Upd", "authors": "Z", "series_position": "3"}), mode="update")
+            {"title": "Upd", "authors": "Z", "isbn": "9780441013593", "series_position": "3"}), mode="update", print_isbn="verified")
         assert (result["imported"], result["errors"]) == (1, [])
         assert self._pair(db, "Upd") == (3.0, None)
 
@@ -939,3 +939,34 @@ class TestRoundTripRowErrors:
             admin_client, db,
             {"media_type": "video_game", "platform": "no-such-console", "location": "Brand New"},
             "Unknown game platform")
+
+
+def test_update_without_isbn_preserves_distinct_numbers(admin_client, db):
+    _insert_item(db, title="Upd", isbn=None, authors="Z", series_position=3.1, series_label="3.10")
+    db.commit()
+    result = _import(admin_client, _csv({"title": "Upd", "authors": "Z", "series_position": "3"}), mode="update")
+    assert result["errors"] == []
+    assert [tuple(r) for r in db.execute(
+        "SELECT series_position, series_label FROM items_live ORDER BY series_position"
+    )] == [(3.0, None), (3.1, "3.10")]
+
+
+def test_generic_csv_without_trusted_codes_preserves_both_parts(admin_client, db):
+    data = _csv(*[{"title": "Red Rabbit", "authors": "Tom Clancy", "series_position": str(n),
+                   "isbn": "9780441013593"} for n in (1, 2)])
+    for expected in (2, 0):
+        result = admin_client.post("/api/import/csv", files={"file": ("file.csv", data)},
+                                   data={"print_isbn": "ignore"}).json()
+        assert result["errors"] == [] and result["imported"] == expected
+    assert [tuple(r) for r in db.execute(
+        "SELECT series_position, isbn FROM items_live ORDER BY series_position"
+    )] == [(1, None), (2, None)]
+
+
+def test_unverified_csv_cannot_update_an_unrelated_edition(admin_client, db):
+    _insert_item(db, title="Original", isbn="9780441013593", publisher=None)
+    db.commit()
+    result = _import(admin_client, _csv({"title": "Other", "isbn": "9780441013593", "publisher": "Other"}),
+                     mode="update")
+    assert result["errors"] and not result["imported"]
+    assert tuple(db.execute("SELECT title, publisher FROM items_live").fetchone()) == ("Original", None)

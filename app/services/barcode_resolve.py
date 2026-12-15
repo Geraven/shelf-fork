@@ -30,7 +30,7 @@ now a shim over `resolve`) by the copy-labels plan, 2026-10-19.
 """
 
 from app.database import get_db
-from app.services import isbn as isbn_svc
+from app.services import book_identity, isbn as isbn_svc
 from app.services import upc as upc_svc
 
 #: A `Match` is a dict; the contract is the module docstring above.
@@ -104,7 +104,7 @@ def resolve(raw: str) -> Match | None:
         if isbn13:
             item = db.execute(
                 "SELECT i.*, l.name as location_name FROM items i "
-                "LEFT JOIN locations_live l ON i.location_id = l.id WHERE i.isbn = ? "
+                f"LEFT JOIN locations_live l ON i.location_id = l.id WHERE i.isbn = ? AND NOT ({book_identity.PROVISIONAL_SQL}) "
                 "AND i.household_id = (SELECT household_id FROM temp._scope) ORDER BY i.deleted_at IS NOT NULL, i.id",  # live wins over Trash
                 (isbn13,),
             ).fetchone()

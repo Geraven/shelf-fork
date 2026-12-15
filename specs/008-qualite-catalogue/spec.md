@@ -15,3 +15,8 @@ L’import et l’actualisation par ISBN exploitent les titres de partie et num�
 Le scan et la comparaison utilisent le sous-titre d’un en-tête de série numéroté et reconnaissent les crédits d’auteurs séparés par des barres obliques. Un en-tête sans titre d’album ne peut rejoindre qu’un seul titre attesté pour la même série, le même numéro et le même auteur. Les références bibliographiques existantes relient les titres des Enchaînés aux saisons et les ISBN vérifiés de Roshar à leurs parties physiques.
 
 Une notice peut employer un numéro nu ou romain pour la partie, et un autre numéro pour sa place dans la série. Quand la notice confirme les deux, l’interface conserve la partie et la position. Deux parties d’un même tome restent distinctes.
+
+## Fiabilité de l’identification
+- FR-007 Les ISBN déduits des photos de tranches ne prouvent aucune édition. L’import générique dans l’interface ignore par défaut les ISBN papier. Une ancienne fiche CSV sans confirmation reste à vérifier. Un code-barres décodé sur une photo du code est un scan.
+- FR-008 Deux parties explicites différentes restent séparées à l’import, au scan et avant toute action destructive, même en cas d’ISBN contradictoire. Une ambiguïté reste en attente.
+- FR-009 Une fiche ne compte qu’une fois par liste de référence. Les variantes de titre et les parties reconnues donnent des résultats cohérents dans les séries, les achats et le catalogue.

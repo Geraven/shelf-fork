@@ -305,3 +305,16 @@ def test_catalogue_cover_request_prioritizes_eligible_existing_rows(admin_client
     flags = dict(db.execute("SELECT id, cover_retry_at FROM items"))
     assert flags[old] == "1970-01-01"
     assert flags[ignored] == flags[scanned] == "2099-01-01"
+
+
+@pytest.mark.parametrize("reason", ["csv", "dismissed"])
+def test_stale_selection_preserves_unconfirmed_and_reviewed_records(admin_client, db, reason):
+    a = _book(db, "Twin", isbn="9780441013593", source="csv_import" if reason == "csv" else "manual")
+    b = _book(db, "Twin")
+    c = _book(db, "Twin")
+    db.commit()
+    if reason == "dismissed":
+        assert _dismiss(admin_client, [a, b]).json()["ok"]
+    assert not admin_client.post("/api/items/merge", json={"keep_id": c, "merge_ids": [a, b]}).json()["ok"]
+    assert not admin_client.post("/api/duplicates/keep", json={"keep_id": c, "item_ids": [a, b, c]}).json()["ok"]
+    assert {row["id"] for row in db.execute("SELECT id FROM items_live")} == {a, b, c}

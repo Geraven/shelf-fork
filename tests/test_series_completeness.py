@@ -147,3 +147,35 @@ def test_published_books_exclude_future_entries_and_match_unnumbered_holdings():
     assert published_series.released(books + [future]) == books
     assert sc.classify(books, rows) == ["owned", "missing", "missing", "missing"]
     assert published_series.for_series("Rigante", [{**rows[0], "authors": "Another Author"}]) is None
+
+
+def test_repeated_titles_never_reuse_the_same_local_volume():
+    for title in ("Red Rabbit", "Rainbow Six", "Album BD"):
+        books = [_book(10, title, 1), _book(11, title, 2)]
+        one = _local(1, title, 1)
+        assert sc.classify(books, [one]) == ["owned", "missing"]
+        assert sc.classify(books[::-1], [one]) == ["missing", "owned"]
+        assert sc.classify(books, [one, _local(2, title, 2)]) == ["owned", "owned"]
+        assert sc.classify(books, [_local(1, title)]) == ["missing", "missing"]
+
+
+def test_split_parts_and_conflicting_isbn():
+    from app.services import book_identity, published_series
+    first = dict(_local(1, "La Voie des rois", 1), series_label="1a", authors="Brandon Sanderson",
+                 isbn="9782253132905", media_type="book")
+    second = dict(first, id=2, series_label="1b")
+    books = published_series.for_series("Les Archives de Roshar", [first])
+    assert sc.classify(books, [first])[:2] == ["owned", "missing"]
+    assert sc.classify(books, [second])[:2] == ["missing", "missing"]
+    assert book_identity.distinct_volumes([first, second])
+    assert sc.classify(books, [dict(second, provisional=True)])[:2] == ["missing", "owned"]
+
+
+def test_verified_code_and_search_variants():
+    from app.services import library_catalogue, published_series
+    row = dict(_local(1, "Titre alternatif", 4), authors="Christopher Paolini", isbn="9782747028554")
+    books = published_series.for_series("L’Héritage", [row])
+    assert sc.classify(books, [row])[3] == "owned"
+    assert sc.classify(books, [dict(row, provisional=True)])[3] == "missing"
+    for a, b in [("L’Héritage", "L'Heritage"), ("cœur", "coeur"), ("978-2-7470-2855-4", row["isbn"])]:
+        assert library_catalogue.search_text(a) == library_catalogue.search_text(b)

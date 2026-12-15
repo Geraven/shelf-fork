@@ -8,13 +8,14 @@ missing. `parse_stored_books` is the one definition of a well-formed stored
 list: the series page, the /series cards, Watch all and the item page read
 through it (#273).
 """
+from collections import Counter
 import hashlib
 import json
 from urllib.parse import urlencode
 import math
 from dataclasses import asdict
 
-from app.services import buy_links, published_series, series_number, series_reference
+from app.services import book_identity, buy_links, isbn, published_series, series_number, series_reference
 
 _TYPOGRAPHIC = str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"'})
 
@@ -69,18 +70,26 @@ def _matches(books, local):
         # A catalogue match may have been confirmed by an unnumbered record.
         # Adopt it only when its title identifies exactly one reference volume.
         titles = [series_reference.title_key(book["title"]) for book in books]
+        counts = Counter(titles)
         unnumbered = {}
         for row in sorted(local, key=lambda row: ranked[_status(row)]):
             if row["series_position"] is None:
                 unnumbered[series_reference.title_key(row["title"])] = row
         matches = []
+        used = set()
         for book, title in zip(books, titles):
             numbered = by_position.get(position(book["series_position"]))
-            exact = unnumbered.get(title) if title and titles.count(title) == 1 else None
-            matches.append(max((numbered, exact), key=lambda row: ranked[_status(row)]))
+            exact = unnumbered.get(title) if title and counts[title] == 1 else None
+            available = [r for r in (numbered, exact) if r and r["id"] not in used]
+            best = max(available, key=lambda row: ranked[_status(row)], default=None)
+            if best:
+                used.add(best["id"])
+            matches.append(best)
         return matches
     by_hc_id = {r["hardcover_book_id"]: r for r in local if r["hardcover_book_id"]}
-    by_title = {title_key(r["title"]): r for r in local}
+    by_title = {}
+    for row in sorted(local, key=lambda r: (r["owned"], r["wishlisted"])):
+        by_title[title_key(row["title"])] = row
     # Position fallback: a volume catalogued from another provider (ISBN scan,
     # CSV import, a different-language edition) has no hardcover_book_id and a
     # title that may differ from Hardcover's, so neither key above finds it and
@@ -96,8 +105,20 @@ def _matches(books, local):
     # position fallback, so a row a later book matches by id or title is
     # already claimed when the fallback looks for a candidate — one local
     # book cannot fill two positions, whatever order Hardcover lists them in.
-    matches = [by_hc_id.get(b["hardcover_book_id"]) or by_title.get(title_key(b["title"])) for b in books]
-    claimed = {m["id"] for m in matches if m}
+    titles = [title_key(b["title"]) for b in books]
+    counts = Counter(titles)
+    claimed = set()
+    matches = [None] * len(books)
+    for i, book in enumerate(books):
+        row = by_hc_id.get(book["hardcover_book_id"])
+        if row and row["id"] not in claimed:
+            matches[i] = row
+            claimed.add(row["id"])
+    for i, title in enumerate(titles):
+        row = by_title.get(title)
+        if title and counts[title] == 1 and not matches[i] and row and row["id"] not in claimed:
+            matches[i] = row
+            claimed.add(row["id"])
 
     # Pass 2: the position fallback. An owned row wins a shared position over
     # an unowned one, and that rule holds for a position an id/title match
@@ -124,11 +145,26 @@ def _bibliography_matches(books, local):
     # position, and imported records can have no position at all.
     candidates = sorted(local, key=lambda row: {"owned": 0, "wishlist": 1, "missing": 2}[_status(row)])
     keys = [published_series.volume_titles(book) for book in books]
-    matches = [
-        next((row for row in candidates if published_series.volume_title(row["title"]) in titles), None)
-        for titles in keys
-    ]
-    claimed = {row["id"] for row in matches if row}
+    by_code = {b.get("comparison_isbn") or b.get("isbn"): i for i, b in enumerate(books)}
+    by_title = {title: i for i, titles in enumerate(keys) for title in titles}
+    parts = {book_identity.part_key(b["series_label"]): i for i, b in enumerate(books) if b.get("series_label")}
+    matches = [None] * len(books)
+    claimed = set()
+    for row in candidates:
+        fields = dict(row)
+        pair = None if fields.get("provisional") else isbn.stored_isbn_pair(fields.get("isbn"), fields.get("isbn10"))
+        code = by_code.get(pair[0]) if pair else None
+        title = by_title.get(published_series.volume_title(row["title"]))
+        label = series_number.for_row(row).casefold()
+        part = parts.get(book_identity.part_key(label))
+        evidence = {i for i in (code, title, part) if i is not None}
+        if not evidence:
+            continue
+        claimed.add(row["id"])
+        if len(evidence) == 1:
+            index = evidence.pop()
+            if matches[index] is None:
+                matches[index] = row
     for index, book in enumerate(books):
         if matches[index] and matches[index]["owned"]:
             continue

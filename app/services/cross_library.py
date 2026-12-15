@@ -48,7 +48,7 @@ from typing import Callable
 from app import household
 from app.browse_filters import BY_NAME
 from app.database import get_db
-from app.services import isbn as isbn_svc
+from app.services import book_identity, isbn as isbn_svc
 from app.services import periodicals
 from app.services import upc as upc_svc
 
@@ -242,7 +242,7 @@ def owners(
 
     def fn(db):
         return db.execute(
-            f"SELECT 1 FROM items_live WHERE {cond} AND owned = 1 LIMIT 1", params
+            f"SELECT 1 FROM items_live i WHERE {cond} AND owned = 1 AND NOT ({book_identity.PROVISIONAL_SQL}) LIMIT 1", params
         ).fetchall()
 
     try:
@@ -277,8 +277,8 @@ def owned_codes(user: dict | None) -> list[dict]:
         nonlocal failed
         try:
             rows = db.execute(
-                "SELECT isbn, isbn10 FROM items_live "
-                "WHERE (isbn IS NOT NULL OR isbn10 IS NOT NULL) AND owned = 1"
+                "SELECT isbn, isbn10 FROM items_live i "
+                f"WHERE (isbn IS NOT NULL OR isbn10 IS NOT NULL) AND owned = 1 AND NOT ({book_identity.PROVISIONAL_SQL})"
             ).fetchall()
         except sqlite3.Error:
             # No log here: this runs inside the library's scoped connection (G3).

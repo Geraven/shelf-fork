@@ -575,12 +575,13 @@ class TestStoreQueueContract:
         db.commit()
 
     CASES = [
-        "unreadable", "existing_neither", "existing_owned",
+        "unreadable", "csv_conflict", "existing_neither", "existing_owned",
         "existing_wishlisted", "fresh", "fresh_restored", "bare",
         "bare_restored",
     ]
     EXPECTED = {
         "unreadable": "unreadable",
+        "csv_conflict": "csv_conflict",
         "existing_neither": "wishlisted",
         "existing_owned": "duplicate",
         "existing_wishlisted": "duplicate",
@@ -596,6 +597,9 @@ class TestStoreQueueContract:
         lookup = self._found()
         if case == "unreadable":
             code = "xyz"
+        elif case == "csv_conflict":
+            _insert_item(db, title="Wrong edition", isbn=self.ISBN, owned=1, source="csv_import")
+            db.commit()
         elif case == "existing_neither":
             _insert_item(db, title="Neither", isbn=self.ISBN, owned=0)
             db.execute("COMMIT")

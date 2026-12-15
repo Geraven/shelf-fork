@@ -15,8 +15,9 @@
                 {% if entry.item.authors %}<p class="library-meta">{{ entry.item.authors }}</p>{% endif %}
             </div>
             {% set missing_labels = namespace(values=[]) %}
-            {% for name in entry.fields %}{% set missing_labels.values = missing_labels.values + [labels[name]] %}{% endfor %}
-            <p class="library-meta">{{ _('Missing: %(fields)s', fields=missing_labels.values|join(', ')) }}</p>
+            {% if entry.item.provisional %}<p class="library-meta">{{ _('Unverified CSV ISBN') }} · {{ entry.item.isbn or entry.item.isbn10 }}</p>{% endif %}
+            {% for name in entry.fields if name != 'isbn' or not entry.item.provisional %}{% set missing_labels.values = missing_labels.values + [labels[name]] %}{% endfor %}
+            {% if missing_labels.values %}<p class="library-meta">{{ _('Missing: %(fields)s', fields=missing_labels.values|join(', ')) }}</p>{% endif %}
         </li>
         {% else %}
         <li class="library-empty">{{ _('Nothing here.') }}</li>

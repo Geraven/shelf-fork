@@ -4,14 +4,18 @@ from unicodedata import combining, normalize
 
 from app import browse_filters
 from app.config import BOOK_MEDIA_TYPES
-from app.services import lists, published_series, series_completeness, series_names, series_number
+from app.services import book_identity, lists, published_series, series_completeness, series_names, series_number
 
 
 SORT_FIELDS = ("title", "authors", "publish_year")
 
 
 def search_text(text):
-    return "".join(char for char in normalize("NFD", text.casefold()) if not combining(char))
+    folded = text.casefold().replace("œ", "oe").replace("æ", "ae").replace("’", "'")
+    compact = folded.replace("-", "").replace(" ", "")
+    if compact and compact.rstrip("x").isdigit() and len(compact) >= 4:
+        return compact
+    return "".join(char for char in normalize("NFD", folded) if not combining(char))
 
 
 def order_entries(entries, layout, field, descending):
@@ -47,7 +51,7 @@ def catalogue(db, filters, query, *, group_series):
     restriction = f"i.media_type IN ({placeholders})"
     where = f"{where} AND {restriction}" if where else f"WHERE {restriction}"
     items = [dict(row) for row in db.execute(
-        "SELECT i.id, i.title, i.authors, i.publish_year, i.isbn, i.series_name, "
+        f"SELECT i.id, i.title, i.subtitle, i.authors, i.publish_year, i.isbn, i.isbn10, {book_identity.PROVISIONAL_SQL} AS provisional, i.series_name, "
         "i.series_position, i.series_label, i.cover_path, i.media_type, i.owned, "
         f"i.hardcover_book_id, {lists.WISHLISTED_SQL} AS wishlisted "
         f"FROM items_live i {where} ORDER BY i.title COLLATE NOCASE, i.id",
@@ -65,7 +69,7 @@ def catalogue(db, filters, query, *, group_series):
     for key, volumes in grouped.items():
         if query and not any(
             query in search_text(str(item[field] or ""))
-            for item in volumes for field in ("title", "series_name", "authors", "isbn")
+            for item in volumes for field in ("title", "subtitle", "series_name", "authors", "isbn", "isbn10")
         ):
             continue
         if not isinstance(key, str):
@@ -117,6 +121,8 @@ def acquisitions(db, series_entries, query="", *, include_closed=False):
         missing = [volume for volume in volumes if volume["status"] != "owned"]
         if query and not any(query in search_text(value) for value in [
             series["name"], *(volume["title"] for volume in volumes),
+            *(volume.get("isbn") or volume.get("comparison_isbn") or "" for volume in volumes),
+            *(item.get("subtitle") or "" for item in local),
             *(item["authors"] or "" for item in local),
         ]):
             continue

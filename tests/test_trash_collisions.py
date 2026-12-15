@@ -713,3 +713,11 @@ class TestWishlistIntentRidesTheInsert:
         assert again == original
         assert was_restored(again) is True
         assert _row(db, original, "owned")["owned"] == 1
+
+
+def test_unconfirmed_csv_isbn_cannot_restore_an_unrelated_trashed_record(db):
+    item = insert_item(db, title="Wrong edition", source="csv_import", isbn=ISBN_A, media_type="book")
+    trash_item(db, item)
+    with pytest.raises(IdentifierInTrash):
+        insert_item(db, title="Scanned edition", source="scan", isbn=ISBN_A, media_type="book")
+    assert _live(db, item) is None

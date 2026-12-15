@@ -108,7 +108,7 @@ from app.config import (
 )
 from app.database import get_game_platforms
 from app.services import author_index
-from app.services import borrow_requests
+from app.services import book_identity, borrow_requests
 from app.services import isbn as isbn_svc
 from app.services import item_copies
 from app.services import lists
@@ -645,7 +645,7 @@ def _trashed_twin(db, values: Mapping[str, Any]):
     isbn = values.get("isbn")
     if isbn:
         row = db.execute(
-            "SELECT id, title FROM items "
+            f"SELECT id, title, {book_identity.PROVISIONAL_SQL} AS provisional FROM items i "
             "WHERE isbn = ? AND media_type = ? AND deleted_at IS NOT NULL "
             "AND household_id = (SELECT household_id FROM temp._scope) LIMIT 1",
             (isbn, media_type),
@@ -798,7 +798,7 @@ def insert_item(db, fields: Mapping[str, Any] | None = None, *,
     hit = _trashed_twin(db, values)
     if hit is not None:
         row, field = hit
-        if not restore_trashed:
+        if not restore_trashed or (field == "isbn" and row["provisional"]):
             raise IdentifierInTrash(
                 i18n.gettext(
                     "“%(title)s” is in Trash and already uses this %(field)s. Restore it "

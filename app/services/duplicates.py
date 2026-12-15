@@ -108,6 +108,8 @@ def identifier_key(row) -> str | None:
     Empties are skipped before the call — ``to_isbn13(None)`` raises. A value
     it rejects (an ASIN in ``isbn``) is skipped and the next column tried.
     """
+    if dict(row).get("provisional"):
+        return None
     for column in _IDENTIFIER_COLUMNS:
         value = row[column]
         if not value:
@@ -277,7 +279,7 @@ def groups(db, *, cap: int = 200) -> tuple[list[Group], list[Group], dict]:
     grouped members only.
     """
     rows = [
-        row for row in db.execute(f"SELECT {', '.join(_COLUMNS)} FROM items_live")
+        row for row in db.execute(f"SELECT {', '.join(_COLUMNS)}, {book_identity.PROVISIONAL_SQL} AS provisional FROM items_live i")
         if row["media_type"] not in _EXCLUDED_MEDIA_TYPES
     ]
     keyed = {row["id"]: identifier_key(row) for row in rows}
@@ -342,6 +344,8 @@ def _build_groups(db, *sections):
 
 
 def _canonical_isbn(row):
+    if dict(row).get("provisional"):
+        return None
     pair = isbn.stored_isbn_pair(row["isbn"], row["isbn10"])
     return pair[0] if pair else None
 
@@ -349,7 +353,7 @@ def _canonical_isbn(row):
 def catalogue_review(db, field, page, page_size=50):
     """Report different editions and incomplete ISBN-bearing media."""
     rows = db.execute(
-        f"SELECT {', '.join(_COLUMNS)} FROM items_live "
+        f"SELECT {', '.join(_COLUMNS)}, {book_identity.PROVISIONAL_SQL} AS provisional FROM items_live i "
         "ORDER BY title COLLATE NOCASE, id"
     ).fetchall()
     books = [row for row in rows if row["media_type"] in BOOK_MEDIA_TYPES]
@@ -421,16 +425,31 @@ def _all_live(db, item_ids):
     return count == len(set(item_ids))
 
 
+def selection_conflict(db, rows):
+    """Recheck the current rows and prior decisions under the action's write lock."""
+    if any(row["provisional"] for row in rows):
+        return N_("Unverified CSV ISBN")
+    if book_identity.distinct_volumes(rows):
+        return N_("These records belong to different volumes.")
+    ids = _ids_param(row["id"] for row in rows)
+    if db.execute(
+        "SELECT 1 FROM duplicate_dismissals WHERE item_a_id IN (SELECT value FROM json_each(?)) "
+        "AND item_b_id IN (SELECT value FROM json_each(?)) LIMIT 1", (ids, ids)
+    ).fetchone():
+        return N_("Undo the previous decision to keep both entries first.")
+    return None
+
+
 def keep_only(db, item_ids, keep_id):
     """Trash the other live records atomically. The selected record is untouched."""
     rows = db.execute(
-        "SELECT * FROM items_live WHERE id IN (SELECT value FROM json_each(?))",
+        f"SELECT i.*, {book_identity.PROVISIONAL_SQL} AS provisional FROM items_live i WHERE id IN (SELECT value FROM json_each(?))",
         (_ids_param(item_ids),),
     ).fetchall()
     if len(rows) != len(set(item_ids)):
         return "One of these records no longer exists — reload the page"
-    if book_identity.distinct_volumes(rows):
-        return N_("These records belong to different volumes.")
+    if conflict := selection_conflict(db, rows):
+        return conflict
     others = [item_id for item_id in item_ids if item_id != keep_id]
     if item_merge.active_loan_ids(db, others):
         return N_("Check in the other copies before moving their entries to Trash.")

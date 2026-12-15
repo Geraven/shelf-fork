@@ -16,7 +16,7 @@ from app import household, i18n, live_user
 from app.auth import require_role
 from app.database import get_db
 from app.routers import items_common
-from app.services import audiobookshelf, cover_queue, csv_import
+from app.services import audiobookshelf, book_identity, cover_queue, csv_import
 from app.services import isbn as isbn_svc
 from app.services import item_copies, item_write
 from app.services import lists, series_number
@@ -142,6 +142,13 @@ async def import_csv(request: Request, _=Depends(require_role("admin"))):
     source = _FORMAT_SOURCE.get(fmt) or (
         "csv_import" if fmt == reading_imports.GENERIC else f"{fmt}_import")
 
+    # Older API clients send no policy. Retain their codes as provisional
+    # for round trips, without trusting them to identify a different title.
+    policy = form.get("print_isbn", "legacy")
+    if policy not in ("ignore", "verified", "legacy"):
+        policy = "ignore"
+    if fmt == reading_imports.GENERIC and policy == "verified":
+        source = "csv_verified"
     imported = 0
     skipped = 0
     restored = 0
@@ -229,6 +236,9 @@ async def import_csv(request: Request, _=Depends(require_role("admin"))):
                         errors.append(f"Row {i}: tags too long (max {_CSV_MAX_TEXT} chars)")
                         continue
 
+                if (fmt == reading_imports.GENERIC and policy == "ignore"
+                        and norm["media_type"] in book_identity.PRINT_MEDIA_TYPES):
+                    norm["isbn"] = None
                 isbn_val = norm["isbn"]
                 media = norm["media_type"]
                 # Refuse now whatever a later write would (G85): the location
@@ -288,11 +298,19 @@ async def import_csv(request: Request, _=Depends(require_role("admin"))):
                     isbn13, isbn10 = isbn_pair
                     file_key = ("isbn", isbn13, media)
                     existing = db.execute(
-                        "SELECT id, deleted_at FROM items WHERE media_type = ? "
+                        "SELECT id, title, deleted_at, series_position, series_label FROM items WHERE media_type = ? "
                         "AND isbn IN (?, ?) "
                         "AND household_id = (SELECT household_id FROM temp._scope) ORDER BY deleted_at IS NOT NULL, id LIMIT 1",
                         (media, isbn13, isbn10),
                     ).fetchone()
+                    if (existing and source == "csv_import" and media in book_identity.PRINT_MEDIA_TYPES
+                            and (mode == "update" or existing["deleted_at"] is not None)):
+                        previous = series_number.edition_number(existing)
+                        incoming = series_number.edition_number(norm)
+                        if (existing["title"].strip().casefold() != title.strip().casefold()
+                                or (incoming and previous and incoming != previous)):
+                            errors.append(f"Row {i}: unverified CSV ISBN conflicts with an existing entry")
+                            continue
                 elif isbn_val:
                     # Non-empty but not a valid ISBN (bad checksum, a
                     # StoryGraph UID, ...). Skip dedup and the in-file key
@@ -317,15 +335,22 @@ async def import_csv(request: Request, _=Depends(require_role("admin"))):
                         (upc, media),
                     ).fetchone()
                 else:
-                    file_key = ("title", title.strip().lower(), authors_val.strip().lower(), media)
-                    existing = db.execute(
-                        "SELECT id, deleted_at FROM items WHERE "
+                    volume = media in book_identity.PRINT_MEDIA_TYPES
+                    slot = (norm.get("series_name") or "").strip().lower() if volume else ""
+                    number = series_number.edition_number(norm) if volume else None
+                    file_key = ("title", title.strip().lower(), authors_val.strip().lower(), media, slot, number)
+                    matches = db.execute(
+                        "SELECT id, deleted_at, title, series_name, series_position, series_label FROM items WHERE "
                         "TRIM(title) = TRIM(?) COLLATE NOCASE AND "
                         "TRIM(COALESCE(authors, '')) = TRIM(?) COLLATE NOCASE AND "
                         "media_type = ? AND (isbn IS NULL OR isbn = '') "
-                        "AND household_id = (SELECT household_id FROM temp._scope) ORDER BY deleted_at IS NOT NULL, id LIMIT 1",
+                        "AND household_id = (SELECT household_id FROM temp._scope) ORDER BY deleted_at IS NOT NULL, id",
                         (title, authors_val, media),
-                    ).fetchone()
+                    )
+                    existing = next((r for r in matches if not volume or (
+                        (r["series_name"] or "").strip().lower() == slot
+                        and series_number.edition_number(r) == number
+                    )), None)
 
                 if file_key is not None:
                     if file_key in seen_in_file:
@@ -496,7 +521,8 @@ async def import_csv(request: Request, _=Depends(require_role("admin"))):
                     if fmt in _FORMAT_SOURCE:
                         audible_created.append(new_id)
                     if isbn_val:
-                        new_item_ids.append(new_id)
+                        if source != "csv_import" or media not in book_identity.PRINT_MEDIA_TYPES:
+                            new_item_ids.append(new_id)
                     elif norm.get("cover_url") and not item_write.was_restored(new_id):
                         cover_hints.append((new_id, norm["cover_url"]))
                     elif (

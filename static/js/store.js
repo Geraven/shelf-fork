@@ -306,7 +306,7 @@
 
     // Send one batch and index what the server says about each code. The
     // server echoes the string sent as `code` and the row's real `owned` on
-    // every result, so there is no per-status branch here: every answered
+    // every result. An unresolved CSV conflict stays queued. Every other
     // code is indexed under what was sent and under its ISBN-13, and dropped
     // from the queue by what was sent. A failed round throws before anything
     // is written (G137), so the index only ever holds answers.
@@ -344,6 +344,12 @@
         }).then(function (data) {
             var handled = {};
             (data.results || []).forEach(function (res) {
+                if (res.status === 'csv_conflict') {
+                    var hint = $('sync-hint');
+                    hint.textContent = res.message + ' · ' + res.isbn;
+                    hint.classList.remove('hidden');
+                    return;
+                }
                 if (res.status === 'unreadable') totals.unreadable++;
                 if (res.status === 'restored') totals.restored++;
                 var key = normalizeCode(res.code || res.isbn);

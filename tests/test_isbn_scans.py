@@ -301,3 +301,48 @@ def test_refresh_on_exact_isbn_fills_placeholder_title_and_author(editor_client,
     assert (result["status"], result["item_id"], result["details"]) == ("updated", original, True)
     row = db.execute("SELECT title, authors, publish_year FROM items_live WHERE id = ?", (original,)).fetchone()
     assert tuple(row) == ("Dark Moon", "David Gemmell", 1996)
+
+
+def test_legacy_csv_code_is_not_proof_of_ownership(admin_client, db, monkeypatch):
+    from app.services import duplicates
+    item = _insert_item(db, title="Wrong title", authors="A", isbn=ISBN, source="csv_import", owned=1)
+    db.commit()
+    response = admin_client.post("/api/scan", data={"isbn": ISBN, "media_type": "book", "mode": "add"})
+    assert "Unverified CSV ISBN" in response.text
+    copies = db.execute("SELECT id FROM copies_live WHERE item_id=?", (item,)).fetchall()
+    scan = capture(admin_client, action="refresh")
+    assert process(admin_client, scan)["status"] == "csv_conflict"
+    assert not db.execute("SELECT finished FROM pending_isbn_scans WHERE id=?", (scan["id"],)).fetchone()[0]
+    assert process(admin_client, scan, "copy")["status"] == "csv_conflict"
+    assert db.execute("SELECT id FROM copies_live WHERE item_id=?", (item,)).fetchall() == copies
+    assert duplicates.catalogue_review(db, "isbn", 1)[1][0]["item"]["id"] == item
+    assert admin_client.get("/api/store/data?check=1").json()["items"] == []
+
+    async def lookup(*args, **kwargs):
+        return {"title": "Different book", "authors": "B"}, "bnf", {}, None
+
+    monkeypatch.setattr(isbn_scans.items_common, "_lookup_metadata", lookup)
+    assert admin_client.get("/api/store/check?code=" + ISBN).json()["status"] == "unknown"
+
+
+def test_completed_link_confirms_only_that_csv_entry(admin_client, db, book_metadata):
+    item = _insert_item(db, title=book_metadata["title"], authors=book_metadata["authors"],
+                        isbn=None, source="csv_import", owned=1)
+    db.commit()
+    assert process(admin_client, capture(admin_client, action="refresh")) == {"status": "linked", "item_id": item}
+    assert admin_client.get("/api/store/check?code=" + ISBN).json()["status"] == "owned"
+    assert process(admin_client, capture(admin_client))["status"] == "duplicate"
+
+
+def test_headings_and_unsafe_scan_candidates(db, admin_client):
+    from app.services import book_identity as identity
+    _insert_item(db, title="La Croisade du désespoir", isbn=None, authors="Joe Dever")
+    _insert_item(db, title="L’Apprenti assassin", isbn=None, authors="Robin Hobb")
+    _insert_item(db, title="Rainbow Six", authors="Tom Clancy", isbn=None, series_name="Rainbow Six", series_position=1)
+    meta = dict(title="Loup Solitaire n°15", subtitle="La Croisade du désespoir",
+                authors="Un livre dont vous êtes le héros")
+    assert identity.volume_identity(meta).number == "15"
+    assert identity.refresh_candidate(db, "book", meta) is False
+    assert identity.refresh_candidate(db, "book", dict(title="L’Assassin royal", subtitle="L’Apprenti assassin",
+                                                       authors="Robin Hobb"))["title"] == "L’Apprenti assassin"
+    assert identity.refresh_candidate(db, "book", dict(title="Rainbow Six", authors="Tom Clancy")) is False

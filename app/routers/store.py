@@ -23,11 +23,11 @@ from app.config import HTTP_TIMEOUT
 from app.database import get_db, get_setting
 from app.services import covers, store_check
 from app.services import cross_library
-from app.services import isbn as isbn_svc
+from app.services import book_identity, isbn as isbn_svc
 from app.services import lists
 from app.services import restore_report
 from app.services import upc as upc_svc
-from app.services.item_write import insert_item, update_item_fields
+from app.services.item_write import IdentifierInTrash, insert_item, update_item_fields
 
 logger = logging.getLogger(__name__)
 
@@ -75,7 +75,7 @@ async def store_data(request: Request, _=Depends(require_role("viewer")),
     with get_db() as db:
         rows = db.execute(
             "SELECT i.title, i.authors, i.owned, i.isbn, i.isbn10 FROM items_live i "
-            "WHERE (i.isbn IS NOT NULL OR i.isbn10 IS NOT NULL) "
+            f"WHERE (i.isbn IS NOT NULL OR i.isbn10 IS NOT NULL) AND NOT ({book_identity.PROVISIONAL_SQL}) "
             f"AND (i.owned = 1 OR {lists.WISHLISTED_SQL})"
         ).fetchall()
 
@@ -116,7 +116,7 @@ async def check_edition(code: str, _=Depends(require_role("viewer")),
         return {"status": "invalid"}
     with get_db() as db:
         match = db.execute(
-            "SELECT title, authors FROM items_live WHERE owned=1 "
+            f"SELECT title, authors FROM items_live i WHERE owned=1 AND NOT ({book_identity.PROVISIONAL_SQL}) "
             "AND (isbn IN (?, ?) OR isbn10 IN (?, ?)) LIMIT 1", (*pair, *pair),
         ).fetchone()
         if match:
@@ -157,10 +157,12 @@ def _existing_row_result(raw, isbn13):
     with get_db() as db:
         db.execute("BEGIN IMMEDIATE")
         existing = db.execute(
-            f"SELECT i.id, i.title, i.owned, {lists.WISHLISTED_SQL} AS wishlisted "
+            f"SELECT i.id, i.title, i.owned, {book_identity.PROVISIONAL_SQL} AS provisional, {lists.WISHLISTED_SQL} AS wishlisted "
             "FROM items_live i WHERE i.isbn = ? AND i.media_type = 'book'",
             (isbn13,),
         ).fetchone()
+        if existing and existing["provisional"]:
+            return _result(raw, isbn13, "csv_conflict", False, message=i18n.gettext("Unverified CSV ISBN"))
         if existing and not existing["owned"] and not existing["wishlisted"]:
             # No `logger.*`/`_log_scan` in here — G3.
             update_item_fields(db, existing["id"], {"wishlisted": True})
@@ -312,6 +314,9 @@ async def store_queue(request: Request, _=Depends(require_role("editor")),
                         entry.update(title=card["title"], owned=bool(owned))
                     results.append(entry)
                     continue
+                except IdentifierInTrash:
+                    results.append(_result(raw, isbn13, "csv_conflict", False, message=i18n.gettext("Unverified CSV ISBN")))
+                    continue
                 except sqlite3.IntegrityError:
                     # Lost the insert race: another flush (a second device, a
                     # retry after a dropped connection) saved this book while
@@ -340,6 +345,9 @@ async def store_queue(request: Request, _=Depends(require_role("editor")),
                         wishlisted=True,
                         source="store_queue",
                     )
+            except IdentifierInTrash:
+                results.append(_result(raw, isbn13, "csv_conflict", False, message=i18n.gettext("Unverified CSV ISBN")))
+                continue
             except sqlite3.IntegrityError:
                 lost = _existing_row_result(raw, isbn13)  # lost race, as above
                 if lost is None:

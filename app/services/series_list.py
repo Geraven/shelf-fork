@@ -1,7 +1,7 @@
 """The series list — one query for the /series page and the v1 API."""
 from app import browse_filters
 from app.config import BOOK_MEDIA_TYPES
-from app.services import lists, series_completeness, series_names, series_number
+from app.services import book_identity, library_catalogue, lists, series_completeness, series_names, series_number
 
 
 def find_gaps(positions: list) -> list[int]:
@@ -27,7 +27,7 @@ def series_list(db, *, name: str | None = None, q: str | None = None, book_group
 
     `name` keeps only the series whose name, outer spaces trimmed, equals it,
     ignoring ASCII case. `q` keeps only the series whose name contains it as
-    a literal substring, ignoring case in full Unicode (`str.casefold`, so
+    a literal substring, ignoring accents and case (so
     `élan` finds `Élan`; the grouping below uses `series_names.key`, which
     folds ASCII only, so this search is looser than identity); it is applied
     in Python after grouping, not as SQL LIKE, which folds ASCII only and
@@ -51,7 +51,7 @@ def series_list(db, *, name: str | None = None, q: str | None = None, book_group
         where += "AND " + group_where.removeprefix("WHERE ") + " "
         params.extend(group_params)
     rows = db.execute(
-        "SELECT i.id, i.title, i.authors, i.publish_year, i.cover_path, i.series_name, "
+        f"SELECT i.id, i.title, i.subtitle, i.isbn, i.isbn10, {book_identity.PROVISIONAL_SQL} AS provisional, i.authors, i.publish_year, i.cover_path, i.series_name, "
         "i.series_position, i.series_label, i.owned, i.reading_status, i.media_type, i.hardcover_book_id, "
         f"{lists.WISHLISTED_SQL} AS wishlisted "
         "FROM items_live i " + where +
@@ -96,10 +96,10 @@ def series_list(db, *, name: str | None = None, q: str | None = None, book_group
         entry["items"].append(dict(r))
 
     if q is not None:
-        needle = q.casefold()
+        needle = library_catalogue.search_text(q)
         series = {
             k: entry for k, entry in series.items()
-            if needle in entry["name"].strip(" ").casefold()
+            if needle in library_catalogue.search_text(entry["name"])
         }
 
     for entry in series.values():

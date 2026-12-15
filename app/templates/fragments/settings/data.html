@@ -171,6 +171,12 @@
                     </div>
                     <div class="flex flex-wrap gap-x-6 gap-y-1 mt-2">
                         <label class="flex items-center gap-2 text-sm text-shelf-muted cursor-pointer">
+                            <select name="print_isbn" class="bg-shelf-bg border border-shelf-border rounded-lg">
+                                <option value="ignore">{{ _('Generic CSV · Ignore printed book ISBNs') }}</option>
+                                <option value="verified">{{ _('Generic CSV · I verified the ISBNs on my books') }}</option>
+                            </select>
+                        </label>
+                        <label class="flex items-center gap-2 text-sm text-shelf-muted cursor-pointer">
                             <input type="checkbox" name="enrich_covers" value="1" checked class="rounded-sm border-shelf-border bg-shelf-bg text-shelf-accent focus:ring-shelf-accent">
                             {{ _('Fetch covers after import') }}
                         </label>

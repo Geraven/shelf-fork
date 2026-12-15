@@ -17,7 +17,7 @@ from app.features import feature_enabled, require_feature
 from app.config import BOOK_MEDIA_TYPES
 from app.database import gc_orphaned_series_meta, get_db, get_setting
 from app.routers import items_common
-from app.services import cover_cache, lists
+from app.services import book_identity, cover_cache, lists
 from app.services import buy_links, hardcover, published_series, series_completeness, series_names, series_reference
 from app.services.series_list import find_gaps, series_list  # noqa: F401  find_gaps re-exported: pages.py:28, tests/test_series.py:8
 
@@ -176,7 +176,7 @@ async def series_detail_page(request: Request, name: str, _=Depends(require_role
         # legacy padded name opens its page with its items.
         # Book rows only, as in the check route (#271).
         local = db.execute(
-            "SELECT id, title, authors, owned, hardcover_book_id, series_position, series_label, cover_path, "
+            f"SELECT id, title, authors, owned, hardcover_book_id, series_position, series_label, cover_path, isbn, isbn10, {book_identity.PROVISIONAL_SQL} AS provisional, "
             f"{lists.WISHLISTED_SQL} AS wishlisted FROM items_live i "
             f"WHERE {_MATCH_SERIES} AND i.media_type IN {_BOOK_FAMILY_IN}",
             (name, *BOOK_FAMILY_TYPES),
@@ -245,7 +245,7 @@ async def refresh_reference(name, online, *, background=False):
         cfg = buy_links.configured(db) if on else None
         # Only the book family has a bibliographic reference list.
         local = db.execute(
-            "SELECT id, title, authors, owned, hardcover_book_id, series_position, series_label, cover_path, media_type, language, isbn, "
+            f"SELECT id, title, authors, owned, hardcover_book_id, series_position, series_label, cover_path, media_type, language, isbn, isbn10, {book_identity.PROVISIONAL_SQL} AS provisional, "
             "EXISTS (SELECT 1 FROM item_tags it JOIN tags_live t ON t.id = it.tag_id "
             "WHERE it.item_id = i.id AND LOWER(t.name) IN ('bd', 'comic', 'comics', 'manga', 'mangas')) AS comic_tag, "
             f"{lists.WISHLISTED_SQL} AS wishlisted FROM items_live i "

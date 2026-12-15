@@ -41,7 +41,7 @@ from app.services import cover_queue
 from app.services import legacy_book
 from app.services import periodicals as periodicals_svc
 from app.services import scan_outcome
-from app.services import book_identity, item_merge
+from app.services import book_identity, duplicates, item_merge
 from app.services import restore_report
 from app.services import tags as tags_svc
 from app.services import item_template
@@ -71,7 +71,7 @@ def _find_duplicate_item(db, isbn13: str | None, upc_code: str | None, media_typ
     """
     if isbn13:
         row = db.execute(
-            "SELECT id, title FROM items_live WHERE isbn = ? AND media_type = ?",
+            f"SELECT id, title, {book_identity.PROVISIONAL_SQL} AS provisional FROM items_live i WHERE isbn = ? AND media_type = ?",
             (isbn13, media_type),
         ).fetchone()
         if row:
@@ -206,6 +206,13 @@ def _legacy_resolution_message(resolution: legacy_book.LegacyBookResolution) -> 
         "Older book barcode recognized, but no unique book match was found — "
         "scan the printed ISBN instead"
     )
+
+
+def _csv_conflict(request, templates, code):
+    return templates.TemplateResponse(request, "fragments/scan_result.html", {
+        "status": "error", "isbn": code,
+        "message": i18n.gettext("Unverified CSV ISBN. Check the imported entry before scanning again."),
+    })
 
 
 # Modes that operate on existing items (not add/wishlist)
@@ -507,11 +514,13 @@ async def _scan_isbn_inner(request, isbn, media_type, location_id, platform, mod
     with get_db() as db:
         db.execute("BEGIN IMMEDIATE")
         existing = db.execute(
-            "SELECT id, title, media_type FROM items_live WHERE isbn = ? "
+            f"SELECT id, title, media_type, {book_identity.PROVISIONAL_SQL} AS provisional FROM items_live i WHERE isbn = ? "
             "AND (media_type = ? OR (? AND media_type IN ('comic', 'manga'))) "
             "ORDER BY (media_type = ?) DESC, id LIMIT 1",
             (isbn13, media_type, hint == "auto", media_type),
         ).fetchone()
+        if existing and existing["provisional"]:
+            return _csv_conflict(request, templates, isbn13)
         if existing and mode != "wishlist":
             promoted = item_write.promote_wishlisted(db, existing["id"])
     if existing:
@@ -617,9 +626,11 @@ async def _scan_isbn_inner(request, isbn, media_type, location_id, platform, mod
             with get_db() as db:
                 db.execute("BEGIN IMMEDIATE")
                 existing = db.execute(
-                    "SELECT id, title FROM items_live WHERE isbn = ? AND media_type = ?",
+                    f"SELECT id, title, {book_identity.PROVISIONAL_SQL} AS provisional FROM items_live i WHERE isbn = ? AND media_type = ?",
                     (isbn13, media_type),
                 ).fetchone()
+                if existing and existing["provisional"]:
+                    return _csv_conflict(request, templates, isbn13)
                 promoted = bool(existing) and mode != "wishlist" and item_write.promote_wishlisted(db, existing["id"])
             if existing is None:
                 raise
@@ -791,6 +802,8 @@ async def manual_add(request: Request, _=Depends(require_role("editor"))):
                 existing = _find_duplicate_item(db, isbn13, upc_code, media_type)
                 if existing is None:
                     raise
+        if existing and existing.get("provisional"):
+            return _csv_conflict(request, templates, isbn13)
         # Adding a wishlisted item in Add mode is buying it (#125).
         if existing and mode != "wishlist":
             promoted = item_write.promote_wishlisted(db, existing["id"])
@@ -1113,16 +1126,16 @@ async def merge_items(request: Request, _=Depends(require_role("admin"))):
 
     with get_db() as db:
         db.execute("BEGIN IMMEDIATE")
-        primary = db.execute("SELECT * FROM items_live WHERE id = ?", (keep_id,)).fetchone()
+        primary = db.execute(f"SELECT i.*, {book_identity.PROVISIONAL_SQL} AS provisional FROM items_live i WHERE id = ?", (keep_id,)).fetchone()
         if not primary:
             return {"ok": False, "message": i18n.gettext("Primary item not found")}
 
         target_rows = db.execute(
-            "SELECT * FROM items_live WHERE id IN (SELECT value FROM json_each(?))",
+            f"SELECT i.*, {book_identity.PROVISIONAL_SQL} AS provisional FROM items_live i WHERE id IN (SELECT value FROM json_each(?))",
             (json.dumps(targets),),
         ).fetchall()
-        if book_identity.distinct_volumes([primary, *target_rows]):
-            return {"ok": False, "message": i18n.gettext("These records belong to different volumes.")}
+        if conflict := duplicates.selection_conflict(db, [primary, *target_rows]):
+            return {"ok": False, "message": i18n.gettext(conflict)}
         rows_by_id = {row["id"]: row for row in target_rows}
 
         # Refuse before writing anything: the merge is one transaction, and a
@@ -1183,7 +1196,7 @@ async def merge_items(request: Request, _=Depends(require_role("admin"))):
             merged += 1
             if fill:
                 update_item_fields(db, keep_id, fill)
-                primary = db.execute("SELECT * FROM items_live WHERE id = ?", (keep_id,)).fetchone()
+                primary = db.execute(f"SELECT i.*, {book_identity.PROVISIONAL_SQL} AS provisional FROM items_live i WHERE id = ?", (keep_id,)).fetchone()
 
     # The count is what was actually merged, not what was asked for: an id that
     # named no row used to be reported as a success.

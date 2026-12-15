@@ -7,6 +7,20 @@ from app.config import BOOK_MEDIA_TYPES
 from app.services import authors, isbn, published_series, series_names, series_number
 from app.services.title_match import fold_title
 
+# Only a completed link to this exact record and code confirms a legacy
+# CSV edition. A duplicate/refresh receipt might itself reflect the bad ISBN.
+# Use the active household, never another library's receipts.
+PROVISIONAL_SQL = """CASE WHEN i.source = 'csv_import'
+    AND i.media_type IN ('book', 'comic', 'manga')
+    AND (NULLIF(TRIM(i.isbn), '') IS NOT NULL OR NULLIF(TRIM(i.isbn10), '') IS NOT NULL)
+    THEN (i.id, COALESCE(i.isbn, '')) NOT IN (
+        SELECT json_extract(s.result, '$.item_id'), s.isbn FROM pending_isbn_scans s
+        WHERE s.household_id = (SELECT household_id FROM temp._scope)
+        AND s.finished AND json_valid(s.result) AND json_extract(s.result, '$.status') = 'linked'
+        AND json_type(s.result, '$.item_id') = 'integer'
+    ) ELSE 0 END"""
+
+
 PRINT_MEDIA_TYPES = frozenset({"book", "comic", "manga"})
 DETAIL_FIELDS = ("title", "authors", "publisher", "publish_year", "page_count", "description")
 
@@ -28,7 +42,7 @@ def author_key(value):
 
 
 _NUMBERED_HEADING = re.compile(
-    r"^(.+?)[, :–—-]+(?:tome|vol(?:ume)?\.?|t(?=\d))\s*(\d{1,4})\b(?:[, :–—-]+(.+))?$", re.I,
+    r"^(.+?)[, :–—-]+(?:tome|vol(?:ume)?\.?|n[°º]|numéro|#|t\.?(?=\s*\d))\s*(\d{1,4})\b(?:[, :–—-]+(.+))?$", re.I,
 )
 
 
@@ -64,7 +78,12 @@ def volume_identity(row, code=None):
             series = heading_series
             number = str(int(heading[2]))
             part = part or heading[3] or fields.get("subtitle")
-    pair = isbn.stored_isbn_pair(code or fields.get("isbn"), fields.get("isbn10"))
+    if not part and fields.get("subtitle") and (
+        (series and published_series.volume_title(title) == series)
+        or published_series.known_series(title, credits)
+    ):
+        part = fields["subtitle"]
+    pair = None if fields.get("provisional") else isbn.stored_isbn_pair(code or fields.get("isbn"), fields.get("isbn10"))
     unnamed_volume = bool(heading and not part and series and published_series.volume_title(heading[1]) == series)
     if reference := published_series.comparison_volume(
         published_series.volume_title(part or title), " ".join(credits), series, number,
@@ -107,6 +126,12 @@ def refresh_candidate(db, media_type, metadata, code=None):
     ]
     if not candidates:
         return None
+    if target.author == "un livre dont vous etes le heros":
+        return False
+    if any((target.number is None) != (other.number is None)
+           and target.title == fold_title(target.series or other.series)
+           for _, other in candidates):
+        return False
 
     if not target.author:
         return False
@@ -161,8 +186,21 @@ def missing_details(row, metadata):
     return missing
 
 
+def part_key(number):
+    match = re.fullmatch(r"(\d+) \(partie ([1-9]|1\d|2[0-6])\)", number)
+    return match[1] + chr(96 + int(match[2])) if match else number
+
+
 def distinct_volumes(rows):
     # Catch conflicting tomes before a destructive group action.
-    volumes = [volume_identity(row) for row in rows if row["media_type"] in BOOK_MEDIA_TYPES]
-    return (len({item.number for item in volumes if item.number is not None}) > 1
+    books = [row for row in rows if row["media_type"] in BOOK_MEDIA_TYPES]
+    # Compare what the owner entered before an ISBN can override it.
+    raw = [series_number.edition_number(row) for row in books]
+    if len({part_key(n) for n in raw if n}) > 1:
+        return True
+    if len({published_series.volume_title(dict(row).get("series_name") or "") for row in books
+            if dict(row).get("series_name")}) > 1:
+        return True
+    volumes = [volume_identity(row) for row in books]
+    return (len({part_key(item.number) for item in volumes if item.number is not None}) > 1
             or len({item.series for item in volumes if item.series}) > 1)
