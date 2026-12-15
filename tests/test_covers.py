@@ -1,4 +1,5 @@
 """T1 — cover-search query override and cover-select's non-destructive failure path."""
+import json
 import re
 from unittest.mock import AsyncMock
 
@@ -48,6 +49,74 @@ class TestCoverSearchQuery:
         args, _ = search.await_args
         assert args[0] == "Stored Title"
         assert args[2] == "9789000030026"
+
+
+@pytest.mark.parametrize("review", [False, True])
+def test_extend_cover_search_appends_only_new_title_results(editor_client, db, monkeypatch, review):
+    from app.services import covers
+
+    title = "Terra incognita"
+    code = "9782845659025"
+    item_id = _insert_item(db, title=title, authors="Christophe Arleston", isbn=code, media_type="comic")
+    db.commit()
+    root = f"/api/covers/review/{item_id}" if review else f"/api/items/{item_id}"
+    exact_url = "https://covers.openlibrary.org/b/id/111-L.jpg"
+    sibling_url = "https://covers.openlibrary.org/b/id/222-L.jpg"
+    title_url = "https://covers.openlibrary.org/b/id/333-L.jpg"
+
+    def candidate(url, match):
+        return {"url": url, "thumbnail": url, "source": "Open Library", "match": match}
+
+    search = AsyncMock(side_effect=[
+        _book_result([candidate(exact_url, "isbn"), candidate(sibling_url, "edition")]),
+        _book_result([candidate(exact_url, "title"), candidate(title_url, "title"), candidate(title_url, "title")]),
+    ])
+    monkeypatch.setattr(covers, "search_book_covers", search)
+
+    initial = editor_client.get(root + "/cover-search", params={"pos": 2, "total": 8})
+    assert initial.status_code == 200
+    assert "Results from ISBN" in initial.text
+    assert "Results by title" not in initial.text
+    assert "Extend search" in initial.text
+    button = re.search(r"hx-vals='([^']*\"shown\"[^']*)'", initial.text)
+    params = json.loads(button.group(1))
+    params["had_title"] = str(params["had_title"]).lower()
+
+    extended = editor_client.get(root + "/cover-search", params=params)
+    assert extended.status_code == 200
+    assert f'id="cover-search-extension-{item_id}"' in extended.text
+    assert "Results by title" in extended.text
+    assert "Results from ISBN" not in extended.text
+    assert exact_url not in extended.text and sibling_url not in extended.text
+    assert extended.text.count('hx-post="' + root + '/cover-select"') == 1
+    assert title_url in extended.text
+    assert search.await_args.args[:3] == (title, None, None)
+    if review:
+        assert 'hx-target="#cover-review"' in extended.text
+        values = json.loads(re.search(r"hx-vals='([^']*)'", extended.text).group(1))
+        assert (values["pos"], values["total"]) == ("2", "8")
+
+
+def test_initial_title_fallback_is_labelled_and_extension_omits_duplicate_heading(editor_client, db, monkeypatch):
+    from app.services import covers
+
+    item_id = _insert_item(db, title="Terra incognita", isbn="9782845659025", media_type="comic")
+    db.commit()
+    root = f"/api/items/{item_id}/cover-search"
+    first = "https://covers.openlibrary.org/b/id/334-L.jpg"
+    second = "https://covers.openlibrary.org/b/id/335-L.jpg"
+    search = AsyncMock(side_effect=[
+        _book_result([{"url": first, "thumbnail": first, "source": "Open Library", "match": "title"}]),
+        _book_result([{"url": second, "thumbnail": second, "source": "Open Library", "match": "title"}]),
+    ])
+    monkeypatch.setattr(covers, "search_book_covers", search)
+    initial = editor_client.get(root)
+    assert "Results by title" in initial.text and "Results from ISBN" not in initial.text
+    params = json.loads(re.search(r"hx-vals='([^']*\"shown\"[^']*)'", initial.text).group(1))
+    assert params["had_title"] is True
+    params["had_title"] = "true"
+    extended = editor_client.get(root, params=params)
+    assert second in extended.text and "Results by title" not in extended.text
 
 
 class TestCoverSelectFailure:

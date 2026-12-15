@@ -10484,3 +10484,21 @@ msgstr "选择此条目"
 
 msgid "These records belong to different volumes."
 msgstr "这些记录属于不同的分册。"
+
+msgid "Extend search"
+msgstr "扩大搜索范围"
+
+msgid "Results from ISBN"
+msgstr "按 ISBN 搜索的结果"
+
+msgid "Results by title"
+msgstr "按书名搜索的结果"
+
+msgid "No additional covers found."
+msgstr "未找到其他封面。"
+
+msgid "ISBN match"
+msgstr "ISBN 完全匹配"
+
+msgid "Check edition"
+msgstr "请核对版本"

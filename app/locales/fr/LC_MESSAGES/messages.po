@@ -10520,3 +10520,21 @@ msgstr "Sélectionner cette fiche"
 
 msgid "These records belong to different volumes."
 msgstr "Ces fiches correspondent à des tomes différents."
+
+msgid "Extend search"
+msgstr "Étendre la recherche"
+
+msgid "Results from ISBN"
+msgstr "Résultats à partir de l’ISBN"
+
+msgid "Results by title"
+msgstr "Résultats par titre"
+
+msgid "No additional covers found."
+msgstr "Aucune couverture supplémentaire trouvée."
+
+msgid "ISBN match"
+msgstr "ISBN exact"
+
+msgid "Check edition"
+msgstr "Édition à vérifier"

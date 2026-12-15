@@ -28,7 +28,11 @@
     {% if candidates %}
     <p class="text-sm text-shelf-muted mb-2">{{ _('Select a cover:') }}</p>
     {% endif %}
-    {% if candidates or cover_path %}
+    {% set labelled = candidates|selectattr('match', 'defined')|list %}
+    {% set isbn_candidates = (labelled|selectattr('match', 'in', ['isbn', 'edition'])|list) + (candidates|selectattr('edition_isbn', 'defined')|reject('in', labelled)|list) %}
+    {% set title_candidates = labelled|selectattr('match', 'equalto', 'title')|list %}
+    {% set extendable = cover_extension_keys is defined and cover_extension_keys is not none %}
+    {% if candidates or cover_path or extendable %}
     {# Two columns, not five: this grid lives inside item_detail.html's fixed
        192 px cover column, so `sm:grid-cols-5` rendered 29 x 42 px tiles on
        desktop — too small to tell candidates apart, which is the one thing
@@ -42,21 +46,24 @@
             <div class="absolute bottom-0 inset-x-0 bg-black/70 text-[10px] text-gray-300 px-1 py-0.5 text-center">{% if cover_edition_language == "en" %}{{ _('Current: English cover from another edition') }}{% else %}{{ _('Current') }}{% endif %}</div>
         </div>
         {% endif %}
-        {% for c in candidates %}
-        <button hx-post="{{ base_path }}{{ action_prefix }}/cover-select" hx-vals='{"url":"{{ c.url }}"{% if c.edition_isbn %}, "edition_isbn":"{{ c.edition_isbn }}", "edition_language":"en"{% endif %}{% if pos is defined and pos %}, "pos":"{{ pos }}", "total":"{{ total }}"{% endif %}}'
-                hx-target="{{ result_target }}" hx-swap="{{ result_swap }}"
-                hx-include="#cover-query-{{ item_id }}"
-                class="group relative rounded-lg overflow-hidden border {% if failed_url and failed_url == c.url %}border-shelf-error{% else %}border-shelf-border hover:border-shelf-accent/50{% endif %} transition-colors cursor-pointer bg-shelf-card">
-            <img src="{{ c.thumbnail }}" alt="{{ _('Cover candidate') }}" class="w-full aspect-2/3 object-cover" loading="lazy"
-                 data-cover-shape="{{ cover_shape(media_type) }}">
-            {% if failed_url and failed_url == c.url %}
-            <div class="absolute top-0 inset-x-0 bg-shelf-error/90 text-[10px] text-white px-1 py-0.5 text-center">{{ _('Failed') }}</div>
-            {% endif %}
-            <div class="absolute bottom-0 inset-x-0 bg-black/70 text-[10px] text-gray-300 px-1 py-0.5 text-center leading-tight wrap-break-word">{{ c.source }}{% if c.label %}<br>{{ c.label }}{% endif %}</div>
-        </button>
+        {% for c in candidates if c not in isbn_candidates and c not in title_candidates %}
+            {% include "fragments/cover_search_candidate.html" %}
         {% endfor %}
+        {% if isbn_candidates %}
+            <h4 class="col-span-2 text-sm font-medium text-shelf-text">{{ _('Results from ISBN') }}</h4>
+            {% for c in isbn_candidates %}{% include "fragments/cover_search_candidate.html" %}{% endfor %}
+        {% endif %}
+        {% if title_candidates %}
+            <h4 class="col-span-2 text-sm font-medium text-shelf-text">{{ _('Results by title') }}</h4>
+            {% for c in title_candidates %}{% include "fragments/cover_search_candidate.html" %}{% endfor %}
+        {% endif %}
+        {% if extendable %}
+            {% set had_title = title_candidates|length > 0 %}
+            {% include "fragments/cover_search_extension.html" %}
+        {% endif %}
     </div>
     {% endif %}
+    <div id="cover-search-empty-{{ item_id }}">
     {% if not candidates %}
     {# Said whenever the search came back empty — including when the current-cover
        tile above is the only thing in the grid, or the user is stranded with no
@@ -82,6 +89,7 @@
     <p class="text-sm text-shelf-muted">{{ _('No covers found for this title.') }}</p>
     {% endif %}
     {% endif %}
+    </div>
 
     <div class="mt-3 space-y-3">
         {% if show_url_form %}

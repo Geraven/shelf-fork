@@ -1,0 +1,28 @@
+{% set action_prefix = action_prefix|default('/api/items/' ~ item_id) %}{# base-path: ok — prefix applied when rendered #}
+{% set result_target = result_target|default('#cover-candidates') %}
+{% set result_swap = result_swap|default('innerHTML') %}
+<div id="cover-search-extension-{{ item_id }}" class="contents">
+    {% if additional_candidates %}
+        {% if not had_title %}
+        <h4 class="col-span-2 text-sm font-medium text-shelf-text">{{ _('Results by title') }}</h4>
+        {% endif %}
+        {% for c in additional_candidates %}{% include "fragments/cover_search_candidate.html" %}{% endfor %}
+    {% elif extended %}
+        <div class="col-span-2" role="status">
+            {% if search_status %}{% include "fragments/search_status_notice.html" %}
+            {% else %}<p class="text-sm text-shelf-muted">{{ _('No additional covers found.') }}</p>{% endif %}
+        </div>
+    {% endif %}
+    {% if not extended or search_status %}
+        {% set values = {'shown': cover_extension_keys, 'had_title': had_title} %}
+        {% if pos is defined and pos %}{% set values = dict(values, pos=pos, total=total) %}{% endif %}
+        <button type="button" class="col-span-2 px-3 py-1.5 bg-shelf-hover text-shelf-text rounded-lg text-sm hover:bg-shelf-border"
+                hx-get="{{ base_path }}{{ action_prefix }}/cover-search" hx-vals='{{ values|tojson }}'
+                hx-target="#cover-search-extension-{{ item_id }}" hx-swap="outerHTML" hx-disabled-elt="this">
+            {{ _('Extend search') }}
+        </button>
+    {% endif %}
+</div>
+{% if additional_candidates and not had_title %}
+<div id="cover-search-empty-{{ item_id }}" hx-swap-oob="delete"></div>
+{% endif %}

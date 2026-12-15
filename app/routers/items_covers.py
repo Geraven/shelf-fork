@@ -5,12 +5,13 @@ Split out of `app/routers/items.py` (Lever 5). Shared helpers live in
 """
 
 import asyncio
+from hashlib import sha256
 import json
 import logging
 
 import httpx
 
-from fastapi import APIRouter, Depends, Form, Request
+from fastapi import APIRouter, Depends, Form, Query, Request
 from fastapi.responses import HTMLResponse
 from starlette.responses import StreamingResponse
 
@@ -21,7 +22,7 @@ from app.auth import require_role
 from app.config import BOOK_MEDIA_TYPES, HTTP_TIMEOUT
 from app.database import get_db, get_setting
 from app.routers import items_common
-from app.services import audnexus, covers, cover_queue, manual_cover, scan_outcome
+from app.services import audnexus, covers, cover_queue, isbn, manual_cover, scan_outcome
 
 logger = logging.getLogger(__name__)
 
@@ -163,8 +164,51 @@ def _cover_search_credentials(db, media_type: str | None) -> dict[str, str]:
     return creds
 
 
+def _cover_key(url: str) -> str:
+    # Compact enough to send the already displayed choices with an HTMX GET.
+    return sha256(url.encode()).hexdigest()[:16]
+
+
+def _can_extend_cover_search(item) -> bool:
+    return item["media_type"] in BOOK_MEDIA_TYPES and bool(isbn.canonical_isbn_pair(item["isbn"]))
+
+
+def _cover_extension_keys(item, query: str, candidates) -> str | None:
+    if query.strip() != item["title"].strip() or not _can_extend_cover_search(item):
+        return None
+    return ",".join(_cover_key(candidate["url"]) for candidate in candidates)
+
+
+async def _cover_extension(request, item_id, item, shown, creds, **context):
+    if not _can_extend_cover_search(item):
+        return HTMLResponse(i18n.gettext("Not found"), status_code=404)
+    async with httpx.AsyncClient(timeout=HTTP_TIMEOUT) as client:
+        result = await covers.search_book_covers(
+            item["title"], None, None, client, google_api_key=creds.get("google_books_api_key"),
+        )
+    seen = set(shown.split(","))
+    candidates = []
+    for candidate in result.payload if result.found else ():
+        key = _cover_key(candidate["url"])
+        if key not in seen:
+            candidates.append(candidate)
+            seen.add(key)
+    search_status, search_provider = _search_status(result)
+    return request.app.state.templates.TemplateResponse(
+        request, "fragments/cover_search_extension.html", {
+            "item_id": item_id, "media_type": item["media_type"], "additional_candidates": candidates,
+            "extended": True, "cover_extension_keys": shown, "search_status": search_status,
+            "search_provider": search_provider, **context,
+        },
+    )
+
+
 @router.get("/items/{item_id}/cover-search")
-async def cover_search(request: Request, item_id: RowId, query: str | None = None, _=Depends(require_role("editor"))):
+async def cover_search(
+    request: Request, item_id: RowId, query: str | None = None,
+    shown: str | None = Query(None, max_length=2048), had_title: bool = False,
+    _=Depends(require_role("editor")),
+):
     """Search for cover candidates by title/author. Returns HTMX fragment."""
     templates = request.app.state.templates
     with get_db() as db:
@@ -180,6 +224,8 @@ async def cover_search(request: Request, item_id: RowId, query: str | None = Non
     if not item:
         return HTMLResponse(i18n.gettext("Not found"), status_code=404)
 
+    if shown is not None:
+        return await _cover_extension(request, item_id, item, shown, creds, had_title=had_title)
     search_query = (query or "").strip() or item["title"]
 
     async with httpx.AsyncClient(timeout=HTTP_TIMEOUT) as client:
@@ -195,6 +241,7 @@ async def cover_search(request: Request, item_id: RowId, query: str | None = Non
             "cover_edition_language": item["cover_edition_language"],
             "media_type": item["media_type"],
             "query": search_query,
+            "cover_extension_keys": _cover_extension_keys(item, search_query, result.payload or []),
             "search_note": _search_note(item["media_type"], creds),
             "search_status": search_status,
             "search_provider": search_provider,
@@ -266,6 +313,7 @@ async def cover_select(
             "search_note": _search_note(item["media_type"], creds),
             "search_status": search_status,
             "search_provider": search_provider,
+            "cover_extension_keys": _cover_extension_keys(item, search_query, result.payload or []),
             "failed_url": url,
         },
     )

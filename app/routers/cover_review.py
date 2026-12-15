@@ -34,7 +34,7 @@ editor cannot use. An editor-visible entry point belongs to roadmap item 22
 import logging
 
 import httpx
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import HTMLResponse
 
 from app.row_ids import RowId
@@ -257,6 +257,8 @@ async def cover_review_search(
     query: str | None = None,
     pos: int = 1,
     total: int = 0,
+    shown: str | None = Query(None, max_length=2048),
+    had_title: bool = False,
     _=Depends(require_role("editor")),
 ):
     """The queue's own cover search. Mirrors `items_covers.cover_search`, and
@@ -276,6 +278,11 @@ async def cover_review_search(
     if not item:
         return HTMLResponse(i18n.gettext("Not found"), status_code=404)
 
+    if shown is not None:
+        return await items_covers._cover_extension(
+            request, item_id, item, shown, creds, had_title=had_title, pos=pos, total=total,
+            action_prefix=f"/api/covers/review/{item_id}", result_target="#cover-review", result_swap="outerHTML",
+        )
     search_query = (query or "").strip() or item["title"]
     async with httpx.AsyncClient(timeout=HTTP_TIMEOUT) as client:
         result = await covers.search_covers(item, search_query, client, creds=creds)
@@ -289,6 +296,7 @@ async def cover_review_search(
             "cover_path": item["cover_path"],
             "media_type": item["media_type"],
             "query": search_query,
+            "cover_extension_keys": items_covers._cover_extension_keys(item, search_query, result.payload or []),
             "search_note": items_covers._search_note(item["media_type"], creds),
             "search_status": search_status,
             "search_provider": search_provider,

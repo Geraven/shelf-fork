@@ -10517,3 +10517,21 @@ msgstr "Seleziona questa scheda"
 
 msgid "These records belong to different volumes."
 msgstr "Queste schede corrispondono a volumi diversi."
+
+msgid "Extend search"
+msgstr "Estendi la ricerca"
+
+msgid "Results from ISBN"
+msgstr "Risultati da ISBN"
+
+msgid "Results by title"
+msgstr "Risultati per titolo"
+
+msgid "No additional covers found."
+msgstr "Nessuna copertina aggiuntiva trovata."
+
+msgid "ISBN match"
+msgstr "ISBN corrispondente"
+
+msgid "Check edition"
+msgstr "Verifica l’edizione"

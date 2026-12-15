@@ -10520,3 +10520,21 @@ msgstr "Diesen Eintrag auswählen"
 
 msgid "These records belong to different volumes."
 msgstr "Diese Einträge gehören zu verschiedenen Bänden."
+
+msgid "Extend search"
+msgstr "Suche erweitern"
+
+msgid "Results from ISBN"
+msgstr "Ergebnisse anhand der ISBN"
+
+msgid "Results by title"
+msgstr "Ergebnisse nach Titel"
+
+msgid "No additional covers found."
+msgstr "Keine weiteren Cover gefunden."
+
+msgid "ISBN match"
+msgstr "Übereinstimmende ISBN"
+
+msgid "Check edition"
+msgstr "Ausgabe prüfen"
