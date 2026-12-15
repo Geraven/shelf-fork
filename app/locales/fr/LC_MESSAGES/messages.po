@@ -60,6 +60,7 @@ msgstr "Valeur"
 #: app/nav.py:56 app/services/audnexus.py:210 app/templates/browse.html:49
 #: app/templates/fragments/library_navigation.html:18
 #: app/templates/fragments/manual_add_form.html:155
+#: app/templates/fragments/settings/library.html:11
 #: app/templates/item_edit.html:88 app/templates/item_edit.html:240
 #: app/templates/item_edit.html:244 app/templates/series.html:3
 #: app/templates/series.html:8
@@ -605,7 +606,7 @@ msgstr "Peso mexicain"
 msgid "South African Rand"
 msgstr "Rand sud-africain"
 
-#: app/features.py:164 app/templates/fragments/settings/library.html:262
+#: app/features.py:164 app/templates/fragments/settings/library.html:269
 #: app/templates/item_detail.html:273
 msgid "Lending"
 msgstr "Prêts"
@@ -817,7 +818,7 @@ msgstr "Appliquer %(profile)s de toute façon?"
 msgid "%(feature)s is turned off on this Shelf."
 msgstr "%(feature)s est éteint sur ce Shelf."
 
-#: app/main.py:1245 app/routers/cover_review.py:280
+#: app/main.py:1252 app/routers/cover_review.py:280
 #: app/routers/cover_review_actions.py:54
 #: app/routers/cover_review_actions.py:235 app/routers/items.py:913
 #: app/routers/items.py:1285 app/routers/items.py:1386
@@ -883,7 +884,7 @@ msgid "Discover"
 msgstr "Découvrir"
 
 #: app/nav.py:71 app/nav.py:320
-#: app/templates/fragments/settings/library.html:335 app/templates/trash.html:2
+#: app/templates/fragments/settings/library.html:342 app/templates/trash.html:2
 #: app/templates/trash.html:6
 msgid "Trash"
 msgstr "Corbeille"
@@ -962,9 +963,9 @@ msgid "Novels"
 msgstr "Romans"
 
 #: app/nav.py:309 app/templates/fragments/library_navigation.html:22
-#: app/templates/fragments/series_card.html:283
-#: app/templates/fragments/series_card.html:303
-#: app/templates/fragments/series_card.html:359
+#: app/templates/fragments/series_card.html:284
+#: app/templates/fragments/series_card.html:304
+#: app/templates/fragments/series_card.html:361
 #: app/templates/library_to_buy.html:3 app/templates/library_to_buy.html:20
 #: app/templates/library_to_buy.html:49 app/templates/library_to_buy.html:62
 #: app/templates/upcoming.html:6
@@ -979,7 +980,7 @@ msgstr "Retour aux séries"
 msgid "Back to stats"
 msgstr "Retour aux statistiques"
 
-#: app/nav.py:322 app/templates/fragments/settings/library.html:110
+#: app/nav.py:322 app/templates/fragments/settings/library.html:117
 #: app/templates/location_order.html:8
 msgid "Locations"
 msgstr "Emplacements"
@@ -2074,73 +2075,73 @@ msgstr "était à %(old)s, mis à jour à %(new)s"
 msgid "Was at %(old)s, updated to %(new)s"
 msgstr "Était à %(old)s, mis à jour à %(new)s"
 
-#: app/routers/series.py:239 app/routers/series.py:573
-#: app/routers/series.py:658 app/routers/series.py:771
-#: app/routers/series.py:884 app/routers/series.py:921
+#: app/routers/series.py:243 app/routers/series.py:584
+#: app/routers/series.py:685 app/routers/series.py:798
+#: app/routers/series.py:911 app/routers/series.py:948
 msgid "Series name required"
 msgstr "Nom de la série requis"
 
-#: app/routers/series.py:244 app/routers/series.py:926
+#: app/routers/series.py:248 app/routers/series.py:953
 msgid "Hardcover integration not configured"
 msgstr "Hardcover intégration non configurée"
 
-#: app/routers/series.py:267
+#: app/routers/series.py:271
 msgid "Only a series with a book in it can be checked on Hardcover."
 msgstr "Seule une série avec un livre dans elle peut être vérifiée sur Hardcover."
 
-#: app/routers/series.py:276 app/routers/series.py:674
-#: app/routers/series.py:791 app/routers/series.py:893
+#: app/routers/series.py:280 app/routers/series.py:701
+#: app/routers/series.py:818 app/routers/series.py:920
 msgid "Series not found"
 msgstr "Série non trouvée"
 
-#: app/routers/series.py:287
+#: app/routers/series.py:291
 msgid "No verified volume list for this edition. Try again later or check the series name."
 msgstr "Aucune liste de tomes vérifiée pour cette édition. Réessayez plus tard ou vérifiez le nom de la série."
 
-#: app/routers/series.py:288
+#: app/routers/series.py:292
 msgid "Series not found on Hardcover (or lookup failed)"
 msgstr "Séries non trouvées sur Hardcover (ou la recherche a échoué)"
 
-#: app/routers/series.py:662
+#: app/routers/series.py:689
 msgid "complete must be '0' or '1'"
 msgstr "complet doit être’0’ou’1’"
 
-#: app/routers/series.py:724
+#: app/routers/series.py:751
 msgid "Only a series with a book in it can be watched."
 msgstr "Seule une série avec un livre peut être regardée."
 
-#: app/routers/series.py:744
+#: app/routers/series.py:771
 #, python-format
 msgid "Watching %(name)s"
 msgstr "Surveillance de %(name)s"
 
-#: app/routers/series.py:744
+#: app/routers/series.py:771
 #, python-format
 msgid "Stopped watching %(name)s"
 msgstr "Arrêt de regarder %(name)s"
 
-#: app/routers/series.py:773
+#: app/routers/series.py:800
 msgid "New series name required"
 msgstr "Nouveau nom de série requis"
 
-#: app/routers/series.py:776
+#: app/routers/series.py:803
 #, python-format
 msgid "Series name too long (max %(max)s chars)"
 msgstr "Nom de série trop long (max %(max)s caractères)"
 
-#: app/routers/series.py:781
+#: app/routers/series.py:808
 msgid "That is already the series name"
 msgstr "C’est déjà le nom de la série"
 
-#: app/routers/series.py:933
+#: app/routers/series.py:960
 msgid "Only a series with a book in it can be fetched from Hardcover."
 msgstr "Seule une série avec un livre dans elle peut être récupéré à partir de Hardcover."
 
-#: app/routers/series.py:942
+#: app/routers/series.py:969
 msgid "Hardcover has no synopsis for this series — add one below"
 msgstr "Hardcover n’a pas de synopsis pour cette série — ajouter un ci-dessous"
 
-#: app/routers/series.py:955
+#: app/routers/series.py:982
 msgid "This series no longer exists."
 msgstr "Cette série n’existe plus."
 
@@ -3769,9 +3770,9 @@ msgstr "Automatique (langue du navigateur)"
 #: app/templates/fragments/settings/integrations.html:795
 #: app/templates/fragments/settings/integrations.html:830
 #: app/templates/fragments/settings/komga.html:33
-#: app/templates/fragments/settings/library.html:55
-#: app/templates/fragments/settings/library.html:327
-#: app/templates/fragments/settings/library.html:346
+#: app/templates/fragments/settings/library.html:62
+#: app/templates/fragments/settings/library.html:334
+#: app/templates/fragments/settings/library.html:353
 #: app/templates/fragments/settings/price_alerts.html:36
 #: app/templates/fragments/settings/release_radar.html:28
 #: app/templates/fragments/settings/romm.html:32 app/templates/home.html:107
@@ -3916,7 +3917,7 @@ msgstr "Jeton API"
 #: app/templates/fragments/settings/integrations.html:251
 #: app/templates/fragments/settings/integrations.html:274
 #: app/templates/fragments/settings/integrations.html:769
-#: app/templates/fragments/settings/library.html:288
+#: app/templates/fragments/settings/library.html:295
 msgid "Test"
 msgstr "Tester"
 
@@ -3936,9 +3937,9 @@ msgid "Connected as"
 msgstr "Connecté en tant que"
 
 #: app/templates/account.html:203 app/templates/account.html:264
-#: app/templates/fragments/settings/library.html:133
-#: app/templates/fragments/settings/library.html:207
-#: app/templates/fragments/settings/library.html:242
+#: app/templates/fragments/settings/library.html:140
+#: app/templates/fragments/settings/library.html:214
+#: app/templates/fragments/settings/library.html:249
 #: app/templates/fragments/sharing_members.html:60
 msgid "Remove"
 msgstr "Retirer"
@@ -3960,7 +3961,7 @@ msgid "Lending is turned off, so no reminders are sent."
 msgstr "Le prêt est désactivé, donc aucun rappel n’est envoyé."
 
 #: app/templates/account.html:233
-#: app/templates/fragments/settings/library.html:274
+#: app/templates/fragments/settings/library.html:281
 msgid "Notification URL (ntfy topic or webhook)"
 msgstr "URL de notification (sujet ou webhook)"
 
@@ -3970,17 +3971,17 @@ msgid "Format"
 msgstr "Présentation"
 
 #: app/templates/account.html:238
-#: app/templates/fragments/settings/library.html:278
+#: app/templates/fragments/settings/library.html:285
 msgid "ntfy"
 msgstr "ntfy"
 
 #: app/templates/account.html:239
-#: app/templates/fragments/settings/library.html:279
+#: app/templates/fragments/settings/library.html:286
 msgid "Webhook (JSON)"
 msgstr "Webhook (JSON)"
 
 #: app/templates/account.html:247
-#: app/templates/fragments/settings/library.html:289
+#: app/templates/fragments/settings/library.html:296
 msgid "Sending..."
 msgstr "Envoyer..."
 
@@ -4266,7 +4267,7 @@ msgstr "Prêté le %(date)s"
 
 #: app/templates/borrowing.html:70 app/templates/fragments/item_card.html:14
 #: app/templates/fragments/item_row.html:66
-#: app/templates/fragments/settings/library.html:264
+#: app/templates/fragments/settings/library.html:271
 msgid "Overdue"
 msgstr "Excédent"
 
@@ -4410,8 +4411,8 @@ msgstr "Tous les emplacements"
 #: app/templates/browse.html:265
 #: app/templates/fragments/filter_counts_oob.html:30
 #: app/templates/fragments/series_card.html:214
-#: app/templates/fragments/series_card.html:282
-#: app/templates/fragments/series_card.html:357
+#: app/templates/fragments/series_card.html:283
+#: app/templates/fragments/series_card.html:359
 #: app/templates/library_to_buy.html:49 app/templates/stats.html:16
 msgid "Owned"
 msgstr "Possédé"
@@ -4587,7 +4588,7 @@ msgid "Browse this location"
 msgstr "Parcourir cet emplacement"
 
 #: app/templates/copy_locator.html:24
-#: app/templates/fragments/settings/library.html:129
+#: app/templates/fragments/settings/library.html:136
 #: app/templates/fragments/shelf_fill_summary.html:20
 msgid "Arrange"
 msgstr "Régler"
@@ -5021,9 +5022,9 @@ msgstr "Balises par défaut — p.ex. livre de cuisine; signées"
 #: app/templates/fragments/game_search_results.html:31
 #: app/templates/fragments/music_scan_choices.html:30
 #: app/templates/fragments/reading_status.html:88
-#: app/templates/fragments/settings/library.html:178
-#: app/templates/fragments/settings/library.html:221
-#: app/templates/fragments/settings/library.html:254
+#: app/templates/fragments/settings/library.html:185
+#: app/templates/fragments/settings/library.html:228
+#: app/templates/fragments/settings/library.html:261
 #: app/templates/intake.html:223
 msgid "Add"
 msgstr "Ajouter"
@@ -5113,12 +5114,12 @@ msgstr "était de %(price)s sur %(date)s"
 msgid "Buy:"
 msgstr "Acheter:"
 
-#: app/templates/fragments/series_card.html:341
+#: app/templates/fragments/series_card.html:343
 #: app/templates/item_detail.html:70
 msgid "Affiliate links carrying your own tags (Settings &rarr; Library &rarr; Buy links)."
 msgstr "Liens d’affiliation portant vos propres étiquettes (Paramètres &rarr; Bibliothèque &rarr; Liens d’achat)."
 
-#: app/templates/fragments/series_card.html:342
+#: app/templates/fragments/series_card.html:344
 #: app/templates/item_detail.html:70
 msgid "Bookshop.org supports independent bookstores."
 msgstr "Bookshop.org soutient les librairies indépendantes."
@@ -5301,7 +5302,7 @@ msgstr "Enregistrement"
 msgid "Lend this item"
 msgstr "Prêter ce poste"
 
-#: app/templates/fragments/settings/library.html:202
+#: app/templates/fragments/settings/library.html:209
 #: app/templates/item_detail.html:300 app/templates/scan.html:290
 msgid "Shelf account"
 msgstr "Compte Shelf"
@@ -5360,7 +5361,7 @@ msgstr "dehors"
 #: app/templates/fragments/item_copies.html:91
 #: app/templates/fragments/item_copies.html:96
 #: app/templates/fragments/journal_timeline.html:105
-#: app/templates/fragments/settings/library.html:138
+#: app/templates/fragments/settings/library.html:145
 #: app/templates/fragments/settings/tags.html:29
 #: app/templates/item_detail.html:371
 msgid "Edit"
@@ -5790,7 +5791,7 @@ msgstr "Précédent"
 msgid "Next"
 msgstr "Suivant"
 
-#: app/templates/fragments/settings/library.html:311
+#: app/templates/fragments/settings/library.html:318
 #: app/templates/labels.html:9
 msgid "Copy labels"
 msgstr "Copier les étiquettes"
@@ -5913,7 +5914,7 @@ msgstr "%(n)s à acheter"
 #: app/templates/fragments/series_card.html:205
 #: app/templates/fragments/series_card.html:206
 #: app/templates/fragments/series_card.html:256
-#: app/templates/fragments/series_card.html:270
+#: app/templates/fragments/series_card.html:271
 #: app/templates/library_to_buy.html:40
 msgid "Volume order"
 msgstr "Ordre des tomes"
@@ -6932,7 +6933,7 @@ msgstr "Ce n’est pas la même chose que rien à venir: Hardcover peut ne pas e
 msgid "announced — date TBA"
 msgstr "annoncé — date à déterminer"
 
-#: app/templates/fragments/series_card.html:321 app/templates/upcoming.html:43
+#: app/templates/fragments/series_card.html:322 app/templates/upcoming.html:43
 msgid "+ Wishlist"
 msgstr "+ Liste d’envies"
 
@@ -7786,12 +7787,12 @@ msgstr "Affichage du catalogue"
 #: app/templates/fragments/library_entries.html:41
 #: app/templates/fragments/series_card.html:224
 #: app/templates/fragments/settings/data.html:309
-#: app/templates/fragments/settings/library.html:12
+#: app/templates/fragments/settings/library.html:19
 msgid "Collection"
 msgstr "Collection"
 
 #: app/templates/fragments/library_entries.html:50
-#: app/templates/fragments/series_card.html:334
+#: app/templates/fragments/series_card.html:336
 msgid "Volumes"
 msgstr "Tomes"
 
@@ -7953,7 +7954,7 @@ msgid "No matches in your other libraries."
 msgstr "Pas de correspondance dans vos autres bibliothèques."
 
 #: app/templates/fragments/page_launcher.html:5
-#: app/templates/fragments/series_card.html:364
+#: app/templates/fragments/series_card.html:366
 msgid "Close"
 msgstr "Fermer"
 
@@ -8625,8 +8626,8 @@ msgid "Saving…"
 msgstr "Enregistrement…"
 
 #: app/templates/fragments/series_card.html:214
-#: app/templates/fragments/series_card.html:302
-#: app/templates/fragments/series_card.html:358
+#: app/templates/fragments/series_card.html:303
+#: app/templates/fragments/series_card.html:360
 msgid "On wishlist"
 msgstr "Sur la liste d’envies"
 
@@ -8634,41 +8635,57 @@ msgstr "Sur la liste d’envies"
 msgid "Missing"
 msgstr "Manquant"
 
-#: app/templates/fragments/series_card.html:261
-#: app/templates/fragments/series_card.html:333
+#: app/templates/fragments/series_card.html:262
+#: app/templates/fragments/series_card.html:335
 msgid "Hardcover lists"
 msgstr "Hardcover recense"
 
-#: app/templates/fragments/series_card.html:262
+#: app/templates/fragments/series_card.html:263
 msgid "volumes —"
 msgstr "tomes —"
 
-#: app/templates/fragments/series_card.html:263
-#: app/templates/fragments/series_card.html:336
+#: app/templates/fragments/series_card.html:264
+#: app/templates/fragments/series_card.html:338
 msgid "No volumes missing from the catalogue results."
 msgstr "Aucun tome manquant parmi les notices trouvées."
 
-#: app/templates/fragments/series_card.html:264
+#: app/templates/fragments/series_card.html:265
 msgid "you have them all!"
 msgstr "vous les avez tous !"
 
-#: app/templates/fragments/series_card.html:265
-#: app/templates/fragments/series_card.html:335
+#: app/templates/fragments/series_card.html:266
+#: app/templates/fragments/series_card.html:337
 msgid "none missing;"
 msgstr "aucun tome manquant ;"
 
-#: app/templates/fragments/series_card.html:265
-#: app/templates/fragments/series_card.html:335
+#: app/templates/fragments/series_card.html:266
+#: app/templates/fragments/series_card.html:337
 msgid "on your wishlist."
 msgstr "sur votre liste d’envies."
 
-#: app/templates/fragments/series_card.html:266
+#: app/templates/fragments/series_card.html:267
 msgid "missing:"
 msgstr "manquants :"
 
-#: app/templates/fragments/series_card.html:323
+#: app/templates/fragments/series_card.html:324
 msgid "Wishlisted"
 msgstr "Sur la liste d’envies"
+
+#: app/templates/fragments/series_progress.html:3
+msgid "Checking series"
+msgstr "Vérification en cours"
+
+#: app/templates/fragments/series_progress.html:6
+msgid "Refresh all series"
+msgstr "Rafraîchir toutes les séries"
+
+#: app/templates/fragments/series_progress.html:7
+msgid "Series checked"
+msgstr "Séries vérifiées"
+
+#: app/templates/fragments/series_progress.html:7
+msgid "Without a verified result"
+msgstr "Sans résultat vérifié"
 
 #: app/templates/fragments/series_purchases.html:7
 msgid "Resume series"
@@ -9359,13 +9376,13 @@ msgid "This only configures the optional provider. Discogs must not replace Musi
 msgstr "Ceci ne configure que le fournisseur optionnel. Discogs ne doit pas remplacer MusicBrainz identité de sortie, Cover Art Archive, ou des données de condition/acquisition spécifiques à la copie."
 
 #: app/templates/fragments/settings/feature_off_note.html:18
-#: app/templates/fragments/settings/library.html:82
+#: app/templates/fragments/settings/library.html:89
 msgid "Turned off in Features —"
 msgstr "Éteint dans Caractéristiques —"
 
 #: app/templates/fragments/settings/feature_off_note.html:19
 #: app/templates/fragments/settings/features.html:10
-#: app/templates/fragments/settings/library.html:85
+#: app/templates/fragments/settings/library.html:92
 #: app/templates/fragments/settings/sidebar.html:36
 msgid "Features"
 msgstr "Caractéristiques"
@@ -10154,176 +10171,180 @@ msgstr "Nouveau nom de la bibliothèque"
 msgid "Create library"
 msgstr "Créer une bibliothèque"
 
-#: app/templates/fragments/settings/library.html:13
+#: app/templates/fragments/settings/library.html:12
+msgid "Series are checked automatically after changes and every week."
+msgstr "Les séries sont vérifiées après chaque modification et toutes les semaines."
+
+#: app/templates/fragments/settings/library.html:20
 #, python-format
 msgid "%(num)s item in your library"
 msgid_plural "%(num)s items in your library"
 msgstr[0] "%(num)s article dans votre bibliothèque"
 msgstr[1] "%(num)s articles dans votre bibliothèque"
 
-#: app/templates/fragments/settings/library.html:16
+#: app/templates/fragments/settings/library.html:23
 msgid "Display currency"
 msgstr "Afficher la monnaie"
 
-#: app/templates/fragments/settings/library.html:28
+#: app/templates/fragments/settings/library.html:35
 msgid "Display only — Shelf never converts amounts between currencies."
 msgstr "Afficher seulement — Shelf ne convertit jamais les montants entre les monnaies."
 
-#: app/templates/fragments/settings/library.html:31
+#: app/templates/fragments/settings/library.html:38
 msgid "Metadata search language"
 msgstr "Langue de recherche des métadonnées"
 
-#: app/templates/fragments/settings/library.html:41
+#: app/templates/fragments/settings/library.html:48
 msgid "Preferred language for Open Library title searches — browse search, CSV-import ISBN recovery, and shelf-photo intake."
 msgstr "Langue préférée pour les recherches de titres Open Library — parcourez la recherche, la récupération de l’ISBN CSV-import et la prise de photos."
 
-#: app/templates/fragments/settings/library.html:44
+#: app/templates/fragments/settings/library.html:51
 msgid "Audible marketplace"
 msgstr "Marché sonore"
 
-#: app/templates/fragments/settings/library.html:52
+#: app/templates/fragments/settings/library.html:59
 msgid "Used to look up audiobook covers and details by ASIN. A title your marketplace does not sell is reported as not in the catalogue."
 msgstr "Utilisé pour rechercher les couvertures audiobook et les détails par ASIN. Un titre de votre marché ne vend pas est déclaré comme non dans le catalogue."
 
-#: app/templates/fragments/settings/library.html:62
+#: app/templates/fragments/settings/library.html:69
 msgid "Navigation"
 msgstr "Navigation"
 
-#: app/templates/fragments/settings/library.html:63
+#: app/templates/fragments/settings/library.html:70
 msgid "Choose which tabs show in the nav bar. Browse and Settings always stay visible. Tabs for integrations that aren't set up stay hidden until you configure them, and a tab whose feature is turned off is turned off in Features, not here."
 msgstr "Choisissez les onglets affichés dans la barre de navigation. Parcourir et Paramètres restent toujours visibles. Les onglets pour les intégrations qui ne sont pas configurées restent cachés jusqu’à ce que vous les configurez, et un onglet dont la fonctionnalité est désactivée est désactivé dans Caractéristiques, pas ici."
 
-#: app/templates/fragments/settings/library.html:66
+#: app/templates/fragments/settings/library.html:73
 msgid "Show in navigation"
 msgstr "Afficher dans la navigation"
 
-#: app/templates/fragments/settings/library.html:89
+#: app/templates/fragments/settings/library.html:96
 #, python-format
 msgid "Hidden until %(what)s is set —"
 msgstr "Caché jusqu’à ce que %(what)s soit réglé —"
 
-#: app/templates/fragments/settings/library.html:92
+#: app/templates/fragments/settings/library.html:99
 msgid "Configure"
 msgstr "Configurer"
 
-#: app/templates/fragments/settings/library.html:100
+#: app/templates/fragments/settings/library.html:107
 msgid "Save Navigation"
 msgstr "Enregistrer la navigation"
 
-#: app/templates/fragments/settings/library.html:111
+#: app/templates/fragments/settings/library.html:118
 msgid "Locations can be nested to whatever depth your collection needs, for example Living Room → Bookcase 1 → Shelf 3. A parent can also be used as a location itself."
 msgstr "Les emplacements peuvent être nichés à n’importe quelle profondeur dont votre collection a besoin, par exemple Salon → Bibliothèque 1 → Shelf 3. Un parent peut également être utilisé comme emplacement lui-même."
 
-#: app/templates/fragments/settings/library.html:117
+#: app/templates/fragments/settings/library.html:124
 msgid "The selected parent location no longer exists."
 msgstr "L’emplacement parent sélectionné n’existe plus."
 
-#: app/templates/fragments/settings/library.html:118
+#: app/templates/fragments/settings/library.html:125
 msgid "A location cannot be moved inside itself or one of its children."
 msgstr "Un emplacement ne peut pas être déplacé en lui-même ou un de ses enfants."
 
-#: app/templates/fragments/settings/library.html:119
+#: app/templates/fragments/settings/library.html:126
 msgid "Move or remove this location's child locations before deleting it."
 msgstr "Déplacez ou supprimez les emplacements pour enfants de cet endroit avant de le supprimer."
 
-#: app/templates/fragments/settings/library.html:141
+#: app/templates/fragments/settings/library.html:148
 #: app/templates/fragments/settings/tags.html:32
 msgid "Name"
 msgstr "Dénomination"
 
-#: app/templates/fragments/settings/library.html:146
+#: app/templates/fragments/settings/library.html:153
 msgid "Parent"
 msgstr "Parent"
 
-#: app/templates/fragments/settings/library.html:149
-#: app/templates/fragments/settings/library.html:172
+#: app/templates/fragments/settings/library.html:156
+#: app/templates/fragments/settings/library.html:179
 msgid "Top level"
 msgstr "Niveau supérieur"
 
-#: app/templates/fragments/settings/library.html:152
-#: app/templates/fragments/settings/library.html:174
+#: app/templates/fragments/settings/library.html:159
+#: app/templates/fragments/settings/library.html:181
 #, python-format
 msgid "Inside %(place)s"
 msgstr "À l’intérieur %(place)s"
 
-#: app/templates/fragments/settings/library.html:158
+#: app/templates/fragments/settings/library.html:165
 msgid "Save location"
 msgstr "Enregistrer l’emplacement"
 
-#: app/templates/fragments/settings/library.html:168
+#: app/templates/fragments/settings/library.html:175
 msgid "New location name..."
 msgstr "Nouveau nom de lieu..."
 
-#: app/templates/fragments/settings/library.html:187
+#: app/templates/fragments/settings/library.html:194
 msgid "Borrowers"
 msgstr "Emprunts"
 
-#: app/templates/fragments/settings/library.html:218
+#: app/templates/fragments/settings/library.html:225
 msgid "Add borrower..."
 msgstr "Ajouter un emprunteur..."
 
-#: app/templates/fragments/settings/library.html:231
+#: app/templates/fragments/settings/library.html:238
 msgid "Game Platforms"
 msgstr "Plateformes de jeux"
 
-#: app/templates/fragments/settings/library.html:232
+#: app/templates/fragments/settings/library.html:239
 msgid "Platforms available when adding video games. Custom platforms can be added for niche or retro systems."
 msgstr "Plateformes disponibles lors de l’ajout de jeux vidéo. Des plateformes personnalisées peuvent être ajoutées pour les systèmes de niche ou rétro."
 
-#: app/templates/fragments/settings/library.html:240
+#: app/templates/fragments/settings/library.html:247
 #, python-format
 msgid "Delete platform '%(name)s'? Items using it will have their platform cleared."
 msgstr "Supprimer la plate-forme’%(name)s ’? Les éléments qui l’utilisent auront leur plate-forme effacée."
 
-#: app/templates/fragments/settings/library.html:251
+#: app/templates/fragments/settings/library.html:258
 msgid "Platform name (e.g. TurboGrafx-16)..."
 msgstr "Nom de la plate-forme (par exemple TurboGrafx-16)..."
 
-#: app/templates/fragments/settings/library.html:264
+#: app/templates/fragments/settings/library.html:271
 msgid "Loans past their due date — or, when no due date was set, out longer than the window below — show an"
 msgstr "Les prêts ayant dépassé la date d’échéance — ou, lorsqu’aucune date d’échéance n’a été fixée, au-delà de la fenêtre ci-dessous — montrent une"
 
-#: app/templates/fragments/settings/library.html:264
+#: app/templates/fragments/settings/library.html:271
 msgid "badge. Configure a notification URL to get a daily digest of overdue loans."
 msgstr "Badge. Configurez une URL de notification pour obtenir un résumé quotidien des prêts en souffrance."
 
-#: app/templates/fragments/settings/library.html:265
+#: app/templates/fragments/settings/library.html:272
 msgid "This server-wide URL receives a library's reminders and digests only when a server admin owns or is a member of that library."
 msgstr "Cette URL à l’échelle du serveur ne reçoit les rappels et les digestations d’une bibliothèque que lorsqu’un administrateur de serveur possède ou est membre de cette bibliothèque."
 
-#: app/templates/fragments/settings/library.html:268
+#: app/templates/fragments/settings/library.html:275
 msgid "Overdue after (days, for loans without a due date — 0 disables)"
 msgstr "Excédent après (jours, pour les prêts sans date d’échéance — 0 infirme)"
 
-#: app/templates/fragments/settings/library.html:297
+#: app/templates/fragments/settings/library.html:304
 msgid "Remove saved URL (disables reminders)"
 msgstr "Supprimer l’URL enregistrée (désactiver les rappels)"
 
-#: app/templates/fragments/settings/library.html:302
+#: app/templates/fragments/settings/library.html:309
 msgid "Save Lending Settings"
 msgstr "Enregistrer les paramètres de prêt"
 
-#: app/templates/fragments/settings/library.html:314
+#: app/templates/fragments/settings/library.html:321
 msgid "Generated codes read PREFIX-000001. Changing the prefix does not renumber existing labels."
 msgstr "Les codes générés lisent PREFIX-000001. La modification du préfixe ne renumérote pas les étiquettes existantes."
 
-#: app/templates/fragments/settings/library.html:316
+#: app/templates/fragments/settings/library.html:323
 msgid "The prefix must be 1 to 8 letters or digits."
 msgstr "Le préfixe doit être de 1 à 8 lettres ou chiffres."
 
-#: app/templates/fragments/settings/library.html:320
+#: app/templates/fragments/settings/library.html:327
 msgid "Code prefix"
 msgstr "Préfixe du code"
 
-#: app/templates/fragments/settings/library.html:336
+#: app/templates/fragments/settings/library.html:343
 msgid "Deleted items and copies stay in Trash until someone restores them or an admin deletes them permanently. Nothing is deleted on a timer: past this window, an admin is prompted to empty them."
 msgstr "Les éléments supprimés et les copies restent dans la corbeille jusqu’à ce que quelqu’un les restaure ou qu’un administrateur les supprime définitivement. Rien n’est supprimé sur un minuteur : après cette fenêtre, un administrateur est invité à les vider."
 
-#: app/templates/fragments/settings/library.html:339
+#: app/templates/fragments/settings/library.html:346
 msgid "Prompt to empty Trash after (days — 0 never prompts)"
 msgstr "Rapide à vider la corbeille après (jours — 0 jamais invite)"
 
-#: app/templates/fragments/settings/library.html:344
+#: app/templates/fragments/settings/library.html:351
 msgid "Browse the deleted items and copies themselves from the account menu → Library → Trash."
 msgstr "Parcourir les éléments supprimés et se copient à partir du menu du compte → Bibliothèque → Corbeille."
 

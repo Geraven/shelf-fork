@@ -230,7 +230,7 @@ def build_result(name, books, local, cfg) -> dict:
 
 def reference_source(books) -> str:
     source = books[0].get("source") if books else None
-    return source if source in ("bnf", "gcd", "bibliography") and all(b.get("source") == source for b in books) else "hardcover"
+    return source if source in ("bnf", "gcd", "urban", "bibliography") and all(b.get("source") == source for b in books) else "hardcover"
 
 
 def parse_stored_books(raw) -> list | None:

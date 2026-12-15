@@ -78,7 +78,7 @@ document.addEventListener('alpine:init', function () {
                     : [];
                 var checkedAt = Date.parse(this.hcCheckedAt.replace(' ', 'T') + 'Z');
                 var stale = !Number.isFinite(checkedAt) || Date.now() - checkedAt >= 7 * 86400000;
-                if (this.onPage && stale && rootEl.dataset.autoCheck === '1') this.check();
+                if (this.onPage && !this.result && stale && rootEl.dataset.autoCheck === '1') this.check();
             },
             toggleMenu() {
                 this.menuOpen = !this.menuOpen;
@@ -87,7 +87,7 @@ document.addEventListener('alpine:init', function () {
             // Hardcover check. Local gap detection stays server-rendered as the
             // fallback, and an unknown series claims nothing either way.
             get isComplete() {
-                return this.complete || (this.hcMissing === 0 && !['bnf', 'gcd'].includes(this.referenceSource));
+                return this.complete || (this.hcMissing === 0 && !['bnf', 'gcd', 'urban'].includes(this.referenceSource));
             },
             get showMissing() {
                 return !this.complete && this.hcMissing > 0;

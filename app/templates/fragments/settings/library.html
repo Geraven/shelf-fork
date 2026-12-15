@@ -6,6 +6,13 @@
     <!-- Library Tab -->
     <div x-show="tab === 'library'" class="space-y-8">
 
+    {% if feature_on('series') and user.role in ('admin', 'editor') %}
+    <section class="library-panel">
+        <h2>{{ _('Series') }}</h2>
+        <p class="library-meta">{{ _('Series are checked automatically after changes and every week.') }}</p>
+        <div hx-get="{{ base_path }}/api/series/refresh-progress" hx-trigger="load" hx-swap="innerHTML"></div>
+    </section>
+    {% endif %}
     {% if user.is_server_admin %}{# instance cards #}
     <!-- Stats -->
     <div class="bg-shelf-card rounded-xl border border-shelf-border p-6">

@@ -257,6 +257,7 @@
                 {% if not on_page %}
                 <p class="text-sm text-shelf-muted mb-2">
                     <span x-show="result.source === 'bnf'">BnF ·</span>
+                    <span x-show="result.source === 'urban'">Urban Comics ·</span>
                     <span x-show="result.source === 'gcd'">Grand Comics Database ·</span>
                     <span x-show="!result.source">{{ _('Hardcover lists') }}</span>
                     <span class="text-shelf-text" x-text="result.total"></span> {{ _('volumes —') }}
@@ -329,6 +330,7 @@
                 {% if on_page %}
                 <p class="library-meta library-source">
                     <span x-show="result.source === 'bnf'">BnF ·</span>
+                    <span x-show="result.source === 'urban'">Urban Comics ·</span>
                     <span x-show="result.source === 'gcd'">Grand Comics Database ·</span>
                     <span x-show="!result.source">{{ _('Hardcover lists') }}</span>
                     <span x-text="result.total"></span> {{ _('Volumes') }}

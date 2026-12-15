@@ -1,0 +1,72 @@
+"""French Urban Comics trade volumes, anchored by a local edition ISBN."""
+from datetime import date
+from html import unescape
+import re
+
+import httpx
+
+from app.services import outbound
+from app.services.isbn import canonical_isbn_pair
+
+_ROOT = "https://www.urban-comics.com/"
+_MONTHS = "janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split()
+
+
+def _parse(page, name, number):
+    from app.services.series_reference import title_key
+    title = re.search(r'<h1[^>]*>([^<]+)</h1>', page)
+    ean = re.search(r'EAN\s*:</b>\s*(\d{13})', page)
+    when = re.search(r'Date de sortie\s*:</b>\s*(\d+)(?:er)? (\w+) (\d{4})', page)
+    if not (title and ean and when and canonical_isbn_pair(ean[1])):
+        return None
+    label = unescape(title[1])
+    if title_key(label) != title_key(f"{name} Tome {number}"):
+        return None
+    try:
+        released = date(int(when[3]), _MONTHS.index(when[2].lower()) + 1, int(when[1]))
+    except ValueError:
+        return None
+    return dict(title=label, series_position=number, hardcover_book_id=None, source="urban",
+                isbn=ean[1], release_date=released.isoformat(), authors="")
+
+
+async def published(name, local):
+    from app.services.series_reference import title_key
+    anchors = {}
+    for item in local:
+        pair = canonical_isbn_pair(dict(item).get("isbn"))
+        pos = item["series_position"]
+        if pair and pair[0].startswith("97910268") and pos and 1 <= pos <= 99 and int(pos) == pos:
+            anchors[int(pos)] = pair[0]
+    if not anchors:
+        return None
+    slug = title_key(name).replace(" ", "-")
+    async with httpx.AsyncClient(timeout=6) as client:
+        async def read(n):
+            url = f"{_ROOT}{slug}-tome-{n}/"
+            response, raw = await outbound.fetch_capped(client, url, retries=0, max_bytes=1_000_000)
+            if response.status_code != 200 or not raw:
+                return None, ""
+            page = raw.decode("utf8", errors="replace")
+            book = _parse(page, name, n)
+            if book:
+                book["reference_url"] = url
+            return book, page
+
+        anchor = min(anchors)
+        first, page = await read(anchor)
+        if not first or first["isbn"] != anchors[anchor]:
+            return None
+        numbers = {int(n) for n in re.findall(
+            rf'href="{re.escape(_ROOT)}(?:produit/)?{re.escape(slug)}-tome-([1-9][0-9]?)/"', page
+        )} | {anchor}
+        if len(numbers) > 20 or numbers != set(range(1, max(numbers) + 1)):
+            return None
+        books = []
+        for n in sorted(numbers):
+            book = first if n == anchor else (await read(n))[0]
+            if not book or (n in anchors and anchors[n] != book["isbn"]):
+                return None
+            if book["release_date"] <= date.today().isoformat():
+                books.append(book)
+        return books or None

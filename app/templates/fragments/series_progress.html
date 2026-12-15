@@ -1,0 +1,9 @@
+<div class="mt-2" role="status" {% if remaining %}hx-get="{{ base_path }}/api/series/refresh-progress" hx-trigger="load delay:5s" hx-swap="outerHTML"{% endif %}>
+    {% if remaining %}
+    {{ _('Checking series') }} · {{ total - remaining }} / {{ total }}
+    <progress class="block w-full mt-2" value="{{ total - remaining }}" max="{{ total }}"></progress>
+    {% else %}
+    <button type="button" class="library-link py-2" hx-post="{{ base_path }}/api/series/refresh-all" hx-target="closest div" hx-swap="outerHTML">{{ _('Refresh all series') }}</button>
+    {% if total %}<p class="library-meta">{{ _('Series checked') }} · {{ total }} · {{ _('Without a verified result') }} · {{ failed }}</p>{% endif %}
+    {% endif %}
+</div>

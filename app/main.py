@@ -1164,12 +1164,19 @@ async def lifespan(app: FastAPI):
     radar_task = asyncio.create_task(_periodic_release_radar())
     from app.services import cover_queue
     cover_task = cover_queue.start()
+    from app.services import series_refresh
+    series_task = None
+    if not os.environ.get("SHELF_DISABLE_SERIES_REFRESH") and not os.environ.get("SHELF_DISABLE_RELEASE_RADAR"):
+        series_task = asyncio.create_task(series_refresh.run())
     yield
     task.cancel()
     hc_task.cancel()
     loan_task.cancel()
     price_task.cancel()
     radar_task.cancel()
+    if series_task:
+        series_task.cancel()
+        await asyncio.gather(series_task, return_exceptions=True)
     if cover_task is not None:
         cover_task.cancel()
 

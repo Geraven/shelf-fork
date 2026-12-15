@@ -15,3 +15,5 @@
 - [x] T005 Alimenter le catalogue et les achats à partir de références sourcées par saison ou édition.
 - [x] T006 Rapprocher les titres non numérotés et compter les parties séparément.
 - [x] T007 Vérifier le catalogue, les achats et les sources sur les cas signalés.
+
+- [x] T008 Vérifier les éditions Urban Comics et le rafraîchissement automatique et manuel avec progression et conservation des résultats.

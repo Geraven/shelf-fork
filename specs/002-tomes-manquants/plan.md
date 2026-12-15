@@ -21,3 +21,5 @@ avec un maximum de 30 secondes pour la recherche dans chaque catalogue.
 ## Compteurs et achats
 
 Rapprocher le catalogue et les achats avec la même liste de publications. Fournir des références attribuées pour les cycles dont les volumes sont vérifiés, conserver la recherche BnF/GCD pour le reste, et ignorer les entrées datées dans le futur.
+
+File en mémoire par bibliothèque, un contrôle à la fois, sans écriture de résultats identiques. Vérifier la série Urban Comics par ISBN local, numéro et date éditeur. Source https://www.urban-comics.com/absolute-superman-tome-3/

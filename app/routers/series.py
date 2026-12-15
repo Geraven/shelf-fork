@@ -233,6 +233,10 @@ async def series_detail_page(request: Request, name: str, _=Depends(require_role
 @router.get("/api/series/check")
 async def check_series(name: str = "", online: bool = False, _=Depends(require_role("viewer")),
                        __=Depends(require_feature("series"))):
+    return await refresh_reference(name, online)
+
+
+async def refresh_reference(name, online, *, background=False):
     """Compare a local series against an online bibliographic listing."""
     name = name.strip()
     if not name:
@@ -246,7 +250,7 @@ async def check_series(name: str = "", online: bool = False, _=Depends(require_r
         cfg = buy_links.configured(db) if on else None
         # Only the book family has a bibliographic reference list.
         local = db.execute(
-            "SELECT id, title, authors, owned, hardcover_book_id, series_position, series_label, cover_path, media_type, language, "
+            "SELECT id, title, authors, owned, hardcover_book_id, series_position, series_label, cover_path, media_type, language, isbn, "
             "EXISTS (SELECT 1 FROM item_tags it JOIN tags_live t ON t.id = it.tag_id "
             "WHERE it.item_id = i.id AND LOWER(t.name) IN ('bd', 'comic', 'comics', 'manga', 'mangas')) AS comic_tag, "
             f"{lists.WISHLISTED_SQL} AS wishlisted FROM items_live i "
@@ -317,11 +321,18 @@ async def check_series(name: str = "", online: bool = False, _=Depends(require_r
                 db.rollback()
             else:
                 saved = db.execute(
-                    f"SELECT hc_books FROM series_meta_live WHERE {_MATCH_META}", (name,),
+                    f"SELECT hc_books, hc_total, hc_missing FROM series_meta_live WHERE {_MATCH_META}", (name,),
                 ).fetchone()
                 previous = series_completeness.parse_stored_books(saved["hc_books"]) if saved else None
+                if background and previous == books and saved["hc_total"] == result["total"] and saved["hc_missing"] == result["missing"]:
+                    db.rollback()
+                    return result
+                if online and series_completeness.reference_source(previous) == "urban" and (
+                        series_completeness.reference_source(books) != "urban" or len(books) < len(previous)):
+                    db.rollback()
+                    return _series_result(name, previous, local, cfg)
                 if (online and series_completeness.reference_source(previous) == "gcd"
-                        and series_completeness.reference_source(books) != "gcd"
+                        and series_completeness.reference_source(books) not in ("gcd", "urban")
                         and {book["series_position"] for book in books}
                         < {book["series_position"] for book in previous}):
                     # An alternate catalogue can return fewer volumes during
@@ -597,6 +608,22 @@ def _set_purchases_closed(db, name, closed):
         "ON CONFLICT(household_id, name) DO UPDATE SET purchases_closed = excluded.purchases_closed "
         "WHERE series_meta.household_id = excluded.household_id",
         (name, closed, household.scope_id(db)),
+    )
+
+
+@router.post("/api/series/refresh-all")
+@router.get("/api/series/refresh-progress")
+async def refresh_progress(request: Request, _=Depends(require_role("editor")),
+                           __=Depends(require_feature("series"))):
+    from app.services import series_refresh
+    with get_db() as db:
+        queue = series_refresh.queues[household.scope_id(db)]
+        if request.method == "POST":
+            queue.scan(db, force=True)
+    return request.app.state.templates.TemplateResponse(
+        request, "fragments/series_progress.html",
+        {"total": queue.total, "remaining": len(queue.manual), "failed": queue.failed},
+        headers={"Cache-Control": "no-store"},
     )
 
 

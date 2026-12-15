@@ -244,6 +244,13 @@ async def _within_budget(coro):
 
 async def get_series_books(name, local, *, include_comics=False):
     """Prefer a confirmed longer comic run when both sources agree."""
+    from app.services import urban_comics
+    try:
+        urban = await _within_budget(urban_comics.published(name, local))
+    except httpx.HTTPError:
+        urban = None
+    if urban:
+        return urban
     bnf = _within_budget(_bnf_books(name, local))
     if not include_comics and not any(row["media_type"] in ("comic", "manga") for row in local):
         return await bnf

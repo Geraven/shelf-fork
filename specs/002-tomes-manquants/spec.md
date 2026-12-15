@@ -18,3 +18,5 @@
 - Le compteur compare les volumes possédés aux volumes déjà parus dans le cycle, la saison et le découpage identifiés. Il reste utilisable pour une série en cours.
 - Sans liste de référence, afficher seulement le nombre de volumes possédés. Un intervalle de numérotation seul ne crée pas de suggestion d’achat.
 - Deux parties imprimées peuvent partager un numéro et compter séparément. Les rééditions d’une même partie ne comptent qu’une fois.
+
+Rafraîchir les séries en arrière-plan après ajout, chaque semaine et sur demande dans les paramètres. Compter les tomes français déjà parus, hors variantes.
