@@ -76,7 +76,7 @@
             <a href="{{ base_path }}/item/{{ item.id }}?{{ entry_query }}" data-series-context class="shrink-0 w-20 group" title="{{ item.title }}">
                 <div class="relative">
                     {% if item.cover_path %}
-                    <img src="{{ base_path }}/{{ item.cover_path }}" alt="" class="w-20 h-30 object-cover rounded-lg border border-shelf-border group-hover:border-shelf-accent/50" style="height:120px" loading="lazy">
+                    <img src="{{ base_path }}/{{ item.cover_path|cover_version }}" alt="" class="w-20 h-30 object-cover rounded-lg border border-shelf-border group-hover:border-shelf-accent/50" style="height:120px" loading="lazy">
                     {% else %}
                     <div class="w-20 bg-shelf-hover rounded-lg border border-shelf-border flex items-center justify-center p-1" style="height:120px">
                         <span class="text-[10px] text-shelf-muted text-center leading-tight">{{ item.title[:40] }}</span>

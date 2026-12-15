@@ -195,7 +195,7 @@
             <div x-data="coverDrop">
                 <div class="flex items-center gap-4">
                     {% if item.cover_path %}
-                    <img :src="preview || '{{ base_path }}/{{ item.cover_path }}'" class="w-16 h-24 object-cover rounded-sm" alt="{{ _('Current cover') }}" data-cover-shape="{{ cover_shape(item.media_type) }}">
+                    <img :src="preview || '{{ base_path }}/{{ item.cover_path|cover_version }}'" class="w-16 h-24 object-cover rounded-sm" alt="{{ _('Current cover') }}" data-cover-shape="{{ cover_shape(item.media_type) }}">
                     {% else %}
                     <img x-show="preview" :src="preview" class="w-16 h-24 object-cover rounded-sm" alt="{{ _('Cover preview') }}" style="display:none" data-cover-shape="{{ cover_shape(item.media_type) }}">
                     <div x-show="!preview" class="w-16 h-24 bg-shelf-hover rounded-sm flex items-center justify-center text-shelf-muted text-xs">{{ _('None') }}</div>

@@ -73,7 +73,7 @@ from app.config import (
     status_labels,
 )
 from app.currency import CURRENCIES, format_money, get_currency
-from app.services import series_number
+from app.services import cover_cache, series_number
 from app.features import feature_enabled
 from app.nav import nav_row
 from app.services.national import SEARCH_LANGS
@@ -1287,6 +1287,7 @@ templates.env.globals["i18n_enabled"] = i18n.enabled
 
 templates.env.filters["strip_html"] = strip_html
 templates.env.filters["money"] = format_money
+templates.env.filters["cover_version"] = cover_cache.browser_path
 templates.env.filters["series_number"] = series_number.for_row
 # One opaque path segment: unlike `|urlencode`, it encodes "/" too, so a
 # name with a dot segment ("A/../B") is not normalised by the browser into

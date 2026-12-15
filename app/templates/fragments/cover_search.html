@@ -41,7 +41,7 @@
         {% if cover_path %}
         <div data-testid="current-cover"
              class="relative rounded-lg overflow-hidden border border-shelf-accent bg-shelf-card">
-            <img src="{{ base_path }}/{{ cover_path }}" alt="{{ _('Current cover') }}" class="w-full aspect-2/3 object-cover"
+            <img src="{{ base_path }}/{{ cover_path|cover_version }}" alt="{{ _('Current cover') }}" class="w-full aspect-2/3 object-cover"
                  data-cover-shape="{{ cover_shape(media_type) }}">
             <div class="absolute bottom-0 inset-x-0 bg-black/70 text-[10px] text-gray-300 px-1 py-0.5 text-center">{% if cover_edition_language == "en" %}{{ _('Current: English cover from another edition') }}{% else %}{{ _('Current') }}{% endif %}</div>
         </div>

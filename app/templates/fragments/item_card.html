@@ -37,7 +37,7 @@
             </div>
         </div>
         {% if item.cover_path %}
-        <img src="{{ base_path }}/{{ item.cover_path }}" alt="" loading="lazy">
+        <img src="{{ base_path }}/{{ item.cover_path|cover_version }}" alt="" loading="lazy">
         {% else %}
         <div class="library-cover-placeholder" aria-hidden="true">{{ item.title[:60] }}</div>
         {% endif %}

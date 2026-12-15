@@ -204,7 +204,7 @@
     {% set attempt = 0 %}
     {% include "fragments/cover_thumb.html" %}
     {% elif cover_path %}
-    <img src="{{ base_path }}/{{ cover_path }}" class="w-12 h-16 object-cover rounded-sm" alt="" data-scan-cover data-cover-shape="{{ cover_shape(media_type) }}">
+    <img src="{{ base_path }}/{{ cover_path|cover_version }}" class="w-12 h-16 object-cover rounded-sm" alt="" data-scan-cover data-cover-shape="{{ cover_shape(media_type) }}">
     {% else %}
     <div class="w-12 h-16 bg-shelf-hover rounded-sm flex items-center justify-center text-shelf-muted text-xs">
         {% if status == 'added' or status == 'wishlisted' or status == 'promoted' or status == 'restored' or status == 'copy_added' %}+

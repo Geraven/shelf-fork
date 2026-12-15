@@ -136,7 +136,7 @@
         {% for item in recent %}
         <a href="{{ base_path }}/item/{{ item.id }}?from=stats" class="flex items-center gap-3 p-2 rounded-sm hover:bg-shelf-hover transition-colors">
             {% if item.cover_path %}
-            <img src="{{ base_path }}/{{ item.cover_path }}" alt="" class="w-8 h-12 object-cover rounded-sm" data-cover-shape="{{ cover_shape(item.media_type) }}">
+            <img src="{{ base_path }}/{{ item.cover_path|cover_version }}" alt="" class="w-8 h-12 object-cover rounded-sm" data-cover-shape="{{ cover_shape(item.media_type) }}">
             {% else %}
             <div class="w-8 h-12 bg-shelf-hover rounded-sm flex items-center justify-center text-xs text-shelf-muted">?</div>
             {% endif %}

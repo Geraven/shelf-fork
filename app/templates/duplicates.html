@@ -41,7 +41,7 @@
                     <div class="flex gap-3 {% if group.members|length == 2 %}flex-col sm:flex-row{% endif %}">
                         {% if m.cover_path %}
                         <a href="{{ base_path }}/item/{{ m.id }}?{{ entry_query }}#cover-controls" class="shrink-0">
-                            <img src="{{ base_path }}/{{ m.cover_path }}" alt="{{ _('Cover of %(title)s', title=m.title) }}" class="w-20 h-28 object-contain rounded-sm bg-shelf-bg" data-cover-shape="{{ cover_shape(m.media_type) }}">
+                            <img src="{{ base_path }}/{{ m.cover_path|cover_version }}" alt="{{ _('Cover of %(title)s', title=m.title) }}" class="w-20 h-28 object-contain rounded-sm bg-shelf-bg" data-cover-shape="{{ cover_shape(m.media_type) }}">
                         </a>
                         {% else %}
                         <a href="{{ base_path }}/item/{{ m.id }}?{{ entry_query }}#cover-controls" class="w-20 h-28 flex items-center justify-center p-2 text-center text-xs text-shelf-muted rounded-sm bg-shelf-bg shrink-0" data-cover-shape="{{ cover_shape(m.media_type) }}">{{ _('No cover') }}</a>

@@ -27,7 +27,7 @@
         <li class="flex gap-3 bg-shelf-card border border-shelf-border rounded-lg p-3" data-testid="journal-row" data-entry-id="{{ e.id }}">
             <a href="{{ base_path }}/item/{{ e.item_id }}?{{ entry_query }}" class="shrink-0" aria-label="{{ e.title }}">
                 {% if e.cover_path %}
-                <img src="{{ base_path }}/{{ e.cover_path }}" alt="" loading="lazy" class="w-12 h-[4.5rem] object-cover rounded-sm" data-cover-shape="{{ cover_shape(e.media_type) }}">
+                <img src="{{ base_path }}/{{ e.cover_path|cover_version }}" alt="" loading="lazy" class="w-12 h-[4.5rem] object-cover rounded-sm" data-cover-shape="{{ cover_shape(e.media_type) }}">
                 {% else %}
                 <div class="w-12 h-[4.5rem] bg-shelf-hover rounded-sm flex items-center justify-center text-xs text-shelf-muted" data-cover-shape="{{ cover_shape(e.media_type) }}">?</div>
                 {% endif %}

@@ -70,7 +70,7 @@
                    tile rather than a collapsed broken image (qa-wrapups Obs 4). #}
                 <div class="w-full aspect-2/3 bg-shelf-hover rounded-sm overflow-hidden" data-cover-shape="{{ cover_shape(tile.media_type) }}">
                     {% if tile.cover_path %}
-                    <img src="{{ base_path }}/{{ tile.cover_path }}" alt="" class="w-full h-full object-cover" data-cover-shape="{{ cover_shape(tile.media_type) }}">
+                    <img src="{{ base_path }}/{{ tile.cover_path|cover_version }}" alt="" class="w-full h-full object-cover" data-cover-shape="{{ cover_shape(tile.media_type) }}">
                     {% endif %}
                 </div>
                 <span class="block text-xs mt-1 line-clamp-2">{{ tile.title }}</span>

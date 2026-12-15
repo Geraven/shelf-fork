@@ -3,7 +3,7 @@
 Households 1a, design §5 (decisions 11 and 12). This replaces the
 `app.mount("/covers", ...)` StaticFiles mount, which served any file in the
 covers directory to any signed-in session, whatever library it belonged to.
-The URL is unchanged, so no template, script or service-worker entry moves.
+Unversioned URLs still work. Versioned URLs are scoped to a user and household.
 
 - `<id>.jpg` is served when the item is this household's and its stored
   `cover_path` names exactly this file. The lookup reads the physical items
@@ -18,10 +18,9 @@ The URL is unchanged, so no template, script or service-worker entry moves.
 - Every other name, a symlink leaving the directory, or a missing file is a
   404, the same bytes the mount answered.
 
-Files go out through one module-level `PrivateStaticFiles.file_response`, so
-the route keeps the mount's `private, no-cache`, its ETag and its 304 on
-`If-None-Match`; a plain `FileResponse` answers no conditional request, and
-every Browse page would re-download every cover.
+PrivateStaticFiles supplies ETag and conditional handling. Only a current
+version earns private browser caching. Unversioned files, stale links and
+scan previews always revalidate.
 
 The route is registered with GET and HEAD (G150: `@router.get` would answer
 HEAD with 405), and included ahead of every other router, where the mount
@@ -30,7 +29,9 @@ stood (G119).
 
 import os
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Response
+from starlette.concurrency import run_in_threadpool
+from app.services import cover_cache
 from fastapi.responses import PlainTextResponse
 
 from app import household, row_ids
@@ -84,4 +85,19 @@ async def cover(request: Request, name: str):
     root = os.path.realpath(covers.COVERS_DIR)
     if os.path.commonpath([real, root]) != root:
         return _not_found()
-    return _static().file_response(real, os.stat(real), request.scope)
+    info = os.stat(real)
+    response = _static().file_response(real, info, request.scope)
+    tag = cover_cache.version(info)
+    if name.startswith("preview_") or request.query_params.get("v") != tag:
+        return response
+    response.headers["Cache-Control"] = "private, max-age=2592000, immutable"
+    response.headers.add_vary_header("Cookie")
+    if response.status_code != 200 or request.method != "GET" or "range" in request.headers:
+        return response
+    try:
+        data = await run_in_threadpool(cover_cache.read, real, tag)
+    except OSError:
+        return _not_found()
+    if data is None:
+        return PlainTextResponse("Cover changed", status_code=409, headers={"Cache-Control": "no-store"})
+    return Response(data, headers=dict(response.headers))

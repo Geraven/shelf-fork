@@ -684,30 +684,42 @@ async def _download(
     writes atomically.
     """
     try:
-        resp, content = await outbound.fetch_capped(
-            client, url, max_bytes=MAX_COVER_SIZE,
-            follow_redirects=True, retry_timeouts=retry_timeouts,
-        )
-        if resp.status_code != 200:
-            logger.debug("Cover download failed for %s: HTTP %d", url, resp.status_code)
-            return False
-        # Validate the final URL after any redirects to prevent allowlist bypass
-        final_url = str(resp.url)
-        if not is_allowed_cover_url(final_url):
-            logger.warning("Cover redirect to untrusted domain: %s -> %s", url, final_url)
-            return False
+        content = await fetch_image(url, client, retry_timeouts=retry_timeouts)
         if content is None:
-            logger.debug("Cover download rejected for %s: over %d bytes", url, MAX_COVER_SIZE)
-            return False
-        # Missing ePagine covers return HTTP 200 with a PNG placeholder at
-        # the same .jpg URL. A cover at this endpoint is served as JPEG.
-        if urlparse(url).hostname == _EPAGINE_HOST and (
-            resp.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "image/jpeg"
-            or not content.startswith(b"\xff\xd8\xff")
-        ):
             return False
         options = {} if destination is None else {"destination": destination}
         return await asyncio.to_thread(store_cover, name, content, min_size=min_size, **options) is not None
     except Exception:
         logger.debug("Cover download error for %s", url, exc_info=True)
         return False
+
+async def fetch_image(url, client, *, retry_timeouts=False):
+    """Fetch bounded provider bytes without staging an image on disk."""
+    if not is_allowed_cover_url(url):
+        return None
+    try:
+        resp, content = await outbound.fetch_capped(
+            client, url, max_bytes=MAX_COVER_SIZE,
+            follow_redirects=True, retry_timeouts=retry_timeouts,
+        )
+        if resp.status_code != 200:
+            logger.debug("Cover download failed for %s: HTTP %d", url, resp.status_code)
+            return None
+        # Validate the final URL after any redirects to prevent allowlist bypass
+        final_url = str(resp.url)
+        if not is_allowed_cover_url(final_url):
+            logger.warning("Cover redirect to untrusted domain: %s -> %s", url, final_url)
+            return None
+        if content is None:
+            logger.debug("Cover download rejected for %s: over %d bytes", url, MAX_COVER_SIZE)
+            return None
+        # Missing ePagine covers return HTTP 200 with a PNG placeholder at
+        # the same .jpg URL. A cover at this endpoint is served as JPEG.
+        if urlparse(url).hostname == _EPAGINE_HOST and (
+            resp.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "image/jpeg"
+            or not content.startswith(b"\xff\xd8\xff")
+        ):
+            return None
+        return content
+    except (httpx.HTTPError, OSError):
+        return None

@@ -17,7 +17,7 @@ from app.features import feature_enabled, require_feature
 from app.config import BOOK_MEDIA_TYPES
 from app.database import gc_orphaned_series_meta, get_db, get_setting
 from app.routers import items_common
-from app.services import lists
+from app.services import cover_cache, lists
 from app.services import buy_links, hardcover, published_series, series_completeness, series_names, series_reference
 from app.services.series_list import find_gaps, series_list  # noqa: F401  find_gaps re-exported: pages.py:28, tests/test_series.py:8
 
@@ -82,6 +82,15 @@ def _all_series_names(db) -> list[str]:
         "GROUP BY TRIM(series_name) COLLATE NOCASE "
         "ORDER BY TRIM(series_name) COLLATE NOCASE"
     ).fetchall()]
+
+
+def _series_result(name, books, local, cfg):
+    result = series_completeness.build_result(name, books, local, cfg)
+    for book in result["books"] + result.get("local_volumes", []):
+        path = book.get("local_cover_path")
+        if path:
+            book["local_cover_url"] = cover_cache.browser_path(path)
+    return result
 
 
 @router.get("/series")
@@ -191,7 +200,7 @@ async def series_detail_page(request: Request, name: str, _=Depends(require_role
         books = published_series.released(bibliography or cached)
         if bibliography:
             local = published_series.include_unassigned(books, local, published_series.unassigned_volumes(db))
-    stored = series_completeness.build_result(entry["name"], books, local, cfg) if books is not None else None
+    stored = _series_result(entry["name"], books, local, cfg) if books is not None else None
 
     origin = request.query_params.get("from", "")
     if origin not in (*browse_filters.BOOK_GROUPS, "catalogue", "series", "buy", "recent"):
@@ -261,7 +270,7 @@ async def check_series(name: str = "", online: bool = False, _=Depends(require_r
         if bibliography:
             books = published_series.released(bibliography)
             local = published_series.include_unassigned(books, local, published_series.unassigned_volumes(db))
-            return series_completeness.build_result(name, books, local, cfg)
+            return _series_result(name, books, local, cfg)
 
     if online and not local:
         return {"ok": False, "message": i18n.gettext("Series not found")}
@@ -279,7 +288,7 @@ async def check_series(name: str = "", online: bool = False, _=Depends(require_r
                    if online else i18n.gettext("Series not found on Hardcover (or lookup failed)"))
         return {"ok": False, "message": message}
 
-    result = series_completeness.build_result(name, books, local, cfg)
+    result = _series_result(name, books, local, cfg)
 
     # Cache the result only for a series the library actually holds. This is a
     # viewer-role GET, so without the guard any name Hardcover recognises would
@@ -318,7 +327,7 @@ async def check_series(name: str = "", online: bool = False, _=Depends(require_r
                     # An alternate catalogue can return fewer volumes during
                     # a GCD outage. Keep the more extensive checked reference.
                     db.rollback()
-                    return series_completeness.build_result(name, previous, local, cfg)
+                    return _series_result(name, previous, local, cfg)
                 _upsert_series_check(db, name, result["total"], result["missing"],
                                      json.dumps(books))
                 db.commit()

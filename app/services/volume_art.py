@@ -2,8 +2,6 @@
 import asyncio
 from collections import OrderedDict
 from io import BytesIO
-from pathlib import Path
-from tempfile import TemporaryDirectory
 from time import monotonic
 
 from xml.etree import ElementTree
@@ -87,14 +85,12 @@ async def _fetch(book, credit, api_key):
                 title, credit, book["series_name"], client, google_api_key=api_key,
             )
             urls = [entry["thumbnail"] for entry in (result.payload or [])[:3]]
-        with TemporaryDirectory() as tmp:
-            for url in urls:
-                if not covers.is_allowed_cover_url(url):
-                    continue
-                if await covers._download(url, "0.jpg", client, retry_timeouts=False, destination=Path(tmp)):
-                    data = await asyncio.to_thread(_thumbnail, Path(tmp) / "0.jpg")
-                    if data:
-                        return data
+        for url in urls:
+            raw = await covers.fetch_image(url, client)
+            if raw and len(raw) >= covers.MIN_COVER_SIZE and covers._looks_like_image(raw):
+                data = await asyncio.to_thread(_thumbnail, BytesIO(raw))
+                if data:
+                    return data
     return None
 
 

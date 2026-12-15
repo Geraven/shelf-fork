@@ -8,3 +8,5 @@
 - [x] T006 Étendre le sélecteur manuel aux résultats par titre, conserver les vignettes existantes et distinguer l’origine des résultats dans les deux parcours.
 - [x] T007 Utiliser la série ou l’auteur pour filtrer les résultats élargis et tester les titres homonymes et les autres tomes de la série.
 - [x] T008 Accepter les couvertures jusqu’à 32 Mio, optimiser les images statiques sans recadrage et préserver les petits fichiers.
+
+- [x] T009 Conserver les originaux optimisés sur disque, plafonner le cache des couvertures à 64 Mio par processus et versionner les URL privées par utilisateur et bibliothèque. Vérifier le remplacement, les droits et l’éviction. Générer les vignettes des tomes manquants sans fichier temporaire.

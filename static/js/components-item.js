@@ -331,7 +331,7 @@ document.addEventListener('alpine:init', function () {
             },
             volumeImage(book) {
                 if (book.artFailed) return null;
-                if (book.local_cover_path) return shelfUrl('/' + book.local_cover_path);
+                if (book.local_cover_path) return shelfUrl('/' + (book.local_cover_url || book.local_cover_path));
                 return book.art_path ? shelfUrl(book.art_path) : book.display_cover_url;
             },
             showVolume(book) {

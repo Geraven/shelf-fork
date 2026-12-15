@@ -17,7 +17,7 @@
            already carries two buttons, so the cover stacks above it below sm. #}
         <div class="flex flex-col sm:flex-row gap-4 mb-4">
             {% if item.cover_path %}
-            <img src="{{ base_path }}/{{ item.cover_path }}" alt="{{ item.title }}"
+            <img src="{{ base_path }}/{{ item.cover_path|cover_version }}" alt="{{ item.title }}"
                  class="w-32 shrink-0 rounded-lg shadow-lg object-cover"
                  data-cover-shape="{{ cover_shape(item.media_type) }}" data-testid="music-item-cover">
             {% endif %}

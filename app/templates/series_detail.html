@@ -5,7 +5,7 @@
 <a href="{{ base_path }}{{ back.path }}" class="library-back" data-testid="series-back">&larr; {{ _(back.label) }}</a>
 <header class="library-detail-head">
     <div class="library-cover cover-card" data-cover-shape="{{ cover_shape(series_cover.media_type if series_cover else '') }}">
-        {% if series_cover %}<img src="{{ base_path }}/{{ series_cover.cover_path }}" alt="">
+        {% if series_cover %}<img src="{{ base_path }}/{{ series_cover.cover_path|cover_version }}" alt="">
         {% else %}<div class="library-cover-placeholder">{{ series.name }}</div>{% endif %}
     </div>
     <div>

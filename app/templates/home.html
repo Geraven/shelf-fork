@@ -10,7 +10,7 @@
         <div class="absolute top-2 right-2 z-10 px-1.5 py-0.5 rounded-sm text-[10px] font-medium bg-shelf-warning/90 text-black shadow-sm">{{ _('Wishlist') }}</div>
         {% endif %}
         {% if item.cover_path %}
-        <img src="{{ base_path }}/{{ item.cover_path }}" alt="{{ item.title }}" loading="lazy">
+        <img src="{{ base_path }}/{{ item.cover_path|cover_version }}" alt="{{ item.title }}" loading="lazy">
         {% else %}
         <div class="w-full h-full flex flex-col items-center justify-center p-4 text-center bg-linear-to-br from-shelf-card to-shelf-hover">
             <p class="text-shelf-text text-sm font-medium leading-tight mb-1">{{ item.title[:60] }}</p>

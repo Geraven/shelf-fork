@@ -3,7 +3,7 @@
 {% block title %}{{ _('To buy') }} — {{ _('Library') }}{% endblock %}
 {% macro volume_cover(volume) %}
 {% if volume.local_cover_path %}
-<img class="volume-cover" src="{{ base_path }}/{{ volume.local_cover_path }}" alt="" loading="lazy">
+<img class="volume-cover" src="{{ base_path }}/{{ volume.local_cover_path|cover_version }}" alt="" loading="lazy">
 {% elif volume.art_path %}
 <span class="block" x-data="{ failed: false }">
     <img x-show="!failed" @error="failed = true" class="volume-cover" src="{{ base_path }}{{ volume.art_path }}" alt="" loading="lazy">

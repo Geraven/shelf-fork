@@ -78,3 +78,41 @@ def test_the_skip_lists_are_separate_and_neither_holds_covers():
     csrf = inspect.getsource(main.CSRFMiddleware.dispatch)
     assert "_SKIP_AUTH_PREFIXES" in auth and "_SKIP_CSRF_PREFIXES" not in auth
     assert "_SKIP_CSRF_PREFIXES" in csrf and "_SKIP_AUTH_PREFIXES" not in csrf
+
+
+def test_versioned_cover_is_private_and_refreshes_after_replace(admin_client, db, admin_user):
+    from app.services import covers, cover_cache
+    from app import household
+    url = _seed(db)[0]
+    def path():
+        with household.household_scope(1), household.user_scope(admin_user["id"]):
+            return "/" + cover_cache.browser_path(url[1:])
+    first = path()
+    detail = admin_client.get("/item/" + url.split("/")[-1].split(".")[0])
+    assert first in detail.text
+    response = admin_client.get(first)
+    assert response.content == JPEG
+    assert "private" in response.headers["cache-control"]
+    assert "immutable" in response.headers["cache-control"]
+    assert "Cookie" in response.headers["vary"]
+    assert admin_client.get(first).content == JPEG
+    assert admin_client.get(first, headers={"If-None-Match": response.headers["etag"]}).status_code == 304
+    covers.store_cover(url.split("/")[-1], JPEG[:-1] + b"z")
+    assert path() != first
+    assert admin_client.get(path()).content == JPEG[:-1] + b"z"
+    assert "no-cache" in admin_client.get(first).headers["cache-control"]
+
+
+def test_cache_evicts_lru_by_byte_budget(tmp_path, monkeypatch):
+    from collections import OrderedDict
+    from app.services import cover_cache
+    monkeypatch.setattr(cover_cache, "_entries", OrderedDict())
+    monkeypatch.setattr(cover_cache, "_size", 0)
+    monkeypatch.setattr(cover_cache, "LIMIT", 7)
+    for name in "abac":
+        path = tmp_path / name
+        if not path.exists():
+            path.write_bytes(b"abc")
+        assert cover_cache.read(path, cover_cache.version(path.stat())) == b"abc"
+    assert [key[0].name for key in cover_cache._entries] == ["a", "c"]
+    assert cover_cache._size == 6
