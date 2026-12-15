@@ -20,3 +20,5 @@ Une notice peut employer un numéro nu ou romain pour la partie, et un autre num
 - FR-007 Les ISBN déduits des photos de tranches ne prouvent aucune édition. L’import générique dans l’interface ignore par défaut les ISBN papier. Une ancienne fiche CSV reste à vérifier sauf si un scan terminé a rattaché ou actualisé le même ISBN sur cette fiche dans la même bibliothèque. Un code-barres décodé sur une photo du code est un scan.
 - FR-008 Deux parties explicites différentes restent séparées à l’import, au scan et avant toute action destructive, même en cas d’ISBN contradictoire. Une ambiguïté reste en attente.
 - FR-009 Une fiche ne compte qu’une fois par liste de référence. Les variantes de titre et les parties reconnues donnent des résultats cohérents dans les séries, les achats et le catalogue.
+
+- FR-010 Si l’utilisateur ignore les ISBN d’un CSV papier, réimporter un titre de même auteur, série, tome et support déjà identifié ne doit ni dupliquer, ni modifier, ni restaurer sa fiche.

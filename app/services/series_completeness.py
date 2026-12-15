@@ -160,6 +160,8 @@ def _bibliography_matches(books, local):
         evidence = {i for i in (code, title, part) if i is not None}
         if not evidence:
             continue
+        # A conflicting title, ISBN or part must stay unresolved. Reserve
+        # the row even then so the weaker position fallback cannot reuse it.
         claimed.add(row["id"])
         if len(evidence) == 1:
             index = evidence.pop()

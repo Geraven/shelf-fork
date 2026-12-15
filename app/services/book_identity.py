@@ -187,6 +187,7 @@ def missing_details(row, metadata):
 
 
 def part_key(number):
+    """Compare compact and expanded part labels (1a and 1 (partie 1)) without changing display."""
     match = re.fullmatch(r"(\d+) \(partie ([1-9]|1\d|2[0-6])\)", number)
     return match[1] + chr(96 + int(match[2])) if match else number
 

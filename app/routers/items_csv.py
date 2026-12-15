@@ -236,8 +236,9 @@ async def import_csv(request: Request, _=Depends(require_role("admin"))):
                         errors.append(f"Row {i}: tags too long (max {_CSV_MAX_TEXT} chars)")
                         continue
 
-                if (fmt == reading_imports.GENERIC and policy == "ignore"
-                        and norm["media_type"] in book_identity.PRINT_MEDIA_TYPES):
+                ignore_code = (fmt == reading_imports.GENERIC and policy == "ignore"
+                               and norm["media_type"] in book_identity.PRINT_MEDIA_TYPES)
+                if ignore_code:
                     norm["isbn"] = None
                 isbn_val = norm["isbn"]
                 media = norm["media_type"]
@@ -340,17 +341,31 @@ async def import_csv(request: Request, _=Depends(require_role("admin"))):
                     number = series_number.edition_number(norm) if volume else None
                     file_key = ("title", title.strip().lower(), authors_val.strip().lower(), media, slot, number)
                     matches = db.execute(
-                        "SELECT id, deleted_at, title, series_name, series_position, series_label FROM items WHERE "
+                        "SELECT id, deleted_at, title, series_name, series_position, series_label, isbn, isbn10 "
+                        "FROM items WHERE "
                         "TRIM(title) = TRIM(?) COLLATE NOCASE AND "
                         "TRIM(COALESCE(authors, '')) = TRIM(?) COLLATE NOCASE AND "
-                        "media_type = ? AND (isbn IS NULL OR isbn = '') "
+                        "media_type = ? AND (? OR (COALESCE(isbn, '') = '' AND COALESCE(isbn10, '') = '')) "
                         "AND household_id = (SELECT household_id FROM temp._scope) ORDER BY deleted_at IS NOT NULL, id",
-                        (title, authors_val, media),
+                        (title, authors_val, media, ignore_code),
                     )
-                    existing = next((r for r in matches if not volume or (
-                        (r["series_name"] or "").strip().lower() == slot
-                        and series_number.edition_number(r) == number
-                    )), None)
+                    # Ignoring the CSV code must not make an existing edition
+                    # invisible. Its title can block a duplicate, but never
+                    # authorizes changing that edition or restoring it from Trash.
+                    existing = None
+                    for candidate in matches:
+                        if volume and ((candidate["series_name"] or "").strip().lower() != slot
+                                       or series_number.edition_number(candidate) != number):
+                            continue
+                        if existing is None:
+                            existing = candidate
+                        if not ignore_code or candidate["isbn"] or candidate["isbn10"]:
+                            existing = candidate
+                            break
+                    if ignore_code and existing and (existing["isbn"] or existing["isbn10"]
+                                                     or existing["deleted_at"] is not None):
+                        skipped += 1
+                        continue
 
                 if file_key is not None:
                     if file_key in seen_in_file:

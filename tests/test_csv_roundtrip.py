@@ -970,3 +970,22 @@ def test_unverified_csv_cannot_update_an_unrelated_edition(admin_client, db):
                      mode="update")
     assert result["errors"] and not result["imported"]
     assert tuple(db.execute("SELECT title, publisher FROM items_live").fetchone()) == ("Original", None)
+
+
+def test_ignored_csv_isbn_cannot_duplicate_update_or_restore_a_scanned_volume(admin_client, db):
+    from app.services import item_write
+
+    item = _insert_item(db, title="Rainbow Six", authors="Tom Clancy", isbn="9780441013593",
+                        series_name="Rainbow Six", series_position=1)
+    db.commit()
+    data = _csv({"title": "Rainbow Six", "authors": "Tom Clancy", "series_name": "Rainbow Six",
+                 "series_position": "1", "isbn": "9780441172719", "publisher": "Unverified"})
+    for mode in ("skip", "update"):
+        result = _import(admin_client, data, mode=mode, print_isbn="ignore")
+        assert result["skipped"] == 1 and not result["errors"]
+        assert [tuple(r) for r in db.execute("SELECT id, isbn, publisher FROM items_live")] == [
+            (item, "9780441013593", None)]
+    item_write.trash_item(db, item)
+    db.commit()
+    assert _import(admin_client, data, mode="update", print_isbn="ignore")["skipped"] == 1
+    assert not db.execute("SELECT id FROM items_live").fetchall()
