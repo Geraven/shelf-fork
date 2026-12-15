@@ -38,8 +38,6 @@ UNASSIGNED_MEDIA_TYPES = tuple(sorted(BOOK_MEDIA_TYPES))
 # watched against Hardcover (#263). A game franchise is not.
 BOOK_FAMILY_TYPES = tuple(sorted(BOOK_MEDIA_TYPES))
 _BOOK_FAMILY_IN = "(" + ", ".join("?" * len(BOOK_FAMILY_TYPES)) + ")"
-# Covers shown in the Unassigned strip; the heading always shows the true total.
-UNASSIGNED_STRIP_CAP = 12
 
 # One name equivalence for every series comparison (#272): TRIM plus ASCII
 # NOCASE, defined in app/services/series_names.py. MATCH_SQL does not trim its
@@ -127,17 +125,14 @@ async def series_page(request: Request, q: str = "", _=Depends(require_role("vie
                 "(series_name IS NULL OR TRIM(series_name) = '') "
                 f"AND media_type IN ({','.join('?' * len(UNASSIGNED_MEDIA_TYPES))})"
             )
-            unassigned_total = db.execute(
-                f"SELECT COUNT(*) FROM items_live WHERE {_unassigned_where}",
-                UNASSIGNED_MEDIA_TYPES,
-            ).fetchone()[0]
             unassigned_items = [dict(r) for r in db.execute(
                 "SELECT id, title, authors, cover_path, series_name, series_position, series_label, "
-                f"series_label, owned, reading_status, {lists.WISHLISTED_SQL} AS wishlisted "
+                f"owned, reading_status, {lists.WISHLISTED_SQL} AS wishlisted "
                 f"FROM items_live i WHERE {_unassigned_where} "
-                "ORDER BY title COLLATE NOCASE LIMIT ?",
-                (*UNASSIGNED_MEDIA_TYPES, UNASSIGNED_STRIP_CAP),
+                "ORDER BY title COLLATE NOCASE, id",
+                UNASSIGNED_MEDIA_TYPES,
             ).fetchall()]
+            unassigned_total = len(unassigned_items)
 
     return templates.TemplateResponse(
         request, "series.html",

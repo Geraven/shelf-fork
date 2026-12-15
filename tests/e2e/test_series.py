@@ -218,11 +218,6 @@ def test_series_unassigned_block_lists_seriesless_books(live_server, authed_page
     """#31: books with no series show in the Unassigned pseudo-block; non-book
     media does not, and the block carries no series affordances.
 
-    The strip is capped at UNASSIGNED_STRIP_CAP and ordered by
-    `title COLLATE NOCASE`, and `live_server` is session-scoped — by the time
-    this file runs, earlier e2e files have left dozens of seriesless books
-    behind. Seed a title that sorts first under NOCASE ('0' precedes every
-    digit/letter title the suite seeds) so membership is cap-independent.
     """
     insert_item(live_server["data_dir"], title="000 E2E Unassigned Book",
                 isbn="9789020001273")

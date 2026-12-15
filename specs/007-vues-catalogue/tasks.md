@@ -61,3 +61,4 @@ Validation de la phase 8 sous Chromium et Ingress simulé. La passe de 156 scén
 - [x] T024 Clôturer ou reprendre les achats par série sans modifier la complétude, les volumes ni les filtres.
 
 - [x] T025 Ajouter le raccourci Vérifier et tester la consultation sans ajout et les conflits de tomes.
+- [x] T026 Afficher toutes les couvertures sans série sur plusieurs lignes, compteur et liste issus des mêmes fiches. Test sur 26 livres.

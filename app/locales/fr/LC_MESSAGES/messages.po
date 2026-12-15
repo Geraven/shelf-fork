@@ -2075,73 +2075,73 @@ msgstr "était à %(old)s, mis à jour à %(new)s"
 msgid "Was at %(old)s, updated to %(new)s"
 msgstr "Était à %(old)s, mis à jour à %(new)s"
 
-#: app/routers/series.py:243 app/routers/series.py:584
-#: app/routers/series.py:685 app/routers/series.py:798
-#: app/routers/series.py:911 app/routers/series.py:948
+#: app/routers/series.py:238 app/routers/series.py:579
+#: app/routers/series.py:680 app/routers/series.py:793
+#: app/routers/series.py:906 app/routers/series.py:943
 msgid "Series name required"
 msgstr "Nom de la série requis"
 
-#: app/routers/series.py:248 app/routers/series.py:953
+#: app/routers/series.py:243 app/routers/series.py:948
 msgid "Hardcover integration not configured"
 msgstr "Hardcover intégration non configurée"
 
-#: app/routers/series.py:271
+#: app/routers/series.py:266
 msgid "Only a series with a book in it can be checked on Hardcover."
 msgstr "Seule une série avec un livre dans elle peut être vérifiée sur Hardcover."
 
-#: app/routers/series.py:280 app/routers/series.py:701
-#: app/routers/series.py:818 app/routers/series.py:920
+#: app/routers/series.py:275 app/routers/series.py:696
+#: app/routers/series.py:813 app/routers/series.py:915
 msgid "Series not found"
 msgstr "Série non trouvée"
 
-#: app/routers/series.py:291
+#: app/routers/series.py:286
 msgid "No verified volume list for this edition. Try again later or check the series name."
 msgstr "Aucune liste de tomes vérifiée pour cette édition. Réessayez plus tard ou vérifiez le nom de la série."
 
-#: app/routers/series.py:292
+#: app/routers/series.py:287
 msgid "Series not found on Hardcover (or lookup failed)"
 msgstr "Séries non trouvées sur Hardcover (ou la recherche a échoué)"
 
-#: app/routers/series.py:689
+#: app/routers/series.py:684
 msgid "complete must be '0' or '1'"
 msgstr "complet doit être’0’ou’1’"
 
-#: app/routers/series.py:751
+#: app/routers/series.py:746
 msgid "Only a series with a book in it can be watched."
 msgstr "Seule une série avec un livre peut être regardée."
 
-#: app/routers/series.py:771
+#: app/routers/series.py:766
 #, python-format
 msgid "Watching %(name)s"
 msgstr "Surveillance de %(name)s"
 
-#: app/routers/series.py:771
+#: app/routers/series.py:766
 #, python-format
 msgid "Stopped watching %(name)s"
 msgstr "Arrêt de regarder %(name)s"
 
-#: app/routers/series.py:800
+#: app/routers/series.py:795
 msgid "New series name required"
 msgstr "Nouveau nom de série requis"
 
-#: app/routers/series.py:803
+#: app/routers/series.py:798
 #, python-format
 msgid "Series name too long (max %(max)s chars)"
 msgstr "Nom de série trop long (max %(max)s caractères)"
 
-#: app/routers/series.py:808
+#: app/routers/series.py:803
 msgid "That is already the series name"
 msgstr "C’est déjà le nom de la série"
 
-#: app/routers/series.py:960
+#: app/routers/series.py:955
 msgid "Only a series with a book in it can be fetched from Hardcover."
 msgstr "Seule une série avec un livre dans elle peut être récupéré à partir de Hardcover."
 
-#: app/routers/series.py:969
+#: app/routers/series.py:964
 msgid "Hardcover has no synopsis for this series — add one below"
 msgstr "Hardcover n’a pas de synopsis pour cette série — ajouter un ci-dessous"
 
-#: app/routers/series.py:982
+#: app/routers/series.py:977
 msgid "This series no longer exists."
 msgstr "Cette série n’existe plus."
 
@@ -2295,17 +2295,17 @@ msgstr "Shelf ne pouvait pas sauver sa place sur l’étagère."
 msgid "Scan the disc's barcode again"
 msgstr "Scanner à nouveau le code-barres du disque"
 
-#: app/routers/store.py:46
+#: app/routers/store.py:45
 msgctxt "item"
 msgid "Unreadable barcode"
 msgstr "Code-barres illisible"
 
-#: app/routers/store.py:47
+#: app/routers/store.py:46
 msgctxt "item"
 msgid "Not a book barcode (ISBN)"
 msgstr "Pas un code-barres de livre (ISBN)"
 
-#: app/routers/store.py:192
+#: app/routers/store.py:197
 msgid "Invalid JSON body"
 msgstr "Corps JSON non valide"
 
@@ -6586,11 +6586,6 @@ msgid "%(num)s book with no series"
 msgid_plural "%(num)s books with no series"
 msgstr[0] "%(num)s livre sans série"
 msgstr[1] "%(num)s livres sans série"
-
-#: app/templates/series.html:72
-#, python-format
-msgid "showing %(n)s"
-msgstr "%(n)s affiché(s)"
 
 #: app/templates/series.html:73
 msgid "These books don't belong to a series yet. Open one and set a series on its edit page to move it into a series card."

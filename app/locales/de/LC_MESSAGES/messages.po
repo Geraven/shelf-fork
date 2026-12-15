@@ -2075,73 +2075,73 @@ msgstr "war in %(old)s, geändert zu %(new)s"
 msgid "Was at %(old)s, updated to %(new)s"
 msgstr "War in %(old)s, geändert zu %(new)s"
 
-#: app/routers/series.py:243 app/routers/series.py:584
-#: app/routers/series.py:685 app/routers/series.py:798
-#: app/routers/series.py:911 app/routers/series.py:948
+#: app/routers/series.py:238 app/routers/series.py:579
+#: app/routers/series.py:680 app/routers/series.py:793
+#: app/routers/series.py:906 app/routers/series.py:943
 msgid "Series name required"
 msgstr "Name der Reihe erforderlich"
 
-#: app/routers/series.py:248 app/routers/series.py:953
+#: app/routers/series.py:243 app/routers/series.py:948
 msgid "Hardcover integration not configured"
 msgstr "Hardcover-Anbindung nicht eingerichtet"
 
-#: app/routers/series.py:271
+#: app/routers/series.py:266
 msgid "Only a series with a book in it can be checked on Hardcover."
 msgstr ""
 
-#: app/routers/series.py:280 app/routers/series.py:701
-#: app/routers/series.py:818 app/routers/series.py:920
+#: app/routers/series.py:275 app/routers/series.py:696
+#: app/routers/series.py:813 app/routers/series.py:915
 msgid "Series not found"
 msgstr "Reihe nicht gefunden"
 
-#: app/routers/series.py:291
+#: app/routers/series.py:286
 msgid "No verified volume list for this edition. Try again later or check the series name."
 msgstr "Für diese Ausgabe wurde keine Bandliste bestätigt. Versuche es später erneut oder prüfe den Reihennamen."
 
-#: app/routers/series.py:292
+#: app/routers/series.py:287
 msgid "Series not found on Hardcover (or lookup failed)"
 msgstr "Reihe auf Hardcover nicht gefunden (oder Abfrage fehlgeschlagen)"
 
-#: app/routers/series.py:689
+#: app/routers/series.py:684
 msgid "complete must be '0' or '1'"
 msgstr "complete muss '0' oder '1' sein"
 
-#: app/routers/series.py:751
+#: app/routers/series.py:746
 msgid "Only a series with a book in it can be watched."
 msgstr ""
 
-#: app/routers/series.py:771
+#: app/routers/series.py:766
 #, python-format
 msgid "Watching %(name)s"
 msgstr "%(name)s wird beobachtet"
 
-#: app/routers/series.py:771
+#: app/routers/series.py:766
 #, python-format
 msgid "Stopped watching %(name)s"
 msgstr "%(name)s wird nicht mehr beobachtet"
 
-#: app/routers/series.py:800
+#: app/routers/series.py:795
 msgid "New series name required"
 msgstr "Neuer Name der Reihe erforderlich"
 
-#: app/routers/series.py:803
+#: app/routers/series.py:798
 #, python-format
 msgid "Series name too long (max %(max)s chars)"
 msgstr "Name der Reihe zu lang (max. %(max)s Zeichen)"
 
-#: app/routers/series.py:808
+#: app/routers/series.py:803
 msgid "That is already the series name"
 msgstr "So heißt die Reihe schon"
 
-#: app/routers/series.py:960
+#: app/routers/series.py:955
 msgid "Only a series with a book in it can be fetched from Hardcover."
 msgstr ""
 
-#: app/routers/series.py:969
+#: app/routers/series.py:964
 msgid "Hardcover has no synopsis for this series — add one below"
 msgstr "Hardcover hat keine Zusammenfassung für diese Reihe – füge unten eine hinzu"
 
-#: app/routers/series.py:982
+#: app/routers/series.py:977
 msgid "This series no longer exists."
 msgstr ""
 
@@ -2295,17 +2295,17 @@ msgstr ""
 msgid "Scan the disc's barcode again"
 msgstr ""
 
-#: app/routers/store.py:46
+#: app/routers/store.py:45
 msgctxt "item"
 msgid "Unreadable barcode"
 msgstr "Unlesbarer Barcode"
 
-#: app/routers/store.py:47
+#: app/routers/store.py:46
 msgctxt "item"
 msgid "Not a book barcode (ISBN)"
 msgstr "Kein Buch-Barcode (ISBN)"
 
-#: app/routers/store.py:192
+#: app/routers/store.py:197
 msgid "Invalid JSON body"
 msgstr ""
 
@@ -6586,11 +6586,6 @@ msgid "%(num)s book with no series"
 msgid_plural "%(num)s books with no series"
 msgstr[0] "%(num)s Buch ohne Reihe"
 msgstr[1] "%(num)s Bücher ohne Reihe"
-
-#: app/templates/series.html:72
-#, python-format
-msgid "showing %(n)s"
-msgstr "%(n)s angezeigt"
 
 #: app/templates/series.html:73
 msgid "These books don't belong to a series yet. Open one and set a series on its edit page to move it into a series card."

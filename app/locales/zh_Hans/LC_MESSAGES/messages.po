@@ -2073,73 +2073,73 @@ msgstr "原在 %(old)s，已更新为 %(new)s"
 msgid "Was at %(old)s, updated to %(new)s"
 msgstr "原在 %(old)s，已更新为 %(new)s"
 
-#: app/routers/series.py:243 app/routers/series.py:584
-#: app/routers/series.py:685 app/routers/series.py:798
-#: app/routers/series.py:911 app/routers/series.py:948
+#: app/routers/series.py:238 app/routers/series.py:579
+#: app/routers/series.py:680 app/routers/series.py:793
+#: app/routers/series.py:906 app/routers/series.py:943
 msgid "Series name required"
 msgstr "系列名称为必填项"
 
-#: app/routers/series.py:248 app/routers/series.py:953
+#: app/routers/series.py:243 app/routers/series.py:948
 msgid "Hardcover integration not configured"
 msgstr "尚未配置 Hardcover 集成"
 
-#: app/routers/series.py:271
+#: app/routers/series.py:266
 msgid "Only a series with a book in it can be checked on Hardcover."
 msgstr "只有包含图书的系列才能在 Hardcover 上核对。"
 
-#: app/routers/series.py:280 app/routers/series.py:701
-#: app/routers/series.py:818 app/routers/series.py:920
+#: app/routers/series.py:275 app/routers/series.py:696
+#: app/routers/series.py:813 app/routers/series.py:915
 msgid "Series not found"
 msgstr "未找到系列"
 
-#: app/routers/series.py:291
+#: app/routers/series.py:286
 msgid "No verified volume list for this edition. Try again later or check the series name."
 msgstr "未找到此版本经过核实的分卷列表。请稍后再试，或核对系列名称。"
 
-#: app/routers/series.py:292
+#: app/routers/series.py:287
 msgid "Series not found on Hardcover (or lookup failed)"
 msgstr "在 Hardcover 上未找到该系列（或查询失败）"
 
-#: app/routers/series.py:689
+#: app/routers/series.py:684
 msgid "complete must be '0' or '1'"
 msgstr "complete 必须为 '0' 或 '1'"
 
-#: app/routers/series.py:751
+#: app/routers/series.py:746
 msgid "Only a series with a book in it can be watched."
 msgstr "只有包含图书的系列才能关注。"
 
-#: app/routers/series.py:771
+#: app/routers/series.py:766
 #, python-format
 msgid "Watching %(name)s"
 msgstr "已关注 %(name)s"
 
-#: app/routers/series.py:771
+#: app/routers/series.py:766
 #, python-format
 msgid "Stopped watching %(name)s"
 msgstr "已取消关注 %(name)s"
 
-#: app/routers/series.py:800
+#: app/routers/series.py:795
 msgid "New series name required"
 msgstr "新系列名称为必填项"
 
-#: app/routers/series.py:803
+#: app/routers/series.py:798
 #, python-format
 msgid "Series name too long (max %(max)s chars)"
 msgstr "系列名称过长（最多 %(max)s 个字符）"
 
-#: app/routers/series.py:808
+#: app/routers/series.py:803
 msgid "That is already the series name"
 msgstr "这已经是当前的系列名称"
 
-#: app/routers/series.py:960
+#: app/routers/series.py:955
 msgid "Only a series with a book in it can be fetched from Hardcover."
 msgstr "只有包含图书的系列才能从 Hardcover 获取。"
 
-#: app/routers/series.py:969
+#: app/routers/series.py:964
 msgid "Hardcover has no synopsis for this series — add one below"
 msgstr "Hardcover 上没有该系列的简介——请在下方添加"
 
-#: app/routers/series.py:982
+#: app/routers/series.py:977
 msgid "This series no longer exists."
 msgstr "该系列已不存在。"
 
@@ -2293,17 +2293,17 @@ msgstr "Shelf 未能保存它在这一层书架上的位置。"
 msgid "Scan the disc's barcode again"
 msgstr "请重新扫描光盘的条码"
 
-#: app/routers/store.py:46
+#: app/routers/store.py:45
 msgctxt "item"
 msgid "Unreadable barcode"
 msgstr "条码无法识别"
 
-#: app/routers/store.py:47
+#: app/routers/store.py:46
 msgctxt "item"
 msgid "Not a book barcode (ISBN)"
 msgstr "不是图书条码（ISBN）"
 
-#: app/routers/store.py:192
+#: app/routers/store.py:197
 msgid "Invalid JSON body"
 msgstr "无效的 JSON 请求体"
 
@@ -6574,11 +6574,6 @@ msgstr "未分配"
 msgid "%(num)s book with no series"
 msgid_plural "%(num)s books with no series"
 msgstr[0] "%(num)s 本未归入系列的书"
-
-#: app/templates/series.html:72
-#, python-format
-msgid "showing %(n)s"
-msgstr "显示 %(n)s 本"
 
 #: app/templates/series.html:73
 msgid "These books don't belong to a series yet. Open one and set a series on its edit page to move it into a series card."

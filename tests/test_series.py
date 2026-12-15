@@ -132,10 +132,8 @@ class TestUnassignedBlock:
         assert "Blank Series Name" in html
         assert html.count('data-testid="series-card"') == 0
 
-    def test_unassigned_count_is_true_total_when_capped(self, admin_client, db):
-        from app.routers.series import UNASSIGNED_STRIP_CAP
-
-        n = UNASSIGNED_STRIP_CAP + 3
+    def test_unassigned_all_titles_visible(self, admin_client, db):
+        n = 26
         for i in range(n):
             _insert_item(db, title=f"Cap Book {i:03d}", isbn=f"978090000{2000 + i}")
         db.execute("COMMIT")
@@ -143,17 +141,10 @@ class TestUnassignedBlock:
         assert f"{n} books with no series" in html
         block_start = html.index('data-testid="unassigned-card"')
         after_block = html[block_start:]
-        assert after_block.count("?from=series") == UNASSIGNED_STRIP_CAP
-        # The remainder rides in the count line, not as a trailing strip tile:
-        # the tile sat past the strip's right edge at every viewport width
-        # (live QA 2026-08-22), and this matches the gaps[:8] / "+N more"
-        # idiom the design cited at series.html:59-63.
-        assert f"showing {UNASSIGNED_STRIP_CAP}" in after_block
-        assert 'data-testid="unassigned-more"' not in html
+        assert after_block.count("data-series-context") >= n
+        assert all(f'title="Cap Book {i:03d}"' in after_block for i in range(n))
 
-    def test_unassigned_count_omits_showing_when_not_capped(self, admin_client, db):
-        """Below the cap the strip is the whole set, so the count line must not
-        imply a remainder."""
+    def test_unassigned_singular_count(self, admin_client, db):
         _insert_item(db, title="Lonely Book", isbn="9789000010608")
         db.execute("COMMIT")
         html = admin_client.get("/series").text

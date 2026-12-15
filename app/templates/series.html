@@ -69,9 +69,9 @@
         <h2 class="text-lg font-semibold">{{ _('Unassigned') }}</h2>
         <p class="text-xs text-shelf-muted mt-0.5" data-testid="unassigned-count">
             {{ ngettext('%(num)s book with no series', '%(num)s books with no series', unassigned_total) }}
-            {%- if unassigned_total > unassigned_items|length %} · {{ _('showing %(n)s', n=unassigned_items|length) }}{% endif %}</p>
+</p>
         <p class="text-sm text-shelf-muted mt-2">{{ _("These books don't belong to a series yet. Open one and set a series on its edit page to move it into a series card.") }}</p>
-        <div class="flex gap-3 mt-4 overflow-x-auto pb-2">
+        <div class="flex flex-wrap gap-3 mt-4 pb-2">
             {% for item in unassigned_items %}
             <a href="{{ base_path }}/item/{{ item.id }}?{{ entry_query }}" data-series-context class="shrink-0 w-20 group" title="{{ item.title }}">
                 <div class="relative">
