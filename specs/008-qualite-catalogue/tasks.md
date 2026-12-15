@@ -26,3 +26,9 @@ Validé avec 134 tests Python et 11 parcours Chromium, dont les couvertures côt
 - [x] T011 Conserver le numéro de partie et le rang de série lors de l’import et de l’actualisation.
 - [x] T012 Tester les nombres explicites, les chiffres romains et les parties à un même rang de série.
 - [x] T013 Signaler les éditions à comparer quand un scan omet la tomaison et qu’un seul tome correspond au titre et à l’auteur. Vérifier les titres génériques, les tomes concurrents et les homonymes.
+- [x] T014 Rapprocher les formes titre/sous-titre, série/tome et titre de référence. Distinguer les parties vérifiées des Archives de Roshar dès le scan et dans les actions sur les doublons.
+- [x] T015 Auditer les scans enregistrés et les imports sans ISBN. Corriger les paires confirmées en conservant la fiche importée et ses exemplaires.
+
+Pour la réconciliation des imports sur photo, un reçu de scan confirme l’ISBN de l’exemplaire. Un ISBN déduit de la tranche reste provisoire. Avant toute substitution, vérifier le titre et la partie auprès d’une référence bibliographique et confirmer que l’ancien ISBN n’a pas été scanné. Sauvegarder la base et la liste des opérations, puis conserver les exemplaires et leurs emplacements.
+
+Validation du 15 décembre 2026 avec 138 tests ciblés sur les scans, les doublons, les séries et les références bibliographiques.

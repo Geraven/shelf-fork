@@ -12,4 +12,6 @@ Une comparaison de titres distingue les tomes dont le numéro est explicite, mê
 
 L’import et l’actualisation par ISBN exploitent les titres de partie et numéros explicites des notices BnF et Sudoc. Une actualisation d’une notice ancienne peut remplacer un titre générique provenant du même fournisseur par son titre de tome vérifié. Les titres saisis manuellement, la numérotation existante et les exemplaires sont préservés.
 
+Le scan et la comparaison utilisent le sous-titre d’un en-tête de série numéroté et reconnaissent les crédits d’auteurs séparés par des barres obliques. Un en-tête sans titre d’album ne peut rejoindre qu’un seul titre attesté pour la même série, le même numéro et le même auteur. Les références bibliographiques existantes relient les titres des Enchaînés aux saisons et les ISBN vérifiés de Roshar à leurs parties physiques.
+
 Une notice peut employer un numéro nu ou romain pour la partie, et un autre numéro pour sa place dans la série. Quand la notice confirme les deux, l’interface conserve la partie et la position. Deux parties d’un même tome restent distinctes.

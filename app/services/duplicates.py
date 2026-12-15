@@ -39,7 +39,7 @@ from itertools import combinations
 
 from app.config import BOOK_MEDIA_TYPES, MUSIC_MEDIA_TYPES, PERIODICAL_MEDIA_TYPES
 from app.i18n import N_
-from app.services import authors, book_identity, isbn, item_merge, item_write, series_number
+from app.services import authors, book_identity, isbn, item_merge, item_write
 from app.services.isbn import to_isbn13
 from app.services.title_match import fold_title
 
@@ -127,11 +127,75 @@ def title_author_key(row) -> tuple[str, str, str] | None:
     return (folded, parsed[0].name_key if parsed else "", row["media_type"])
 
 
-def _title_volume_key(row) -> tuple | None:
-    key = title_author_key(row)
-    if key is not None and row["media_type"] in BOOK_MEDIA_TYPES:
-        return (*key, series_number.edition_number(row))
-    return key
+def _work_buckets(rows):
+    identities = {row["id"]: book_identity.volume_identity(row)
+                  for row in rows if row["media_type"] in BOOK_MEDIA_TYPES}
+    known_titles = {}
+    for row in rows:
+        identity = identities.get(row["id"])
+        if identity and identity.series_slot and not identity.heading and identity.title:
+            known_titles.setdefault((row["media_type"], identity.series_slot), set()).add(identity.title)
+
+    normalized = {}
+    bare_creators = {}
+    for row in rows:
+        if identity := identities.get(row["id"]):
+            if not identity.title:
+                continue
+            title = identity.title
+            if identity.heading:
+                titles = known_titles.get((row["media_type"], identity.series_slot), ())
+                if len(titles) == 1:
+                    title = next(iter(titles))
+            media_type = row["media_type"]
+            key = (title, identity.author, media_type)
+            volume = (identity.series, identity.number)
+            if identity.author and not _canonical_isbn(row):
+                bare_creators.setdefault((title, media_type), []).append(identity)
+        else:
+            key = title_author_key(row)
+            if key is None:
+                continue
+            volume = ("", None)
+        normalized[row["id"]] = (key, volume)
+
+    works = {}
+    for row in rows:
+        if row["id"] not in normalized:
+            continue
+        key, volume = normalized[row["id"]]
+        if row["id"] in identities and key[1] and _canonical_isbn(row):
+            title, author, media_type = key
+            series, number = volume
+            credits = book_identity.author_keys(row["authors"])
+            creators = {identity.author for identity in bare_creators.get((title, media_type), ())
+                        if identity.author in credits and (not series or not identity.series or series == identity.series)
+                        and (number is None or identity.number in (None, number))}
+            if len(creators) == 1:
+                key = (title, next(iter(creators)), media_type)
+        works.setdefault(key, {}).setdefault(volume, []).append(row)
+
+    for key, volumes in works.items():
+        grouped = {}
+        for (series, number), bucket in volumes.items():
+            target = (series, number)
+            # Missing series/volume evidence can join a single consistent
+            # volume. A generic series heading still needs its own number.
+            if not series or number is None:
+                compatible = [
+                    (known_series, known_number) for known_series, known_number in volumes
+                    if (not series or series == known_series)
+                    and (number is None or number == known_number)
+                    and (known_series or known_number is not None)
+                    and (known_series, known_number) != target
+                    and (number is not None or key[0] != fold_title(known_series))
+                ]
+                if len(compatible) == 1:
+                    target = compatible[0]
+            grouped.setdefault(target, []).extend(bucket)
+        for volume, bucket in grouped.items():
+            if len(bucket) > 1:
+                yield (*key, *volume), bucket
 
 
 def _ids_param(ids) -> str:
@@ -220,7 +284,7 @@ def groups(db, *, cap: int = 200) -> tuple[list[Group], list[Group], dict]:
     by_identifier = _collect(rows, lambda r: (keyed[r["id"]], r["media_type"])
                              if keyed[r["id"]] else None)
     by_title = {}
-    for key, bucket in _collect(rows, _title_volume_key).items():
+    for key, bucket in _work_buckets(rows):
         unnumbered = [row for row in bucket if keyed[row["id"]] is None]
         numbered = [
             row for row in bucket
@@ -257,7 +321,7 @@ def _build_groups(db, *sections):
             source=row["source"],
             canonical_isbn=_canonical_isbn(row),
             series_name=row["series_name"],
-            volume_number=series_number.edition_number(row) if row["media_type"] in BOOK_MEDIA_TYPES else None,
+            volume_number=book_identity.volume_identity(row).number if row["media_type"] in BOOK_MEDIA_TYPES else None,
             copy_count=copies.get(row["id"], 0),
             rooms=tuple(rooms.get(row["id"], ())),
             tag_count=tags.get(row["id"], 0),
@@ -290,24 +354,12 @@ def catalogue_review(db, field, page, page_size=50):
     ).fetchall()
     books = [row for row in rows if row["media_type"] in BOOK_MEDIA_TYPES]
     by_edition = {}
-    for key, bucket in _collect(books, title_author_key).items():
+    for key, bucket in _work_buckets(books):
         if not key[1]:
             continue
-        by_volume = {}
-        for row in bucket:
-            number = series_number.edition_number(row)
-            by_volume.setdefault(number, []).append(row)
-        # A missing number can join a single known volume if the title
-        # identifies the work and the available series names agree.
-        if None in by_volume and len(by_volume) == 2:
-            series = {fold_title(row["series_name"] or "") for row in bucket} - {""}
-            if len(series) <= 1 and key[0] not in series:
-                unknown = by_volume.pop(None)
-                next(iter(by_volume.values())).extend(unknown)
-        for number, volumes in by_volume.items():
-            identified = [row for row in volumes if _canonical_isbn(row)]
-            if len({_canonical_isbn(row) for row in identified}) > 1:
-                by_edition[(*key, number)] = identified
+        identified = [row for row in bucket if _canonical_isbn(row)]
+        if len({_canonical_isbn(row) for row in identified}) > 1:
+            by_edition[key] = identified
     editions, = _build_groups(db, ("editions", _visible(by_edition, _dismissed(db))))
 
     missing = []

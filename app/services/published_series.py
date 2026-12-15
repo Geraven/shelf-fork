@@ -76,16 +76,34 @@ _REFERENCES = (
     )),
     ("Les Archives de Roshar", "sanderson", ROSHAR, tuple(
         {"title": f"{title}, partie {part}", "series_position": position,
-         "series_label": f"{position} (partie {part})", "release_date": release}
-        for position, title, dates in (
-            (1, "La Voie des rois", ("2015-05-20", "2015-06-10")),
-            (2, "Le Livre des Radieux", ("2017-05-10", "2017-05-10")),
-            (3, "Justicière", ("2019-05-02", "2019-06-19")),
-            (4, "Rythme de guerre", ("2021-01-20", "2021-09-15")),
-            (5, "Vent et vérité", ("2025-07-02", "2026-01-14")),
-        ) for part, release in enumerate(dates, 1)
+         "series_label": f"{position} (partie {part})", "release_date": release,
+         "comparison_isbn": edition}
+        for position, title, dates, editions in (
+            (1, "La Voie des rois", ("2015-05-20", "2015-06-10"), ("9782253132905", "9782253132912")),
+            (2, "Le Livre des Radieux", ("2017-05-10", "2017-05-10"), ("9782253820185", "9782253820192")),
+            (3, "Justicière", ("2019-05-02", "2019-06-19"), ("9782253083726", "9782253083733")),
+            (4, "Rythme de guerre", ("2021-01-20", "2021-09-15"), (None, None)),
+            (5, "Vent et vérité", ("2025-07-02", "2026-01-14"), (None, None)),
+        ) for part, (release, edition) in enumerate(zip(dates, editions), 1)
     )),
 )
+
+# Exact edition references whose numbering overlaps between printings.
+_EDITION_REFERENCES = (
+    ("La Chronique des immortels", "eckartsberg", "https://www.bandedessinee.info/Chronique-des-Immortels-La-Bord-du-gouffre-Au-bd", (
+        {"title": "Au bord du gouffre, partie 1", "aliases": ("Au bord du gouffre",),
+         "comparison_isbn": "9782940334971", "comparison_authors": ("hohlbein",)},
+        {"title": "Au bord du gouffre, partie 2", "aliases": ("Au bord du gouffre, 2",),
+         "comparison_isbn": "9782888903529"},
+        {"title": "Au bord du gouffre, partie 3", "aliases": ("Au bord du gouffre, 3",),
+         "comparison_isbn": "9782888903772"},
+        {"title": "Le Vampyre, partie 2", "aliases": ("Le Vampire, deuxième partie",),
+         "comparison_isbn": "9782888906667"},
+        {"title": "Le Coup de grâce, partie 1", "comparison_isbn": "9782888909996",
+         "comparison_authors": ("hohlbein",)},
+    )),
+)
+
 
 _BY_NAME = {title_key(name): (author, url, volumes) for name, author, url, volumes in _REFERENCES}
 
@@ -112,6 +130,51 @@ def volume_title(title):
 
 def volume_titles(book):
     return {volume_title(title) for title in (book["title"], *book.get("aliases", ()))}
+
+
+def _comparison_index():
+    by_isbn, by_title, by_heading = {}, {}, {}
+    for name, author, _, volumes in (*_REFERENCES, *_EDITION_REFERENCES):
+        series = volume_title(name)
+        for index, value in enumerate(volumes, 1):
+            volume = value if isinstance(value, dict) else {"title": value}
+            position = volume.get("series_position", index)
+            number = volume.get("series_label", str(position))
+            identity = (volume["title"], series, number)
+            if code := volume.get("comparison_isbn"):
+                by_isbn[code] = ((author, *volume.get("comparison_authors", ())), identity)
+            for alias in volume_titles(volume):
+                by_title.setdefault((author, alias), set()).add(identity)
+            if "series_label" not in volume:
+                by_heading[(author, series, number)] = identity
+    return by_isbn, by_title, by_heading
+
+
+_COMPARE_ISBN, _COMPARE_TITLE, _COMPARE_HEADING = _comparison_index()
+
+
+def comparison_volume(title, credit, series, number, code, *, heading=False):
+    """Resolve a catalogue title or a numbered heading against the bibliography."""
+    tokens = credit.split()
+    exact = _COMPARE_ISBN.get(code)
+    if exact and (not tokens or any(author in tokens for author in exact[0])):
+        return exact[1]
+    if heading:
+        matches = {_COMPARE_HEADING[key] for author in tokens
+                   if (key := (author, series, number)) in _COMPARE_HEADING}
+    else:
+        matches = {identity for author in tokens for identity in _COMPARE_TITLE.get((author, title), ())
+                   if not series or identity[1] == series}
+    if len(matches) != 1:
+        return None
+    identity = next(iter(matches))
+    # A textual title that explicitly identifies a part can normalize both
+    # the imported compact label and the bibliography's expanded label.
+    if number is not None and number != identity[2]:
+        rank, _, part = identity[2].partition(" (partie ")
+        if not part or number not in (rank, rank + chr(ord("a") - 1 + int(part[:-1]))):
+            return None
+    return identity
 
 
 def unassigned_volumes(db):

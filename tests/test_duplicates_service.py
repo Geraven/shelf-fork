@@ -171,6 +171,34 @@ class TestTitleGroups:
         assert {row.id for row in editions[0].members} == {a, b}
         assert duplicates.groups(db)[1] == []
 
+    def test_review_matches_a_numbered_title_and_its_album_subtitle(self, db):
+        a = _book(db, "Aaricia", authors="Jean Van Hamme / Grzegorz Rosiński", media_type="comic",
+                  series_name="Thorgal", series_position=14)
+        b = _book(db, "Thorgal, tome 14", authors="Jean Van Hamme, Grzegorz Rosiński", media_type="comic",
+                  subtitle="Aaricia", isbn="9782803607457")
+        _book(db, "Aaricia", authors="Jean Van Hamme", media_type="comic",
+              series_name="Thorgal", series_position=15)
+        assert _ids(duplicates.groups(db)[1]) == [(a, b)]
+
+    def test_review_maps_roshar_isbns_to_individual_parts(self, db):
+        a = _book(db, "La Voie des rois, partie 1", authors="Brandon Sanderson",
+                  series_name="Les Archives de Roshar", series_position=1, series_label="1a")
+        b = _book(db, "La voie des rois", authors="Brandon Sanderson", isbn="9782253132905")
+        c = _book(db, "La voie des rois", authors="Brandon Sanderson", isbn="9782253132912")
+        assert _ids(duplicates.groups(db)[1]) == [(a, b)]
+        assert duplicates.catalogue_review(db, "", 1)[0] == []
+        rows = db.execute("SELECT * FROM items_live WHERE id IN (?, ?)", (b, c)).fetchall()
+        assert duplicates.book_identity.distinct_volumes(rows)
+
+    def test_known_comic_isbn_does_not_merge_other_parts_with_the_same_title(self, db):
+        a = _book(db, "Au bord du gouffre", authors="Benjamin von Eckartsberg", media_type="comic",
+                  series_name="La Chronique des immortels", series_position=1)
+        b = _book(db, "Au bord du gouffre", authors="Benjamin von Eckartsberg", media_type="comic",
+                  isbn="9782888903772")
+        records = db.execute("SELECT * FROM items_live WHERE id IN (?, ?)", (a, b)).fetchall()
+        assert duplicates.book_identity.distinct_volumes(records)
+        assert duplicates.groups(db)[1] == []
+
     def test_incomplete_review_identifies_each_missing_field(self, db):
         a = _book(db, "Dark Moon")
         b = _book(db, "Unknown — ISBN 9780441013593", authors="David Gemmell", isbn="9780441013593")

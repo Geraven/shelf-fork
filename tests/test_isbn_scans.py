@@ -236,6 +236,30 @@ def test_refresh_creates_new_edition_when_original_is_not_eligible(
     assert db.execute("SELECT COUNT(*) FROM items_live").fetchone()[0] == 2
 
 
+@pytest.mark.parametrize("title,author,series,position,metadata", [
+    ("Aaricia", "Jean Van Hamme / Grzegorz Rosiński", "Thorgal", 14,
+     {"title": "Thorgal, tome 14", "subtitle": "Aaricia", "authors": "Jean Van Hamme, Grzegorz Rosiński"}),
+    ("Géants", "Jean Van Hamme / Grzegorz Rosiński", "Thorgal", 22,
+     {"title": "Thorgal T22", "subtitle": "Géants", "authors": "Grzegorz Rosiński, Jean Van Hamme"}),
+    ("Le Mal bleu", "Jean Van Hamme", "Thorgal", 25,
+     {"title": "Thorgal, tome 25", "authors": "Jean Van Hamme"}),
+    ("Enchaînés — Saison 1 — tome 1", "Joël Callède / Gihef", "Enchaînés — Saison 1", 1,
+     {"title": "Le tentateur", "authors": "Joël Callède, Gihef"}),
+    ("Enchaînés — Saison 2 — tome 1", "Joël Callède / Gihef", "Enchaînés — Saison 2", 1,
+     {"title": "Tourments", "authors": "Joël Callède, Gihef"}),
+])
+def test_refresh_links_normalized_volume(editor_client, db, book_metadata, title, author, series, position, metadata):
+    original = _insert_item(db, title=title, authors=author, series_name=series,
+                            series_position=position, isbn=None, media_type="comic")
+    book_metadata.update(metadata)
+    db.commit()
+    assert process(editor_client, capture(editor_client, action="refresh")) == {
+        "status": "linked", "item_id": original,
+    }
+    row = db.execute("SELECT title, isbn, series_name FROM items_live WHERE id = ?", (original,)).fetchone()
+    assert tuple(row) == (title, ISBN, series)
+
+
 def test_refresh_does_not_guess_between_two_bare_records(editor_client, db, book_metadata):
     for media_type in ("book", "comic"):
         _insert_item(db, title=book_metadata["title"], authors=book_metadata["authors"],

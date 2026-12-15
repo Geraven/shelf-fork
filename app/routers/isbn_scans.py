@@ -176,7 +176,7 @@ def _apply(db, row, action, item, metadata, source, hc_ids, refresh, directory):
             return {"status": "not_found"}, None
         media_type = detect.isbn_media_type(row["media_type"], metadata.get("media_type_hint"))
         if action == "refresh":
-            candidate = book_identity.refresh_candidate(db, media_type, metadata)
+            candidate = book_identity.refresh_candidate(db, media_type, metadata, row["isbn"])
             if candidate is False:
                 return {"status": "ambiguous_title"}, None
             if candidate is not None:
