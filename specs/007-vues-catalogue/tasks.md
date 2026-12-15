@@ -59,3 +59,5 @@ Validation locale de la phase 7. Le parcours Romans → La Reine Faucon → Le F
 Validation de la phase 8 sous Chromium et Ingress simulé. La passe de 156 scénarios a couvert la navigation, le catalogue, les séries, les fiches, les exemplaires, le journal, les prêts, la qualité, le rangement et le mode librairie. Les parcours modifiés et les deux scénarios à remettre en phase avec le menu et la pagination ont été rejoués. Les tests serveur vérifient aussi les vues spécialisées d’inventaire, de musique et de périodiques.
 - [x] T023 Charger à la demande les couvertures des tomes manquants dans la fiche, le détail et À acheter, avec repli sur le titre.
 - [x] T024 Clôturer ou reprendre les achats par série sans modifier la complétude, les volumes ni les filtres.
+
+- [x] T025 Ajouter le raccourci Vérifier et tester la consultation sans ajout et les conflits de tomes.

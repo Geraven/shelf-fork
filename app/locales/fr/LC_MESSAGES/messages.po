@@ -840,7 +840,7 @@ msgid "Explore"
 msgstr "Explorer"
 
 #: app/nav.py:51 app/templates/fragments/library_sidebar.html:12
-#: app/templates/fragments/library_sidebar.html:21
+#: app/templates/fragments/library_sidebar.html:26
 msgid "Tools"
 msgstr "Outils"
 
@@ -953,7 +953,7 @@ msgstr "Retour au catalogue"
 
 #: app/nav.py:304 app/templates/browse.html:2 app/templates/browse.html:116
 #: app/templates/browse.html:420
-#: app/templates/fragments/library_sidebar.html:26
+#: app/templates/fragments/library_sidebar.html:31
 msgid "Advanced catalogue"
 msgstr "Catalogue avancé"
 
@@ -2295,17 +2295,17 @@ msgstr "Shelf ne pouvait pas sauver sa place sur l’étagère."
 msgid "Scan the disc's barcode again"
 msgstr "Scanner à nouveau le code-barres du disque"
 
-#: app/routers/store.py:45
+#: app/routers/store.py:46
 msgctxt "item"
 msgid "Unreadable barcode"
 msgstr "Code-barres illisible"
 
-#: app/routers/store.py:46
+#: app/routers/store.py:47
 msgctxt "item"
 msgid "Not a book barcode (ISBN)"
 msgstr "Pas un code-barres de livre (ISBN)"
 
-#: app/routers/store.py:167
+#: app/routers/store.py:192
 msgid "Invalid JSON body"
 msgstr "Corps JSON non valide"
 
@@ -4076,7 +4076,7 @@ msgstr "Ouvrir le scanner"
 msgid "Go to Browse"
 msgstr "Ouvrir le catalogue"
 
-#: app/templates/base.html:87 app/templates/fragments/library_sidebar.html:33
+#: app/templates/base.html:87 app/templates/fragments/library_sidebar.html:38
 #: app/templates/fragments/page_launcher.html:4
 msgid "Go to page"
 msgstr "Aller à la page"
@@ -7808,7 +7808,11 @@ msgstr "Rechercher dans le catalogue"
 msgid "Search by title or author"
 msgstr "Rechercher un titre ou un auteur"
 
-#: app/templates/fragments/library_sidebar.html:33
+#: app/templates/fragments/library_sidebar.html:21
+msgid "Verify"
+msgstr "Vérifier"
+
+#: app/templates/fragments/library_sidebar.html:38
 msgid "Go to page (Ctrl/Cmd+K)"
 msgstr "Aller à la page (Ctrl/Cmd+K)"
 

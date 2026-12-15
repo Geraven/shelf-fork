@@ -44,6 +44,9 @@
     var scanner = null;
     var lastScan = { code: null, at: 0 };
     var deferredInstall = null;
+    var verifyOnly = new URLSearchParams(location.search).get('check') === '1';
+    var wanted = {};
+    var checkNumber = 0;
     var currentCode = null;    // the code the verdict card is showing
     var shelfReachable = true;
 
@@ -84,9 +87,13 @@
 
     function buildIndex(data) {
         index = {};
+        wanted = {};
+        (data.wanted || []).forEach(function (item) {
+            item.codes.forEach(function (code) { wanted[code] = item; });
+        });
         (data.items || []).forEach(function (item) {
             (item.codes || []).forEach(function (code) {
-                index[code] = item;
+                if (!index[code] || item.owned) index[code] = item;
             });
         });
         dataMeta = { generated_at: data.generated_at, count: data.count || 0 };
@@ -171,7 +178,7 @@
 
     function refreshData() {
         if (!navigator.onLine) return Promise.resolve();
-        return fetchShelf(shelfUrl('/api/store/data'), { headers: { 'Accept': 'application/json' } })
+        return fetchShelf(shelfUrl('/api/store/data' + (verifyOnly ? '?check=1' : '')), { headers: { 'Accept': 'application/json' } })
             .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
             .then(function (data) {
                 var switched = adoptIdentity(data);
@@ -205,7 +212,8 @@
                 } else {
                     localStorage.removeItem(ELSEWHERE_KEY);
                 }
-                if (switched && currentCode) renderVerdict(currentCode);
+                if (verifyOnly && currentCode) showVerdict(currentCode);
+                else if (switched && currentCode) renderVerdict(currentCode);
                 updateStatus();
             })
             .catch(function () { updateStatus(); });
@@ -402,10 +410,51 @@
 
     // --- Verdict ----------------------------------------------------------
 
+    function verify(code) {
+        var serial = ++checkNumber;
+        var hit = renderVerdict(code);
+        var label = $('verdict-label');
+        var note = $('verdict-note');
+        if (hit && index[code].owned) return;
+        function paint(result) {
+            if (serial !== checkNumber) return;
+            if (result.title) $('verdict-title').textContent = result.title;
+            if (result.authors) $('verdict-authors').textContent = result.authors;
+            label.textContent = {
+                owned: t('OWNED'), edition: t('Another edition owned'),
+                possible: t('Possible match'), buy: t('To buy'),
+                invalid: t('Invalid ISBN'), unknown: t('Unknown ISBN')
+            }[result.status] || t('Unknown ISBN');
+            note.textContent = result.status === 'possible' ? t('Check the edition on your shelf.') : '';
+        }
+        if (wanted[code]) {
+            paint(wanted[code]);
+            if (hit) note.textContent = t('ON WISHLIST');
+            return;
+        }
+        if (hit) return;
+        if (!isOnline()) {
+            paint({status: 'unknown'});
+            note.textContent = t('Offline. Only cached ISBNs can be checked.');
+            return;
+        }
+        label.textContent = t('Checking editions…');
+        fetchShelf(shelfUrl('/api/store/check?code=' + encodeURIComponent(code)), {cache: 'no-store'})
+            .then(function (response) {
+                if (!response.ok) throw new Error();
+                return response.json();
+            }).then(paint).catch(function () {
+                if (serial !== checkNumber) return;
+                paint({status: 'unknown'});
+                note.textContent = t('Verification unavailable. Try again later.');
+            });
+    }
+
     function showVerdict(rawCode) {
         var code = normalizeCode(rawCode);
         if (!code) return;
         currentCode = code;
+        if (verifyOnly) return verify(code);
         if (renderVerdict(code)) return;
 
         var note = $('verdict-note');
@@ -555,14 +604,17 @@
         }
         parts.push(online ? t('online') : t('offline'));
         $('status-line').textContent = parts.join(' · ');
-        renderQueue();
+        if (!verifyOnly) renderQueue();
     }
 
     // --- Init -------------------------------------------------------------
 
     document.addEventListener('DOMContentLoaded', function () {
         dropForeignDatasets();
-        adoptLegacyQueue();
+        if (verifyOnly) {
+            $('queue-help').hidden = true;
+            $('store-help').textContent = t('Scan a barcode to check your collection. Nothing will be added.');
+        } else adoptLegacyQueue();
         loadLocalData();
         updateStatus();
 
@@ -572,13 +624,14 @@
             if (v.trim()) { showVerdict(v); $('isbn-input').value = ''; }
         });
         $('camera-toggle').addEventListener('click', toggleCamera);
-        $('sync-now').addEventListener('click', function () { flushQueue(); });
+        if (!verifyOnly) $('sync-now').addEventListener('click', function () { flushQueue(); });
         $('install-app').addEventListener('click', promptInstall);
 
-        window.addEventListener('online', function () { updateStatus(); flushQueue().then(refreshData); });
+        window.addEventListener('online', function () { updateStatus(); if (verifyOnly) refreshData(); else flushQueue().then(refreshData); });
         window.addEventListener('offline', updateStatus);
 
-        flushQueue().then(refreshData, refreshData);
+        if (verifyOnly) refreshData();
+        else flushQueue().then(refreshData, refreshData);
 
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register(shelfUrl('/sw.js')).catch(function () {

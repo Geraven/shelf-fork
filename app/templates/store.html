@@ -23,7 +23,7 @@
             <h1 class="library-heading">{{ _('Check a book in a bookstore') }}</h1>
             <span id="net-dot" class="w-2.5 h-2.5 rounded-full bg-shelf-muted" title="{{ _('Connection status') }}"></span>
         </header>
-        <p class="text-shelf-muted">{{ _('Scan an ISBN to see whether you already own the book, even offline.') }}</p>
+        <p id="store-help" class="text-shelf-muted">{{ _('Scan an ISBN to see whether you already own the book, even offline.') }}</p>
         <!-- Data freshness / status line -->
         <p id="status-line" class="text-xs text-shelf-muted text-center" data-testid="status-line">{{ _('Loading library data…') }}</p>
 
@@ -82,7 +82,7 @@
             {{ _('Install Shelf on this device') }}
         </button>
 
-        <p class="text-[11px] text-shelf-muted/70 text-center pt-2">
+        <p id="queue-help" class="text-[11px] text-shelf-muted/70 text-center pt-2">
             {{ _("Scans of books not in your library are added to your wishlist automatically when you're back online.") }}
         </p>
     </main>

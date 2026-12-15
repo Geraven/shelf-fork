@@ -16,6 +16,11 @@
             {{ library_icon('scan') }}{{ _('Scan') }}
         </a>
         {% endfor %}
+        {% for tab in nav_tabs if tab.key == 'store' %}
+        <a href="{{ base_path }}/store?check=1" class="library-utility library-check" data-testid="check-isbn">
+            {{ library_icon('verify') }}{{ _('Verify') }}
+        </a>
+        {% endfor %}
         <details class="library-tools" x-data="libraryTools"
                  @click.outside="close()" @keydown.escape="dismiss()" @focusout="leave($event)">
             <summary class="library-utility" data-testid="library-tools-button" x-ref="button">{{ library_icon('tools') }}{{ _('Tools') }}</summary>

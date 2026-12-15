@@ -840,7 +840,7 @@ msgid "Explore"
 msgstr "探索"
 
 #: app/nav.py:51 app/templates/fragments/library_sidebar.html:12
-#: app/templates/fragments/library_sidebar.html:21
+#: app/templates/fragments/library_sidebar.html:26
 msgid "Tools"
 msgstr "工具"
 
@@ -953,7 +953,7 @@ msgstr "返回藏品"
 
 #: app/nav.py:304 app/templates/browse.html:2 app/templates/browse.html:116
 #: app/templates/browse.html:420
-#: app/templates/fragments/library_sidebar.html:26
+#: app/templates/fragments/library_sidebar.html:31
 msgid "Advanced catalogue"
 msgstr "高级目录"
 
@@ -2293,17 +2293,17 @@ msgstr "Shelf 未能保存它在这一层书架上的位置。"
 msgid "Scan the disc's barcode again"
 msgstr "请重新扫描光盘的条码"
 
-#: app/routers/store.py:45
+#: app/routers/store.py:46
 msgctxt "item"
 msgid "Unreadable barcode"
 msgstr "条码无法识别"
 
-#: app/routers/store.py:46
+#: app/routers/store.py:47
 msgctxt "item"
 msgid "Not a book barcode (ISBN)"
 msgstr "不是图书条码（ISBN）"
 
-#: app/routers/store.py:167
+#: app/routers/store.py:192
 msgid "Invalid JSON body"
 msgstr "无效的 JSON 请求体"
 
@@ -4071,7 +4071,7 @@ msgstr "前往扫码"
 msgid "Go to Browse"
 msgstr "前往浏览"
 
-#: app/templates/base.html:87 app/templates/fragments/library_sidebar.html:33
+#: app/templates/base.html:87 app/templates/fragments/library_sidebar.html:38
 #: app/templates/fragments/page_launcher.html:4
 msgid "Go to page"
 msgstr "跳转到页面"
@@ -7785,7 +7785,11 @@ msgstr ""
 msgid "Search by title or author"
 msgstr ""
 
-#: app/templates/fragments/library_sidebar.html:33
+#: app/templates/fragments/library_sidebar.html:21
+msgid "Verify"
+msgstr ""
+
+#: app/templates/fragments/library_sidebar.html:38
 msgid "Go to page (Ctrl/Cmd+K)"
 msgstr "跳转到页面（Ctrl/Cmd+K）"
 

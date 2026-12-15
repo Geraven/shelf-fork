@@ -24,3 +24,5 @@
 
 - FR-015. Ouvrir les fiches depuis les outils et revenir au même outil. Préserver les filtres et la pagination du Journal et de la Qualité du catalogue.
 - FR-016. Préserver les filtres et la présentation du catalogue avancé dans les fiches et les liens accessibles au clavier, et conserver le rayon lors du parcours de localisation physique.
+
+Vérifier un ISBN en magasin depuis la navigation, sans ajout automatique. Distinguer collection, envies, tomes à acheter, autre édition et résultat incertain.

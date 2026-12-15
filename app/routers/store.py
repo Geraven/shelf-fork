@@ -18,10 +18,10 @@ from fastapi.responses import FileResponse, JSONResponse
 from app import i18n
 from app.auth import require_role
 from app.i18n import NC_
-from app.features import require_feature
+from app.features import feature_enabled, require_feature
 from app.config import HTTP_TIMEOUT
 from app.database import get_db, get_setting
-from app.services import covers
+from app.services import covers, store_check
 from app.services import cross_library
 from app.services import isbn as isbn_svc
 from app.services import lists
@@ -79,6 +79,8 @@ async def store_data(request: Request, _=Depends(require_role("viewer")),
             f"AND (i.owned = 1 OR {lists.WISHLISTED_SQL})"
         ).fetchall()
 
+        wanted = list(store_check.wanted(db)) if request.query_params.get("check") == "1" and feature_enabled("series") else []
+
     items = []
     for r in rows:
         codes = isbn_svc.match_codes(r["isbn"], r["isbn10"])
@@ -100,8 +102,36 @@ async def store_data(request: Request, _=Depends(require_role("viewer")),
         "user_id": user["id"],
         "count": len(items),
         "items": items,
+        **({"wanted": wanted} if wanted else {}),
         "elsewhere": elsewhere,
     }
+
+
+@router.get("/api/store/check")
+async def check_edition(code: str, _=Depends(require_role("viewer")),
+                        __=Depends(require_feature("store"))):
+    from app.routers import items_common
+    pair = isbn_svc.canonical_isbn_pair(code) if len(code) <= _RAW_CODE_MAX else None
+    if not pair:
+        return {"status": "invalid"}
+    with get_db() as db:
+        match = db.execute(
+            "SELECT title, authors FROM items_live WHERE owned=1 "
+            "AND (isbn IN (?, ?) OR isbn10 IN (?, ?)) LIMIT 1", (*pair, *pair),
+        ).fetchone()
+        if match:
+            return {"status": "owned", **dict(match)}
+        hc = get_setting(db, "hardcover_token") or None
+        google = get_setting(db, "google_books_api_key") or None
+    async with httpx.AsyncClient(timeout=HTTP_TIMEOUT) as client:
+        metadata, _, _, _ = await items_common._lookup_metadata(
+            pair[0], hc, client, google_api_key=google, exact_isbn=True,
+        )
+    if not metadata:
+        return {"status": "unknown"}
+    with get_db() as db:
+        result = store_check.compare(db, metadata, pair[0])
+    return JSONResponse(result, headers={"Cache-Control": "private, no-store"})
 
 
 def _result(raw, isbn, status, owned, **extra):

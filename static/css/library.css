@@ -629,6 +629,15 @@
     .library-series-results .acquisition-volumes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+@media (max-width: 500px) {
+    .library-sidebar:has(.library-check) .library-utilities { gap: 0; }
+    .library-sidebar:has(.library-check) .library-utility { padding-inline: .25rem; font-size: .8125rem; }
+    .library-sidebar:has(.library-check) .library-tools summary { font-size: 0; }
+    .library-sidebar:has(.library-check) .library-tools summary .library-icon { display: block; }
+}
+@media (max-width: 390px) {
+    .library-sidebar:has(.library-check) .library-brand { font-size: 0; gap: 0; }
+}
 @media (max-width: 345px) {
     .library-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

@@ -32,7 +32,7 @@ class TestStorePage:
     def test_store_page_renders(self, admin_client):
         resp = admin_client.get("/store")
         assert resp.status_code == 200
-        assert "Store Mode" in resp.text
+        assert "Check a book in a bookstore" in resp.text
         assert "/static/js/store.js" in resp.text
         assert "manifest.webmanifest" in resp.text
 

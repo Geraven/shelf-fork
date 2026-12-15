@@ -19,3 +19,5 @@ Réutiliser le contexte validé du catalogue dans les redirections de couverture
 ## Parcours transversaux
 
 Recenser les liens de fiches et les retours des outils. Réutiliser le registre de destinations et de filtres, y compris pour les fragments rechargés. Vérifier les parcours sur le site préfixé et les routes hors contexte.
+
+Réutiliser /store?check=1 et son index hors ligne. En ligne, comparer les métadonnées exactes par auteur, œuvre et tome. Isoler la file d’envies.
