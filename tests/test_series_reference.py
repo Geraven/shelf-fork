@@ -146,3 +146,27 @@ def test_shorter_fallback_cannot_discard_cached_comics(admin_client, db, monkeyp
         assert (result["source"], result["missing"]) == ("gcd", 2)
     assert reference.call_args.kwargs["include_comics"] is True
     assert series_list(db, name="Moon Saga")[0]["hc_total"] == 3
+
+
+def test_bnf_volume_retains_checked_isbn():
+    root = _marc_record("X", 2, "Second Moon")
+    field = ElementTree.SubElement(root.find("recordData/record"), "datafield", tag="010")
+    ElementTree.SubElement(field, "subfield", code="a").text = "978-2-84565-902-5"
+    assert list(series_reference._catalogued_volumes(root, "Moon Saga"))[0][2]["isbn"] == "9782845659025"
+
+
+def test_volume_art_is_scoped_and_cached(admin_client, db, monkeypatch):
+    from app.services import volume_art, library_catalogue
+    _insert_item(db, title="Le Parc jurassique", authors="Michael Crichton", isbn=None, owned=1,
+                 series_name="Jurassic Park", series_position=1)
+    db.commit()
+    row = library_catalogue.acquisitions(db, series_list(db))[0]["missing"][0]
+    fetch = AsyncMock(return_value=b"cover")
+    monkeypatch.setattr(volume_art, "_fetch", fetch)
+    monkeypatch.setattr(volume_art, "_cache", volume_art.OrderedDict())
+    assert admin_client.get(row["art_path"] + "x").status_code == 404
+    assert admin_client.get(row["art_path"]).content == b"cover"
+    assert admin_client.get(row["art_path"]).content == b"cover"
+    fetch.assert_awaited_once()
+    assert fetch.call_args.args[0]["title"] == "Le Monde perdu"
+    assert "volume-cover?" in admin_client.get("/to-buy").text

@@ -918,3 +918,24 @@ async def fetch_series_description(name: str, _=Depends(require_role("editor")),
         db.commit()
 
     return {"ok": True, "description": description}
+
+
+@router.get("/api/series/volume-cover")
+async def volume_cover(name: str, key: str, _=Depends(require_role("viewer")),
+                       __=Depends(require_feature("series"))):
+    """Only request artwork for a missing volume in this household."""
+    from app.services import library_catalogue, volume_art
+
+    with get_db() as db:
+        entries = series_list(db, name=name)
+        cards = library_catalogue.acquisitions(db, entries)
+        book = next((b for card in cards for b in card["missing"] if b.get("art_key") == key), None)
+        if not book or not key:
+            raise HTTPException(status_code=404)
+        credit = next((r["authors"] for r in entries[0]["items"] if r["authors"]), "")
+        scope = household.scope_id(db)
+        token = get_setting(db, "google_books_api_key")
+    data = await volume_art.thumbnail(scope, book, credit, token)
+    if not data:
+        return Response(status_code=404, headers={"Cache-Control": "private, max-age=300"})
+    return Response(data, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=3600"})

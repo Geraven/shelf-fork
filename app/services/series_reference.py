@@ -10,6 +10,7 @@ from xml.etree import ElementTree
 import httpx
 
 from app.services import outbound
+from app.services.isbn import canonical_isbn_pair
 
 BNF_URL = "https://catalogue.bnf.fr/api/SRU"
 GCD_URL = "https://www.comics.org/api/v2/"
@@ -64,7 +65,10 @@ def _catalogued_volumes(root, name):
             title = " — ".join(dict.fromkeys(
                 text.strip() for text in (fields["a"], fields.get("e", ""), part, fields.get("i", "")) if text.strip()
             ))
+            codes = {pair[0] for field in _fields(record, "010")
+                     if (pair := canonical_isbn_pair(field.get("a")))}
             yield authority, position, {
+                **({"isbn": next(iter(codes))} if len(codes) == 1 else {}),
                 "title": title, "authors": "",
                 "hardcover_book_id": None, "series_position": position, "source": "bnf",
             }
@@ -223,7 +227,7 @@ async def _gcd_books(name, local):
             return None
         # The series result is stored persistently, but cover URLs can expire.
         entries = [
-            (series_id, pos, {k: v for k, v in book.items() if k not in ("cover_url", "isbn")})
+            (series_id, pos, {k: v for k, v in book.items() if k != "cover_url" and (k != "isbn" or canonical_isbn_pair(v))})
             for series_id, pos, book in rows
         ]
         if books := select_volumes(entries, local):

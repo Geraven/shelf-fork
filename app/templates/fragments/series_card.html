@@ -268,7 +268,7 @@
                             :data-testid="b.status === 'owned' ? 'series-book-row' : 'series-volume-step'">
                             <button type="button" class="volume-thumb" @click="showVolume(b)" :aria-label="b.title" :title="b.title">
                                 <template x-if="volumeImage(b)">
-                                    <img class="volume-cover" :src="volumeImage(b)" alt="" loading="lazy" referrerpolicy="no-referrer">
+                                    <img class="volume-cover" :src="volumeImage(b)" @error="volumeImageFailed(b)" alt="" loading="lazy" referrerpolicy="no-referrer">
                                 </template>
                                 <span x-show="!volumeImage(b)" class="volume-cover volume-placeholder" x-text="b.title"></span>
                             </button>
@@ -288,7 +288,7 @@
                             {% if on_page %}
                             <button type="button" class="volume-thumb" @click="showVolume(b)" :aria-label="b.title">
                                 <template x-if="volumeImage(b)">
-                                    <img class="volume-cover" :src="volumeImage(b)" alt="" loading="lazy" referrerpolicy="no-referrer">
+                                    <img class="volume-cover" :src="volumeImage(b)" @error="volumeImageFailed(b)" alt="" loading="lazy" referrerpolicy="no-referrer">
                                 </template>
                                 <span x-show="!volumeImage(b)" class="volume-cover volume-placeholder" x-text="b.title"></span>
                             </button>
@@ -343,6 +343,9 @@
         <dialog x-ref="volumeDialog" aria-labelledby="library-volume-title" class="library-volume-dialog">
             <template x-if="volumeDetail">
                 <div>
+                    <template x-if="volumeImage(volumeDetail)">
+                        <img class="volume-cover max-w-40 mx-auto mb-4" :src="volumeImage(volumeDetail)" alt="" referrerpolicy="no-referrer" @error="volumeImageFailed(volumeDetail)">
+                    </template>
                     <h2 id="library-volume-title" x-text="volumeDetail.title"></h2>
                     <p class="library-meta">
                         <span x-show="volumeDetail.number" x-text="'#' + volumeDetail.number + ' · '"></span>

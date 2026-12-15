@@ -4,6 +4,11 @@
 {% macro volume_cover(volume) %}
 {% if volume.local_cover_path %}
 <img class="volume-cover" src="{{ base_path }}/{{ volume.local_cover_path }}" alt="" loading="lazy">
+{% elif volume.art_path %}
+<span class="block" x-data="{ failed: false }">
+    <img x-show="!failed" @error="failed = true" class="volume-cover" src="{{ base_path }}{{ volume.art_path }}" alt="" loading="lazy">
+    <span x-cloak x-show="failed" class="volume-cover volume-placeholder">{{ volume.title }}</span>
+</span>
 {% elif volume.display_cover_url %}
 <img class="volume-cover" src="{{ volume.display_cover_url }}" alt="" loading="lazy" referrerpolicy="no-referrer">
 {% else %}

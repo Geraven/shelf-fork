@@ -326,8 +326,13 @@ document.addEventListener('alpine:init', function () {
             get shownBooks() {
                 return this.onPage ? this.orderedBooks.filter(b => b.status !== 'owned') : this.missingBooks;
             },
+            volumeImageFailed(book) {
+                book.artFailed = true;
+            },
             volumeImage(book) {
-                return book.local_cover_path ? shelfUrl('/' + book.local_cover_path) : book.display_cover_url;
+                if (book.artFailed) return null;
+                if (book.local_cover_path) return shelfUrl('/' + book.local_cover_path);
+                return book.art_path ? shelfUrl(book.art_path) : book.display_cover_url;
             },
             showVolume(book) {
                 if (book.local_item_id) {

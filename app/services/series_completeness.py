@@ -8,7 +8,9 @@ missing. `parse_stored_books` is the one definition of a well-formed stored
 list: the series page, the /series cards, Watch all and the item page read
 through it (#273).
 """
+import hashlib
 import json
+from urllib.parse import urlencode
 import math
 from dataclasses import asdict
 
@@ -187,6 +189,11 @@ def build_result(name, books, local, cfg) -> dict:
         if match:
             row["local_item_id"] = match["id"]
             row["local_cover_path"] = dict(match).get("cover_path")
+        if status != "owned" and not row.get("local_cover_path") and not cover_url:
+            key = hashlib.sha256(json.dumps([name, row["number"], b["title"], b.get("isbn"),
+                                             b.get("comparison_isbn")]).encode()).hexdigest()[:24]
+            row["art_key"] = key
+            row["art_path"] = "/api/series/volume-cover?" + urlencode({"name": name, "key": key})
         if status == "missing":
             row["buy_links"] = [
                 asdict(l) for l in buy_links.for_book(
