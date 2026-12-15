@@ -94,12 +94,14 @@ def catalogue(db, filters, query, *, group_series):
     return sorted(entries, key=lambda e: (e["title"].casefold(), e["id"]))
 
 
-def acquisitions(db, series_entries, query=""):
+def acquisitions(db, series_entries, query="", *, include_closed=False):
     query = search_text(query)
     references = _reference_lists(db)
     unassigned = published_series.unassigned_volumes(db)
     cards = []
     for series in series_entries:
+        if series.get("purchases_closed") and not include_closed:
+            continue
         local = [item for item in series["items"] if item["media_type"] in BOOK_MEDIA_TYPES]
         if not local:
             continue

@@ -303,11 +303,12 @@ def _merge_series(db, series_list: list[dict]) -> None:
         if existing:
             continue
         db.execute(
-            "INSERT INTO series_meta (name, description, source, complete, "
+            "INSERT INTO series_meta (name, description, source, complete, purchases_closed, "
             "hc_total, hc_missing, hc_checked_at, updated_at, household_id) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 name, s.get("description"), s.get("source"), s.get("complete"),
+                s.get("purchases_closed") if s.get("purchases_closed") in (0, 1) else None,
                 s.get("hc_total"), s.get("hc_missing"), s.get("hc_checked_at"),
                 s.get("updated_at"), household.scope_id(db),
             ),

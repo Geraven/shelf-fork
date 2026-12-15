@@ -15,209 +15,209 @@ msgstr ""
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit"
 
-#: static/js/app.js:119 static/js/app.js:176 static/js/app.js:187
-#: static/js/browse.js:40
+#: static/js/app.js:77 static/js/app.js:120 static/js/app.js:130
+#: static/js/browse.js:31
 msgid "Done"
 msgstr "Fait"
 
-#: static/js/app.js:222
+#: static/js/app.js:153
 #, python-brace-format
 msgid "Too many requests — try again in {n} s"
 msgstr "Trop de demandes — réessayez en {n} s"
 
-#: static/js/app.js:225
+#: static/js/app.js:156
 #, python-brace-format
 msgid "That is larger than the {size} MB limit"
 msgstr "C’est plus grand que la limite de {size} Mo"
 
-#: static/js/browse.js:39
+#: static/js/browse.js:30
 #, python-brace-format
 msgid "{count} selected"
 msgstr "{count} sélectionnés"
 
-#: static/js/browse.js:40
+#: static/js/browse.js:31
 msgid "Select"
 msgstr "Sélectionner"
 
-#: static/js/browse.js:130
+#: static/js/browse.js:95
 msgid "Press ? for keyboard shortcuts"
 msgstr "Appuyez sur ? pour les raccourcis clavier"
 
-#: static/js/browse.js:668 static/js/browse.js:743
+#: static/js/browse.js:532 static/js/browse.js:598
 #, python-brace-format
 msgid "Updated {count} items"
 msgstr "Mise à jour de {count} articles"
 
-#: static/js/browse.js:672 static/js/browse.js:675 static/js/browse.js:750
-#: static/js/browse.js:753
+#: static/js/browse.js:536 static/js/browse.js:539 static/js/browse.js:605
+#: static/js/browse.js:608
 msgid "Update failed"
 msgstr "La mise à jour a échoué"
 
-#: static/js/browse.js:714 static/js/browse.js:717
+#: static/js/browse.js:573 static/js/browse.js:576
 msgid "Tag update failed"
 msgstr "La mise à jour de l’étiquette a échoué"
 
-#: static/js/browse.js:758
+#: static/js/browse.js:613
 #, python-brace-format
 msgid "Move {count} items to Trash?"
 msgstr "Déplacer {count} articles dans la corbeille ?"
 
-#: static/js/browse.js:762
+#: static/js/browse.js:617
 #, python-brace-format
 msgid "Moved {count} items to Trash"
 msgstr "Déplacer {count} articles dans la corbeille"
 
-#: static/js/components-item.js:94
+#: static/js/components-item.js:96
 #, python-brace-format
 msgid "{count} missing"
 msgstr "{count} manquant(s)"
 
-#: static/js/components-item.js:97
+#: static/js/components-item.js:99
 #, python-brace-format
 msgid "checked {date}"
 msgstr "vérifié {date}"
 
-#: static/js/components-item.js:100 static/js/components-item.js:104
-#: static/js/components-item.js:176 static/js/components-settings.js:1280
+#: static/js/components-item.js:102 static/js/components-item.js:106
+#: static/js/components-item.js:178 static/js/components-settings.js:1280
 #: static/js/location-order.js:67
 msgid "Saving…"
 msgstr "Enregistrement…"
 
-#: static/js/components-item.js:101
+#: static/js/components-item.js:103
 msgid "Unmark complete"
 msgstr "Démarquage terminé"
 
-#: static/js/components-item.js:101
+#: static/js/components-item.js:103
 msgid "Mark complete"
 msgstr "Marque terminée"
 
-#: static/js/components-item.js:105
+#: static/js/components-item.js:107
 msgid "Watching"
 msgstr "Suivi actif"
 
-#: static/js/components-item.js:105
+#: static/js/components-item.js:107
 msgid "Watch for new volumes"
 msgstr "Regarder de nouveaux volumes"
 
-#: static/js/components-item.js:123 static/js/components-item.js:129
-#: static/js/components-item.js:146 static/js/components-item.js:152
-#: static/js/components-item.js:372 static/js/components-item.js:375
-#: static/js/components-item.js:408 static/js/components-item.js:411
-#: static/js/components-item.js:507
+#: static/js/components-item.js:125 static/js/components-item.js:131
+#: static/js/components-item.js:148 static/js/components-item.js:154
+#: static/js/components-item.js:395 static/js/components-item.js:398
+#: static/js/components-item.js:431 static/js/components-item.js:434
+#: static/js/components-item.js:545
 msgid "Failed"
 msgstr "Échec"
 
-#: static/js/components-item.js:125
+#: static/js/components-item.js:127
 msgid "Watching for new volumes"
 msgstr "Regarder de nouveaux volumes"
 
-#: static/js/components-item.js:125
+#: static/js/components-item.js:127
 msgid "Stopped watching"
 msgstr "Arrêt de la surveillance"
 
-#: static/js/components-item.js:147
+#: static/js/components-item.js:149
 msgid "Marked complete"
 msgstr "Marqué terminé"
 
-#: static/js/components-item.js:147
+#: static/js/components-item.js:149
 msgid "Completeness cleared"
 msgstr "Complètement nettoyé"
 
-#: static/js/components-item.js:177
+#: static/js/components-item.js:179
 #, python-brace-format
 msgid "Merge into {name}"
 msgstr "Fusionner en {name}"
 
-#: static/js/components-item.js:177
+#: static/js/components-item.js:179
 msgid "Rename"
 msgstr "Renommer"
 
-#: static/js/components-item.js:194 static/js/components-item.js:210
+#: static/js/components-item.js:196 static/js/components-item.js:214
 msgid "Rename failed"
 msgstr "Le nom a échoué"
 
-#: static/js/components-item.js:198
+#: static/js/components-item.js:200
 #, python-brace-format
 msgid "Merged {books} into {name}"
 msgstr "Fusionné {books} en {name}"
 
-#: static/js/components-item.js:199
+#: static/js/components-item.js:201
 #, python-brace-format
 msgid "Series renamed to {name}"
 msgstr "Série rebaptisée {name}"
 
-#: static/js/components-item.js:237 static/js/components-item.js:248
+#: static/js/components-item.js:241 static/js/components-item.js:252
 msgid "Remove failed"
 msgstr "Supprimer l’échec"
 
-#: static/js/components-item.js:240
+#: static/js/components-item.js:244
 #, python-brace-format
 msgid "Removed {books} from the series"
 msgstr "Supprimé {books} de la série"
 
-#: static/js/components-item.js:251
+#: static/js/components-item.js:255
 msgid "1 book"
 msgstr "1 livre"
 
-#: static/js/components-item.js:251
+#: static/js/components-item.js:255
 #, python-brace-format
 msgid "{count} books"
 msgstr "{count} livres"
 
-#: static/js/components-item.js:280
+#: static/js/components-item.js:284
 msgid "Synopsis saved"
 msgstr "Synopsis enregistré"
 
-#: static/js/components-item.js:282 static/js/components-item.js:285
+#: static/js/components-item.js:286 static/js/components-item.js:289
 #: static/js/components-settings.js:328 static/js/komga-settings.js:55
 #: static/js/komga-settings.js:131 static/js/romm-settings.js:45
 #: static/js/romm-settings.js:93
 msgid "Save failed"
 msgstr "Enregistrer a échoué"
 
-#: static/js/components-item.js:299
+#: static/js/components-item.js:303
 msgid "Synopsis fetched from Hardcover"
 msgstr "Synopsis obtenu à partir de Hardcover"
 
-#: static/js/components-item.js:307
+#: static/js/components-item.js:311
 msgid "No synopsis found"
 msgstr "Pas de synopsis trouvé"
 
-#: static/js/components-item.js:310
+#: static/js/components-item.js:314
 msgid "Fetch failed"
 msgstr "Récupérer a échoué"
 
-#: static/js/components-item.js:345
+#: static/js/components-item.js:368
 msgid "Check failed"
 msgstr "Échec de la recherche"
 
-#: static/js/components-item.js:370 static/js/components-item.js:404
-#: static/js/components-item.js:506
+#: static/js/components-item.js:393 static/js/components-item.js:427
+#: static/js/components-item.js:544
 msgid "Restored from Trash"
 msgstr "Restauré depuis la corbeille"
 
-#: static/js/components-item.js:370 static/js/components-item.js:404
-#: static/js/components-item.js:506
+#: static/js/components-item.js:393 static/js/components-item.js:427
+#: static/js/components-item.js:544
 msgid "Added to wishlist"
 msgstr "Ajouté à la liste d’envies"
 
-#: static/js/components-item.js:482
+#: static/js/components-item.js:520
 msgid "Synced to Hardcover"
 msgstr "Syncédé à Hardcover"
 
-#: static/js/components-item.js:483 static/js/components-settings.js:181
+#: static/js/components-item.js:521 static/js/components-settings.js:181
 #: static/js/components-settings.js:397 static/js/components-settings.js:487
 #: static/js/components-settings.js:530 static/js/components-settings.js:553
-#: static/js/components-settings.js:576 static/js/components.js:229
+#: static/js/components-settings.js:576 static/js/components.js:169
 #: static/js/komga-settings.js:70 static/js/romm-settings.js:55
 msgid "Connection failed"
 msgstr "La connexion a échoué"
 
-#: static/js/components-item.js:600 static/js/intake.js:482
+#: static/js/components-item.js:638 static/js/intake.js:482
 msgid "Author(s)"
 msgstr "Auteur(s)"
 
-#: static/js/components-item.js:641 static/js/components-item.js:645
+#: static/js/components-item.js:679 static/js/components-item.js:683
 msgid "Could not copy from that item."
 msgstr "Je n’ai pas pu copier de cet article."
 
@@ -234,8 +234,8 @@ msgstr "Réponse inattendue du serveur"
 msgid "Request failed ({status})"
 msgstr "Demande rejetée ( {status} )"
 
-#: static/js/components-settings.js:117 static/js/components.js:194
-#: static/js/components.js:278 static/js/components.js:312
+#: static/js/components-settings.js:117 static/js/components.js:136
+#: static/js/components.js:209 static/js/components.js:241
 #: static/js/komga-settings.js:11 static/js/romm-settings.js:10
 msgid "Request failed"
 msgstr "La demande a échoué"
@@ -606,16 +606,26 @@ msgstr "Impossible de rafraîchir les paramètres de la fonctionnalité"
 msgid "Could not save feature settings"
 msgstr "Impossible d’enregistrer les paramètres de la fonctionnalité"
 
-#: static/js/components.js:133
+#: static/js/components.js:86
 msgid "Could not change the language"
 msgstr "Impossible de changer la langue"
 
-#: static/js/duplicates.js:60
+#: static/js/duplicates.js:57
 #, python-brace-format
 msgid "That did not go through ({why}) — reload and try again"
 msgstr "Cela ne s’est pas passé ( {why} ) — recharger et essayer à nouveau"
 
-#: static/js/duplicates.js:162
+#: static/js/duplicates.js:180
+#, python-brace-format
+msgid "Keep only \"{title}\"? The other entries will move to Trash."
+msgstr "Garder uniquement « {title} » ? Les autres fiches seront mises en corbeille."
+
+#: static/js/duplicates.js:192
+#, python-brace-format
+msgid "Merge into \"{title}\" (ISBN {isbn})? The other ISBNs will be removed. All physical copies are kept."
+msgstr "Fusionner dans « {title} » (ISBN {isbn}) ? Les autres ISBN seront retirés. Tous les exemplaires physiques seront conservés."
+
+#: static/js/duplicates.js:193
 #, python-brace-format
 msgid "Merge {count} records into \"{title}\"? The merged-away records cannot be restored."
 msgstr "Fusionner {count} enregistrements dans \" {title} \"? Les enregistrements fusionnés ne peuvent pas être restaurés."
@@ -633,7 +643,7 @@ msgid "No camera found. Use Choose photo instead."
 msgstr "Aucun appareil photo trouvé. Utilisez Choisissez une photo à la place."
 
 #: static/js/intake.js:232 static/js/item_edit.js:68 static/js/item_edit.js:155
-#: static/js/scan.js:472
+#: static/js/scan.js:597
 msgid "Camera access denied. Check browser permissions for this site."
 msgstr "Accès à la caméra refusé. Vérifiez les autorisations du navigateur pour ce site."
 
@@ -662,7 +672,7 @@ msgstr "Pointez la caméra sur un code-barres 978 ou 979 ISBN."
 msgid "Starting camera…"
 msgstr "Caméra de démarrage…"
 
-#: static/js/item_edit.js:66 static/js/item_edit.js:153 static/js/scan.js:470
+#: static/js/item_edit.js:66 static/js/item_edit.js:153
 msgid "Camera requires HTTPS. Open Shelf through an HTTPS reverse proxy, or leave SHELF_TLS on."
 msgstr "Caméra nécessite HTTPS. Ouvrez Shelf via un proxy HTTPS inverse, ou laissez SHELF_TLS allumé."
 
@@ -794,245 +804,253 @@ msgstr "Démarrer la synchronisation RomM…"
 msgid "Created: {created}, updated: {updated}, skipped: {skipped}"
 msgstr "Création: {created}, mise à jour: {updated}, dépassé: {skipped}"
 
-#: static/js/scan.js:41 static/js/scan.js:183
+#: static/js/scan.js:85 static/js/scan.js:240
 msgid "Want to"
 msgstr "Vouloir"
 
-#: static/js/scan.js:41 static/js/scan.js:183
+#: static/js/scan.js:85 static/js/scan.js:240
 msgid "In progress"
 msgstr "En cours"
 
-#: static/js/scan.js:42 static/js/scan.js:184
+#: static/js/scan.js:86 static/js/scan.js:241
 msgid "Paused"
 msgstr "Pause"
 
-#: static/js/scan.js:42 static/js/scan.js:184
+#: static/js/scan.js:86 static/js/scan.js:241
 msgid "Did not finish"
 msgstr "N’a pas fini"
 
-#: static/js/scan.js:42 static/js/scan.js:185
+#: static/js/scan.js:86 static/js/scan.js:242
 msgid "Finished"
 msgstr "Terminé"
 
-#: static/js/scan.js:68
+#: static/js/scan.js:130
 msgid "Add"
 msgstr "Ajouter"
 
-#: static/js/scan.js:69
+#: static/js/scan.js:131
 msgid "Wishlist"
 msgstr "Liste d’envies"
 
-#: static/js/scan.js:70
+#: static/js/scan.js:132
 msgid "Lend"
 msgstr "Prêt"
 
-#: static/js/scan.js:71
+#: static/js/scan.js:133
 msgid "Return"
 msgstr "Retour"
 
-#: static/js/scan.js:72
+#: static/js/scan.js:134
 msgid "Move"
 msgstr "Bouge"
 
-#: static/js/scan.js:73
+#: static/js/scan.js:135
 msgid "Inventory"
 msgstr "Inventaire"
 
-#: static/js/scan.js:74 static/js/scan.js:112
+#: static/js/scan.js:136 static/js/scan.js:172
 msgid "Lookup"
 msgstr "Recherche"
 
-#: static/js/scan.js:75 static/js/scan.js:113
+#: static/js/scan.js:137 static/js/scan.js:173
 msgid "Quick Rate"
 msgstr "Taux rapide"
 
-#: static/js/scan.js:83
+#: static/js/scan.js:143
 msgid "Target Location"
 msgstr "Emplacement de la cible"
 
-#: static/js/scan.js:83
+#: static/js/scan.js:143
 msgid "Auditing Location"
 msgstr "Lieu de l’audit"
 
-#: static/js/scan.js:83
+#: static/js/scan.js:143
 msgid "Location"
 msgstr "Emplacement"
 
-#: static/js/scan.js:88
+#: static/js/scan.js:148
 msgid "Barcode"
 msgstr "Code-barres"
 
-#: static/js/scan.js:88
+#: static/js/scan.js:148
 msgid "ISBN / UPC"
 msgstr "ISBN / UPC"
 
-#: static/js/scan.js:90
+#: static/js/scan.js:150
 msgid "Scan barcode..."
 msgstr "Scanner le code-barres..."
 
-#: static/js/scan.js:91
+#: static/js/scan.js:151
 msgid "Scan any barcode..."
 msgstr "Scanner n’importe quel code-barres..."
 
-#: static/js/scan.js:92
+#: static/js/scan.js:152
 msgid "Scan UPC barcode..."
 msgstr "Scanner le code-barres UPC..."
 
-#: static/js/scan.js:92
+#: static/js/scan.js:152
 msgid "Scan or type ISBN..."
 msgstr "Scanner ou taper ISBN..."
 
-#: static/js/scan.js:95
+#: static/js/scan.js:155
 msgid "Title or author..."
 msgstr "Titre ou auteur..."
 
-#: static/js/scan.js:95
+#: static/js/scan.js:155
 msgid "Game title..."
 msgstr "Titre du jeu..."
 
-#: static/js/scan.js:95
+#: static/js/scan.js:155
 msgid "Movie or TV title..."
 msgstr "Titre du film ou de la télévision..."
 
-#: static/js/scan.js:96
+#: static/js/scan.js:156
 msgid "Book title or author..."
 msgstr "Titre du livre ou auteur..."
 
-#: static/js/scan.js:99
+#: static/js/scan.js:159
 msgid "Recently Added"
 msgstr "Ajouté récemment"
 
-#: static/js/scan.js:99
+#: static/js/scan.js:159
 msgid "Added to Wishlist"
 msgstr "Ajouté à la liste d’envies"
 
-#: static/js/scan.js:99
+#: static/js/scan.js:159
 msgid "Checked Out"
 msgstr "Fait à partir"
 
-#: static/js/scan.js:99
+#: static/js/scan.js:159
 msgid "Returned"
 msgstr "Renvoyé"
 
-#: static/js/scan.js:100
+#: static/js/scan.js:160
 msgid "Moved"
 msgstr "Déplacé"
 
-#: static/js/scan.js:100
+#: static/js/scan.js:160
 msgid "Scanned Items"
 msgstr "Éléments numérisés"
 
-#: static/js/scan.js:100
+#: static/js/scan.js:160
 msgid "Lookup Results"
 msgstr "Résultats de recherche"
 
-#: static/js/scan.js:101
+#: static/js/scan.js:161
 msgid "Marked as finished"
 msgstr "Marqué comme terminé"
 
-#: static/js/scan.js:101
+#: static/js/scan.js:161
 msgid "Results"
 msgstr "Résultats"
 
-#: static/js/scan.js:106
+#: static/js/scan.js:166
 msgid "Add Items"
 msgstr "Ajouter des éléments"
 
-#: static/js/scan.js:106
+#: static/js/scan.js:166
 msgid "Scan barcodes to add items to your collection."
 msgstr "Scannez des codes-barres pour ajouter des éléments à votre collection."
 
-#: static/js/scan.js:107
+#: static/js/scan.js:167
 msgid "Add to Wishlist"
 msgstr "Ajouter à la liste d’envies"
 
-#: static/js/scan.js:107
+#: static/js/scan.js:167
 msgid "Scan to save items you want but haven't bought yet."
 msgstr "Scanner pour enregistrer les articles que vous voulez, mais n’ont pas encore acheté."
 
-#: static/js/scan.js:108
+#: static/js/scan.js:168
 msgid "Lend Items"
 msgstr "Éléments d’appui"
 
-#: static/js/scan.js:108
+#: static/js/scan.js:168
 msgid "Select a borrower, then scan items to check them out."
 msgstr "Sélectionnez un emprunteur, puis analysez les éléments pour les vérifier."
 
-#: static/js/scan.js:109
+#: static/js/scan.js:169
 msgid "Return Items"
 msgstr "Éléments de retour"
 
-#: static/js/scan.js:109
+#: static/js/scan.js:169
 msgid "Scan items to check them back in."
 msgstr "Scannez les éléments pour les vérifier."
 
-#: static/js/scan.js:110
+#: static/js/scan.js:170
 msgid "Move Items"
 msgstr "Déplacer les éléments"
 
-#: static/js/scan.js:110
+#: static/js/scan.js:170
 msgid "Select a target location, then scan items to move them."
 msgstr "Sélectionnez l’emplacement d’une cible, puis scannez les éléments pour les déplacer."
 
-#: static/js/scan.js:111
+#: static/js/scan.js:171
 msgid "Inventory Audit"
 msgstr "Vérification des stocks"
 
-#: static/js/scan.js:111
+#: static/js/scan.js:171
 msgid "Select a location and scan every item you find there. Start an audit to get a report."
 msgstr "Sélectionnez un emplacement et scannez chaque élément que vous y trouvez. Lancez une vérification pour obtenir un rapport."
 
-#: static/js/scan.js:112
+#: static/js/scan.js:172
 msgid "Scan to check if an item is in your collection. No changes are made."
 msgstr "Scanner pour vérifier si un élément est dans votre collection. Aucun changement n’est effectué."
 
-#: static/js/scan.js:113
+#: static/js/scan.js:173
 msgid "Scan to mark items as read or completed."
 msgstr "Scanner pour marquer les éléments comme lus ou complétés."
 
-#: static/js/scan.js:137
+#: static/js/scan.js:196
 msgid "Could not load recent scans"
 msgstr "Impossible de charger les scans récents"
 
-#: static/js/scan.js:337 static/js/scan.js:503
+#: static/js/scan.js:359 static/js/scan.js:645
 msgid "Select a borrower first"
 msgstr "Sélectionner un emprunteur d’abord"
 
-#: static/js/scan.js:342 static/js/scan.js:507
+#: static/js/scan.js:364 static/js/scan.js:649
 msgid "Select a location first"
 msgstr "Sélectionner un emplacement d’abord"
 
-#: static/js/scan.js:594
+#: static/js/scan.js:457
+msgid "Reading the barcode…"
+msgstr "Lecture du code-barres…"
+
+#: static/js/scan.js:464
+msgid "Barcode unreadable. Take a sharp photo of the whole code or type its number."
+msgstr "Le code-barres est illisible. Prends une photo nette du code entier ou saisis son numéro."
+
+#: static/js/scan.js:479 static/js/scan.js:733 static/js/shelf-fill.js:248
+msgid "Scan failed"
+msgstr "L’analyse a échoué"
+
+#: static/js/scan.js:708
 msgid "Choose the matching game below"
 msgstr "Choisissez le jeu correspondant ci-dessous"
 
-#: static/js/scan.js:595
+#: static/js/scan.js:709
 msgid "Choose the matching release below"
 msgstr "Choisissez la version correspondante ci-dessous"
 
-#: static/js/scan.js:596
+#: static/js/scan.js:710
 msgid "Choose the matching title below"
 msgstr "Choisissez le titre correspondant ci-dessous"
 
-#: static/js/scan.js:597
+#: static/js/scan.js:711
 msgid "Choose the matching book below"
 msgstr "Choisissez le livre correspondant ci-dessous"
 
-#: static/js/scan.js:597
+#: static/js/scan.js:711
 msgid "Type the five digits below"
 msgstr "Tapez les cinq chiffres ci-dessous"
 
-#: static/js/scan.js:606
+#: static/js/scan.js:720
 msgid "done"
 msgstr "Fait"
 
-#: static/js/scan.js:619 static/js/shelf-fill.js:248
+#: static/js/scan.js:733 static/js/shelf-fill.js:248
 msgid "error"
 msgstr "erreur"
-
-#: static/js/scan.js:619 static/js/shelf-fill.js:248
-msgid "Scan failed"
-msgstr "L’analyse a échoué"
 
 #: static/js/shelf-fill.js:88
 msgid "shelved"
@@ -1046,101 +1064,101 @@ msgstr "Choisissez d’abord une étagère"
 msgid "Camera access failed. Check browser permissions and HTTPS."
 msgstr "L’accès à la caméra a échoué. Vérifiez les autorisations du navigateur et HTTPS."
 
-#: static/js/store.js:359
+#: static/js/store.js:319
 msgid "These scans were made in another library. Switch to it to sync them."
 msgstr "Ces scans ont été réalisés dans une autre bibliothèque, pour les synchroniser."
 
-#: static/js/store.js:368
+#: static/js/store.js:328
 msgid "Store Mode is turned off on this Shelf. Your queued scans are kept."
 msgstr "Le mode Store est désactivé sur ce Shelf. Vos scans en file d’attente sont conservés."
 
-#: static/js/store.js:369
+#: static/js/store.js:329
 msgid "Sign in to Shelf to sync your queued scans."
 msgstr "Connectez-vous à Shelf pour synchroniser vos scans en attente."
 
-#: static/js/store.js:423
+#: static/js/store.js:377
 msgid "1 barcode didn't scan cleanly — saved to your wishlist to fix later."
 msgstr "1 code-barres n’a pas été scanné proprement — sauvegardé dans votre wishlist à corriger plus tard."
 
-#: static/js/store.js:424
+#: static/js/store.js:378
 #, python-brace-format
 msgid "{count} barcodes didn't scan cleanly — saved to your wishlist to fix later."
 msgstr "{count} codes-barres n’ont pas été scannés proprement — sauvegardés sur votre wishlist à corriger plus tard."
 
-#: static/js/store.js:428
+#: static/js/store.js:382
 msgid "1 restored from Trash."
 msgstr "1 restauré de la corbeille."
 
-#: static/js/store.js:429
+#: static/js/store.js:383
 #, python-brace-format
 msgid "{count} restored from Trash."
 msgstr "{count} restauré à partir de la corbeille."
 
-#: static/js/store.js:460
+#: static/js/store.js:413
 msgid "Already queued for your wishlist."
 msgstr "Déjà en attente pour votre wishlist."
 
-#: static/js/store.js:464
+#: static/js/store.js:417
 msgid "Added to sync queue — syncing now…"
 msgstr "Ajouté à la file d’attente de synchronisation — synchronisation maintenant…"
 
-#: static/js/store.js:465
+#: static/js/store.js:418
 msgid "Queued — will be added to your wishlist when back online."
 msgstr "Queued — sera ajouté à votre liste d’envies lorsque de retour en ligne."
 
-#: static/js/store.js:500
+#: static/js/store.js:448
 msgid "OWNED"
 msgstr "OBJET"
 
-#: static/js/store.js:506
+#: static/js/store.js:454
 msgid "ON WISHLIST"
 msgstr "SUR WISHLIST"
 
-#: static/js/store.js:512
+#: static/js/store.js:460
 msgid "NOT IN LIBRARY"
 msgstr "PAS EN LIBRE"
 
-#: static/js/store.js:513
+#: static/js/store.js:461
 #, python-brace-format
 msgid "ISBN {code}"
 msgstr "ISBN {code}"
 
-#: static/js/store.js:516
+#: static/js/store.js:464
 #, python-brace-format
 msgid "Also in {libraries}"
 msgstr "Également en {libraries}"
 
-#: static/js/store.js:538 static/js/store.js:560
+#: static/js/store.js:484 static/js/store.js:506
 msgid "Scan with Camera"
 msgstr "Scanner avec l’appareil photo"
 
-#: static/js/store.js:556
+#: static/js/store.js:502
 msgid "Stop Camera"
 msgstr "Caméra d’arrêt"
 
-#: static/js/store.js:566
+#: static/js/store.js:512
 msgid "Camera unavailable — use manual entry."
 msgstr "Caméra non disponible — utiliser l’entrée manuelle."
 
-#: static/js/store.js:611
+#: static/js/store.js:552
 #, python-brace-format
 msgid "{count} titles cached"
 msgstr "{count} titres mis en cache"
 
-#: static/js/store.js:611
+#: static/js/store.js:552
 msgid "No library data cached yet"
 msgstr "Aucune donnée de la bibliothèque encore mise en cache"
 
-#: static/js/store.js:613
+#: static/js/store.js:554
 #, python-brace-format
 msgid "synced {when}"
 msgstr "synchronisé {when}"
 
-#: static/js/store.js:615
+#: static/js/store.js:556
 msgid "online"
 msgstr "en ligne"
 
-#: static/js/store.js:615
+#: static/js/store.js:556
 msgid "offline"
 msgstr "hors ligne"
 
@@ -1166,18 +1184,3 @@ msgstr "Derniers {shown} du {total}"
 #: static/js/wrapup.js:266
 msgid "This browser could not export the image."
 msgstr "Ce navigateur ne pouvait pas exporter l’image."
-
-msgid "Reading the barcode…"
-msgstr "Lecture du code-barres…"
-
-msgid "Barcode unreadable. Take a sharp photo of the whole code or type its number."
-msgstr "Le code-barres est illisible. Prends une photo nette du code entier ou saisis son numéro."
-
-msgid "Photograph the ISBN barcode, or type the ISBN."
-msgstr "Photographie le code-barres ISBN ou saisis l’ISBN."
-
-msgid "Keep only \"{title}\"? The other entries will move to Trash."
-msgstr "Garder uniquement « {title} » ? Les autres fiches seront mises en corbeille."
-
-msgid "Merge into \"{title}\" (ISBN {isbn})? The other ISBNs will be removed. All physical copies are kept."
-msgstr "Fusionner dans « {title} » (ISBN {isbn}) ? Les autres ISBN seront retirés. Tous les exemplaires physiques seront conservés."

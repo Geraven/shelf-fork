@@ -34,6 +34,9 @@
             <h2><a href="{{ base_path }}/series/{{ card.name|path_segment }}?{{ entry_query }}">{{ card.name }}</a></h2>
             {% if card.missing %}<p class="library-meta">{{ _('%(n)s to buy', n=card.missing|length) }}</p>{% endif %}
         </header>
+        {% with purchase_name=card.name, purchase_closed=false %}
+        {% include "fragments/series_purchases.html" %}
+        {% endwith %}
         <ol class="volume-sequence" aria-label="{{ _('Volume order') }}" tabindex="0">
             {% for volume in card.volumes %}
             <li class="volume-step" data-status="{{ volume.status }}">

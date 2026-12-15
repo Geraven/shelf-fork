@@ -64,6 +64,11 @@
                         {%- if s.gaps|length > 8 %} {{ _('+%(n)s more', n=s.gaps|length - 8) }}{% endif %}</span>
                     {% endif %}
                 </p>
+                {% if s.book_family %}
+                {% with purchase_name=s.name, purchase_closed=s.purchases_closed %}
+                {% include "fragments/series_purchases.html" %}
+                {% endwith %}
+                {% endif %}
                 {% if radar and s.watch_state == 'not_found' %}
                 <p class="text-xs text-shelf-warning mt-0.5" data-testid="watch-not-found">{{ _('Not found on Hardcover') }}</p>
                 {% endif %}

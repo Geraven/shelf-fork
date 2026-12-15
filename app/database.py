@@ -1037,6 +1037,8 @@ CREATE INDEX idx_pending_isbn_scans_owner
     ON pending_isbn_scans(household_id, user_id, finished, id)
 """),
     (126, "Schedule recurring cover recovery", "ALTER TABLE items ADD COLUMN cover_retry_at TEXT"),
+    (127, "Exclude selected series from purchases",
+     "ALTER TABLE series_meta ADD COLUMN purchases_closed INTEGER CHECK (purchases_closed = 0 OR purchases_closed = 1)"),
 )
 
 MIGRATION_TABLES = """
@@ -1343,6 +1345,7 @@ CREATE TABLE IF NOT EXISTS series_meta (
     hc_missing    INTEGER DEFAULT NULL,
     hc_checked_at TEXT DEFAULT NULL,
     hc_books      TEXT DEFAULT NULL,
+    purchases_closed INTEGER CHECK (purchases_closed = 0 OR purchases_closed = 1),
     PRIMARY KEY (household_id, name)
 );
 
@@ -1713,7 +1716,8 @@ _COPY_SERIES_META_OLD = """CREATE TABLE IF NOT EXISTS series_meta (
     hc_total      INTEGER DEFAULT NULL,
     hc_missing    INTEGER DEFAULT NULL,
     hc_checked_at TEXT DEFAULT NULL,
-    hc_books      TEXT DEFAULT NULL
+    hc_books      TEXT DEFAULT NULL,
+    purchases_closed INTEGER CHECK (purchases_closed = 0 OR purchases_closed = 1)
 );"""
 _COPY_SERIES_META_NEW = """CREATE TABLE IF NOT EXISTS series_meta (
     name          TEXT COLLATE NOCASE,
@@ -1726,6 +1730,7 @@ _COPY_SERIES_META_NEW = """CREATE TABLE IF NOT EXISTS series_meta (
     hc_missing    INTEGER DEFAULT NULL,
     hc_checked_at TEXT DEFAULT NULL,
     hc_books      TEXT DEFAULT NULL,
+    purchases_closed INTEGER CHECK (purchases_closed = 0 OR purchases_closed = 1),
     PRIMARY KEY (household_id, name)
 );"""
 

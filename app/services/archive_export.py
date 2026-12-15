@@ -230,10 +230,14 @@ def _fetch_borrowers(db) -> list[dict]:
 
 def _fetch_series(db) -> list[dict]:
     rows = db.execute(
-        "SELECT name, description, source, complete, hc_total, hc_missing, "
+        "SELECT name, description, source, complete, purchases_closed, hc_total, hc_missing, "
         "hc_checked_at, updated_at FROM series_meta_live ORDER BY name COLLATE NOCASE"
     ).fetchall()
-    return [dict(r) for r in rows]
+    result = [dict(r) for r in rows]
+    for row in result:
+        if row["purchases_closed"] is None:
+            del row["purchases_closed"]
+    return result
 
 
 def _fetch_reads(db, id_map: dict[int, int]) -> list[dict]:

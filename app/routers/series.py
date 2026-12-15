@@ -410,6 +410,7 @@ _META_GROUPS = (
     ("description", "source", "updated_at"),
     ("hc_checked_at", "hc_total", "hc_missing", "hc_books"),
     ("complete",),
+    ("purchases_closed",),
 )
 
 
@@ -527,7 +528,7 @@ def _gc_empty_series_meta(db, name: str) -> None:
     db.execute(
         f"DELETE FROM series_meta WHERE {_MATCH_META} "
         "AND household_id = (SELECT household_id FROM temp._scope) "
-        "AND description IS NULL AND complete IS NULL "
+        "AND description IS NULL AND complete IS NULL AND purchases_closed IS NULL "
         "AND hc_total IS NULL AND hc_missing IS NULL AND hc_checked_at IS NULL "
         "AND hc_books IS NULL",
         (name,),
@@ -587,6 +588,31 @@ async def set_series_description(name: str, description: str = Form(""),
             )
             _gc_empty_series_meta(db, name)
         return {"ok": True, "name": name, "description": description or None}
+
+
+def _set_purchases_closed(db, name, closed):
+    _fold_padded_meta(db, name)
+    db.execute(
+        "INSERT INTO series_meta (name, purchases_closed, household_id) VALUES (?, ?, ?) "
+        "ON CONFLICT(household_id, name) DO UPDATE SET purchases_closed = excluded.purchases_closed "
+        "WHERE series_meta.household_id = excluded.household_id",
+        (name, closed, household.scope_id(db)),
+    )
+
+
+@router.post("/api/series/purchases")
+async def set_series_purchases(name: str = Form(...), closed: str = Form(...),
+                               _=Depends(require_role("editor")),
+                               __=Depends(require_feature("series"))):
+    name = name.strip()
+    if not name or len(name) > MAX_SERIES_NAME or closed not in ("0", "1"):
+        raise HTTPException(status_code=400)
+    with get_db() as db:
+        db.execute("BEGIN IMMEDIATE")
+        if not db.execute(_EXISTS_SQL, (name,)).fetchone()[0]:
+            raise HTTPException(status_code=404)
+        _set_purchases_closed(db, name, int(closed))
+    return Response(status_code=200, headers={"HX-Refresh": "true"})
 
 
 def _upsert_series_complete(db, name: str, complete: int | None) -> None:
@@ -770,7 +796,7 @@ async def rename_series(name: str, new_name: str = Form(""),
             (new_name,),
         ).fetchone())
         src_meta = db.execute(
-            "SELECT description, source, complete, hc_total, hc_missing, hc_checked_at, "
+            "SELECT description, source, complete, purchases_closed, hc_total, hc_missing, hc_checked_at, "
             f"hc_books FROM series_meta_live WHERE {_MATCH_META}",
             (name,),
         ).fetchone()
@@ -779,7 +805,7 @@ async def rename_series(name: str, new_name: str = Form(""),
         # destination's own (codex-R3).
         _fold_padded_meta(db, new_name)
         dst_meta = db.execute(
-            "SELECT description, complete, hc_total, hc_missing, hc_checked_at "
+            "SELECT description, complete, purchases_closed, hc_total, hc_missing, hc_checked_at "
             f"FROM series_meta_live WHERE {_MATCH_META}",
             (new_name,),
         ).fetchone()
@@ -803,6 +829,10 @@ async def rename_series(name: str, new_name: str = Form(""),
         if src_desc and not dst_desc:
             _upsert_series_description(db, new_name, src_meta["description"],
                                        src_meta["source"])
+
+        if src_meta and src_meta["purchases_closed"] is not None and (
+                not dst_meta or dst_meta["purchases_closed"] is None):
+            _set_purchases_closed(db, new_name, src_meta["purchases_closed"])
 
         # Completeness override: the destination's own flag wins when it has one.
         if src_meta and src_meta["complete"] is not None and (
@@ -937,7 +967,7 @@ async def volume_cover(name: str, key: str, _=Depends(require_role("viewer")),
 
     with get_db() as db:
         entries = series_list(db, name=name)
-        cards = library_catalogue.acquisitions(db, entries)
+        cards = library_catalogue.acquisitions(db, entries, include_closed=True)
         book = next((b for card in cards for b in card["missing"] if b.get("art_key") == key), None)
         if not book or not key:
             raise HTTPException(status_code=404)

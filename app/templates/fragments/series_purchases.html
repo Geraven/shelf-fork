@@ -1,0 +1,11 @@
+{% if can_edit %}
+<form hx-post="{{ base_path }}/api/series/purchases" hx-swap="none" method="post"
+      action="{{ base_path }}/api/series/purchases" class="mt-1">
+    <input type="hidden" name="name" value="{{ purchase_name }}">
+    <input type="hidden" name="closed" value="{{ '0' if purchase_closed else '1' }}">
+    <button type="submit" class="library-link text-sm py-2" data-testid="series-purchases">
+        {% if purchase_closed %}{{ _('Resume series') }}{% else %}{{ _('Close series') }}{% endif %}
+    </button>
+    {% if purchase_closed %}<span class="library-meta"> · {{ _('Hidden from To buy') }}</span>{% endif %}
+</form>
+{% endif %}

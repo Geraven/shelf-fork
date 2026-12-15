@@ -62,7 +62,7 @@ def series_list(db, *, name: str | None = None, q: str | None = None, book_group
     meta_rows = {
         series_names.key(r["name"]): dict(r)
         for r in db.execute(
-            "SELECT name, description, complete, hc_total, hc_missing, hc_checked_at, hc_books "
+            "SELECT name, description, complete, purchases_closed, hc_total, hc_missing, hc_checked_at, hc_books "
             "FROM series_meta_live"
         ).fetchall()
     }
@@ -122,6 +122,7 @@ def series_list(db, *, name: str | None = None, q: str | None = None, book_group
         key = series_names.key(entry["name"])
         meta = meta_rows.get(key)
         entry["description"] = meta["description"] if meta else None
+        entry["purchases_closed"] = bool(meta and meta["purchases_closed"])
         entry["complete"] = meta["complete"] if meta else None
         entry["hc_total"] = meta["hc_total"] if meta else None
         entry["hc_missing"] = meta["hc_missing"] if meta else None
