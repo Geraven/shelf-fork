@@ -14,7 +14,7 @@ from starlette.requests import cookie_parser
 import app.config as app_config
 from app import proxy_trust
 from app.config import SECRET_KEY, JWT_ALGORITHM, JWT_EXPIRY_SECONDS
-from app.database import get_db
+from app.database import cover_reader, get_db
 from app.household import LIBRARY_COOKIE, MEMBER_TO_GATE
 
 logger = logging.getLogger(__name__)
@@ -365,6 +365,12 @@ def resolve_memberships(db, user_id: int, wanted: int | None) -> dict:
     }
 
 
+def _identity_db(request):
+    if request.scope.get("path", "").startswith("/covers/"):
+        return cover_reader()
+    return get_db()
+
+
 def get_current_user(request: Request) -> dict | None:
     """Resolve the session to its users row and its active library.
 
@@ -381,7 +387,7 @@ def get_current_user(request: Request) -> dict | None:
         return None
 
     user_id = int(payload["sub"])
-    with get_db() as db:
+    with _identity_db(request) as db:
         row = db.execute(
             "SELECT username, display_name, token_version, language, is_server_admin "
             "FROM users WHERE id = ?",
@@ -487,7 +493,7 @@ def identify(request: Request) -> Identity:
         return Identity(user=None, via=None, refusal=reason, proxy_peer=True,
                         name=read.value, preview=read.preview)
 
-    with get_db() as db:
+    with _identity_db(request) as db:
         row = db.execute(
             "SELECT id, username, display_name, token_version, language, is_server_admin "
             "FROM users WHERE username = ? COLLATE NOCASE",

@@ -10,3 +10,7 @@
 - [x] T008 Accepter les couvertures jusqu’à 32 Mio, optimiser les images statiques sans recadrage et préserver les petits fichiers.
 
 - [x] T009 Conserver les originaux optimisés sur disque, plafonner le cache des couvertures à 64 Mio par processus et versionner les URL privées par utilisateur et bibliothèque. Vérifier le remplacement, les droits et l’éviction. Générer les vignettes des tomes manquants sans fichier temporaire.
+
+- [x] T010 Dimensionner les couvertures dans app/services/cover_image.py et préserver les originaux.
+- [x] T011 Réduire les lectures répétées dans app/database.py et app/routers/cover_files.py avec contrôle des droits et des versions.
+- [x] T012 Vérifier le cache dans tests/e2e/test_gallery_cache.py et mesurer les deux versions sur le Raspberry.

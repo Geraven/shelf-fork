@@ -212,7 +212,20 @@ def _foreign_request(request: Request) -> bool:
     return (o.hostname.lower(), o_port) != (h.hostname.lower(), h_port)
 
 
-class CSRFMiddleware(BaseHTTPMiddleware):
+class _PassThroughCoverReads(BaseHTTPMiddleware):
+    """GET/HEAD of a cover already pass unchanged through these two layers.
+
+    Avoid building two task groups and response streams per image. Keep the
+    normal authentication, household checks and security headers in place.
+    """
+    async def __call__(self, scope, receive, send):
+        if (scope["type"] == "http" and scope["method"] in ("GET", "HEAD")
+                and re.fullmatch(r"/covers/[0-9]{1,19}\.jpg", scope["path"])):
+            return await self.app(scope, receive, send)
+        return await super().__call__(scope, receive, send)
+
+
+class CSRFMiddleware(_PassThroughCoverReads):
     """Fetch-metadata gate, then double-submit cookie CSRF protection.
 
     First, a request another site or port started (`_foreign_request`) is
@@ -411,7 +424,8 @@ class AuthMiddleware(BaseHTTPMiddleware):
             household.current_user.set(user["id"])
 
         # Setup wizard: if no users exist, redirect everything to /setup
-        if path not in _SKIP_AUTH_PATHS:
+        # A freshly resolved user proves setup is complete for this image.
+        if path not in _SKIP_AUTH_PATHS and not (user and path.startswith("/covers/")):
             if get_user_count() == 0:
                 return RedirectResponse(url="/setup", status_code=303)
 
@@ -538,7 +552,7 @@ def _guard_rate_limited(request: Request, response: Response, retry_after: int) 
     return response
 
 
-class RateLimitMiddleware(BaseHTTPMiddleware):
+class RateLimitMiddleware(_PassThroughCoverReads):
     """Simple in-memory per-IP rate limiter for API endpoints.
 
     Buckets, checked in this order: sign-in (`login:<network>`, LOGIN_RPM),

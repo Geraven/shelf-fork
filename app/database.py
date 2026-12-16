@@ -1,4 +1,6 @@
 import logging
+import os
+from threading import local as thread_local
 import re
 import sqlite3
 from contextlib import contextmanager
@@ -2598,3 +2600,39 @@ def get_db():
         raise
     finally:
         conn.close()
+
+
+# Auth and cover reads need only the session tables and the visibility scope.
+# Keep one idle read-only handle per thread on Linux, never an identity or
+# permission decision. No await or cursor may escape this synchronous block.
+_cover_idle = thread_local()
+
+
+@contextmanager
+def cover_reader():
+    path = DATABASE_PATH.resolve()
+    info = path.stat()
+    key = (path, info.st_dev, info.st_ino)
+    previous, conn = getattr(_cover_idle, "slot", (None, None))
+    _cover_idle.slot = (None, None)
+    if conn is not None and previous != key:
+        conn.close()
+        conn = None
+    if conn is None:
+        conn = sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA temp_store=MEMORY")
+    try:
+        household.open_scope(conn)
+        yield conn
+        conn.rollback()
+        conn.execute("DELETE FROM temp._scope")
+        conn.commit()
+    except BaseException:
+        conn.close()
+        raise
+    else:
+        if os.name == "nt" or _cover_idle.slot[1] is not None:
+            conn.close()
+        else:
+            _cover_idle.slot = (key, conn)

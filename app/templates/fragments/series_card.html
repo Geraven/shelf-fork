@@ -207,7 +207,7 @@
                 {% for item in s['items'] %}
                 <li class="volume-step" data-status="{{ 'owned' if item.owned else 'wishlist' if item.wishlisted else 'missing' }}">
                     <a class="volume-thumb" href="{{ base_path }}/item/{{ item.id }}?{{ volume_query if on_page else entry_query }}"{% if not on_page %} data-series-context{% endif %} aria-label="{{ item.title }}">
-                        {% if item.cover_path %}<img class="volume-cover" src="{{ base_path }}/{{ item.cover_path|cover_version }}" alt="" loading="lazy">
+                        {% if item.cover_path %}<img class="volume-cover" src="{{ base_path }}/{{ item.cover_path|cover_version(120) }}" alt="" loading="lazy" decoding="async">
                         {% else %}<span class="volume-cover volume-placeholder">{{ item.title }}</span>{% endif %}
                     </a>
                     <span class="volume-position">{{ (item|series_number) or item.title }}</span>
@@ -228,7 +228,7 @@
             <a href="{{ base_path }}/item/{{ item.id }}?{{ volume_query if on_page else entry_query }}"{% if not on_page %} data-series-context{% endif %} class="shrink-0 w-20 group" title="{{ item.title }}">
                 <div class="relative">
                     {% if item.cover_path %}
-                    <img src="{{ base_path }}/{{ item.cover_path|cover_version }}" alt="" class="w-20 h-30 object-cover rounded-lg border border-shelf-border group-hover:border-shelf-accent/50" style="height:120px" loading="lazy" data-cover-shape="{{ cover_shape(item.media_type) }}">
+                    <img src="{{ base_path }}/{{ item.cover_path|cover_version(120) }}" alt="" class="w-20 h-30 object-cover rounded-lg border border-shelf-border group-hover:border-shelf-accent/50" style="height:120px" loading="lazy" decoding="async" data-cover-shape="{{ cover_shape(item.media_type) }}">
                     {% else %}
                     <div class="w-20 bg-shelf-hover rounded-lg border border-shelf-border flex items-center justify-center p-1" style="height:120px">
                         <span class="text-[10px] text-shelf-muted text-center leading-tight">{{ item.title[:40] }}</span>
@@ -274,7 +274,7 @@
                             :data-testid="b.status === 'owned' ? 'series-book-row' : 'series-volume-step'">
                             <button type="button" class="volume-thumb" @click="showVolume(b)" :aria-label="b.title" :title="b.title">
                                 <template x-if="volumeImage(b)">
-                                    <img class="volume-cover" :src="volumeImage(b)" @error="volumeImageFailed(b)" alt="" loading="lazy" referrerpolicy="no-referrer">
+                                    <img class="volume-cover" :src="volumeImage(b)" @error="volumeImageFailed(b)" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">
                                 </template>
                                 <span x-show="!volumeImage(b)" class="volume-cover volume-placeholder" x-text="b.title"></span>
                             </button>
@@ -294,7 +294,7 @@
                             {% if on_page %}
                             <button type="button" class="volume-thumb" @click="showVolume(b)" :aria-label="b.title">
                                 <template x-if="volumeImage(b)">
-                                    <img class="volume-cover" :src="volumeImage(b)" @error="volumeImageFailed(b)" alt="" loading="lazy" referrerpolicy="no-referrer">
+                                    <img class="volume-cover" :src="volumeImage(b)" @error="volumeImageFailed(b)" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">
                                 </template>
                                 <span x-show="!volumeImage(b)" class="volume-cover volume-placeholder" x-text="b.title"></span>
                             </button>

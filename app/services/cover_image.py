@@ -1,6 +1,6 @@
 """Bound the working set on the Pi and keep small originals byte-for-byte."""
 from io import BytesIO
-from threading import Lock
+from threading import BoundedSemaphore, Lock
 
 from PIL import Image, ImageOps
 
@@ -37,3 +37,27 @@ def optimize(raw: bytes) -> bytes | None:
         except (OSError, ValueError, SyntaxError, EOFError):
             # Retain compatibility with small legacy covers that Pillow cannot decode.
             return raw if len(raw) < 100_000 else None
+
+
+# Bound concurrent decodes independently of Starlette's shared worker pool.
+_resize = BoundedSemaphore(2)
+
+
+def thumbnail(raw, width):
+    """Return WebP only when it saves bytes. Preserve legacy/animated covers."""
+    with _resize:
+        try:
+            with Image.open(BytesIO(raw), formats=("JPEG", "PNG", "GIF", "WEBP")) as im:
+                if (im.width <= width or im.width * im.height > _MAX_PIXELS
+                        or getattr(im, "is_animated", False)):
+                    return raw
+                if im.format == "JPEG":
+                    im.draft("RGB", (width, 1))
+                im.thumbnail((width, 2 * width), Image.Resampling.BILINEAR)
+                ImageOps.exif_transpose(im, in_place=True)
+                output = BytesIO()
+                im.save(output, "WEBP", quality=78, method=0)
+                data = output.getvalue()
+                return data if len(data) < len(raw) else raw
+        except (Image.DecompressionBombError, OSError, ValueError, SyntaxError, EOFError, KeyError):
+            return raw

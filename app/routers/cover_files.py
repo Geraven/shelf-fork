@@ -35,7 +35,7 @@ from app.services import cover_cache
 from fastapi.responses import PlainTextResponse
 
 from app import household, row_ids
-from app.database import get_db
+from app.database import cover_reader
 from app.services import covers
 
 router = APIRouter()
@@ -67,7 +67,7 @@ async def cover(request: Request, name: str):
     if not name.startswith("preview_") and (len(name) > 23 or not row_ids.fits_sqlite_int(int(name[:-4]))):
         return _not_found()
     if not name.startswith("preview_"):
-        with get_db() as db:
+        with cover_reader() as db:
             row = db.execute(
                 "SELECT cover_path FROM items WHERE id = ? "
                 "AND household_id = (SELECT household_id FROM temp._scope) "
@@ -86,8 +86,34 @@ async def cover(request: Request, name: str):
     if os.path.commonpath([real, root]) != root:
         return _not_found()
     info = os.stat(real)
-    response = _static().file_response(real, info, request.scope)
     tag = cover_cache.version(info)
+    size = request.query_params.get("w")
+    if (size in ("120", "240") and request.query_params.get("v") == tag
+            and not name.startswith("preview_")):
+        # Distinct validators prevent an original's conditional response or
+        # byte range from being used for a resized representation.
+        headers = {"Cache-Control": "private, max-age=2592000, immutable",
+                   "Vary": "Cookie", "ETag": f'"thumb1-{tag}-{size}"'}
+        if request.headers.get("if-none-match") == headers["ETag"]:
+            return Response(status_code=304, headers=headers)
+        try:
+            data = cover_cache.resident(real, tag, int(size))
+            if data is None:
+                data = await run_in_threadpool(cover_cache.read, real, tag, int(size))
+        except OSError:
+            return _not_found()
+        if data is None:
+            return PlainTextResponse("Cover changed", status_code=409, headers={"Cache-Control": "no-store"})
+        headers["Content-Length"] = str(len(data))
+        mime = "image/jpeg"
+        if data.startswith(b"RIFF") and data[8:12] == b"WEBP":
+            mime = "image/webp"
+        elif data.startswith(b"\x89PNG"):
+            mime = "image/png"
+        elif data.startswith(b"GIF"):
+            mime = "image/gif"
+        return Response(data if request.method == "GET" else b"", headers=headers, media_type=mime)
+    response = _static().file_response(real, info, request.scope)
     if name.startswith("preview_") or request.query_params.get("v") != tag:
         return response
     response.headers["Cache-Control"] = "private, max-age=2592000, immutable"

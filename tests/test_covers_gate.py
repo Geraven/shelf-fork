@@ -116,3 +116,30 @@ def test_cache_evicts_lru_by_byte_budget(tmp_path, monkeypatch):
         assert cover_cache.read(path, cover_cache.version(path.stat())) == b"abc"
     assert [key[0].name for key in cover_cache._entries] == ["a", "c"]
     assert cover_cache._size == 6
+
+
+def test_thumbnail_versions_and_access(admin_client, db, admin_user):
+    from io import BytesIO
+    from PIL import Image
+    from app.services import covers, cover_cache
+    from app import household
+
+    url = _seed(db)[0]
+    buf = BytesIO()
+    Image.new("RGB", (480, 720), "navy").save(buf, "JPEG")
+    covers.store_cover(url.split("/")[-1], buf.getvalue())
+    with household.household_scope(1), household.user_scope(admin_user["id"]):
+        paths = ["/" + cover_cache.browser_path(url[1:], width) for width in (120, 240)]
+    responses = [admin_client.get(p) for p in paths]
+    assert [Image.open(BytesIO(r.content)).size for r in responses] == [(120, 180), (240, 360)]
+    assert responses[0].headers["etag"] != responses[1].headers["etag"]
+    assert admin_client.get(url).content == buf.getvalue()
+    for path, response in zip(paths, responses):
+        assert response.headers["content-type"] == "image/webp"
+        assert "Cookie" in response.headers["vary"]
+        assert admin_client.head(path).headers["content-length"] == str(len(response.content))
+        assert admin_client.get(path, headers={"If-None-Match": response.headers["etag"]}).status_code == 304
+    covers.store_cover(url.split("/")[-1], JPEG)
+    assert "no-cache" in admin_client.get(paths[0]).headers["cache-control"]
+    admin_client.cookies.clear()
+    assert admin_client.get(paths[0], follow_redirects=False).status_code == 303
