@@ -31,3 +31,7 @@ Privilégier les ISBN confirmés au rang compatible avant les titres. Vérifier 
 ### Dates de parution
 
 Conserver les années BnF non ambiguës et les dates de vente GCD. Formater les métadonnées à la lecture sans requête réseau. Compléter le cache par ISBN ou par série et titre exacts pour les bibliographies françaises sans ISBN. Conserver les sources dans publication_dates.json et exclure les données locales provisoires. Ne pas modifier le cache enregistré.
+
+### Aperçu en mode Vérifier
+
+Réutiliser les rangées de « À acheter » une fois par série dans les données locales de vérification. Pour un autre ISBN, identifier la série à partir de la notice, consulter les références locales puis interroger les catalogues avec délai borné. Séparer la notice scannée des possessions réelles. Indiquer les listes partielles et les positions incertaines. Ne jamais écraser le verdict de possession par le résultat tardif d’un scan précédent. Conserver les droits de lecture du foyer actif et le préfixe Home Assistant.

@@ -135,6 +135,10 @@ _EDITION_REFERENCES = (
 _BY_NAME = {title_key(name): (author, url, volumes) for name, author, url, volumes in _REFERENCES}
 
 
+def reference_name(key):
+    return next((name for name, *_ in _REFERENCES if volume_title(name) == key), "")
+
+
 def known_series(name, credits):
     entry = _BY_NAME.get(title_key(name))
     return bool(entry and entry[0] in " ".join(credits).split())

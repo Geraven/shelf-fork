@@ -1,14 +1,23 @@
 """Read-only bookstore checks. Keep tentative work matches separate from ISBN hits."""
-from app.services import book_identity, isbn, library_catalogue, series_list
+from app.services import book_identity, isbn, library_catalogue, series_list, store_series
 
 
-def wanted(db):
+def wanted(db, previews):
     """Only verified volume codes, excluding closed series and owned volumes."""
     for card in library_catalogue.acquisitions(db, series_list.series_list(db)):
-        for volume in card["missing"]:
+        # Store a shared strip once, even when ten volumes are missing.
+        preview_index = len(previews)
+        for i, volume in enumerate(card["volumes"]):
+            if volume["status"] == "owned":
+                continue
             pair = isbn.stored_isbn_pair(volume.get("isbn"), volume.get("comparison_isbn"))
             if pair:
+                if preview_index == len(previews):
+                    previews.append({"name": card["name"], "volumes": [
+                        store_series.tile(v) for v in card["volumes"]
+                    ]})
                 yield {"title": volume["title"], "authors": card["name"],
+                       "preview": preview_index, "focus": i,
                        "codes": isbn.match_codes(*pair), "status": "buy"}
 
 

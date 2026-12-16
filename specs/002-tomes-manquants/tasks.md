@@ -23,3 +23,5 @@
 - [x] T010 Étendre le contrôle aux autres collections, tester le refus des éditions mixtes, les titres traduits, les liens annuels et les lacunes du catalogue BnF.
 
 - [x] T011 Afficher la parution des tomes non possédés. Tester les dates partielles, les éditions, les souhaits, le CSV et les deux vues.
+
+- [x] T012 Tester les séries connues et nouvelles, les parties, les autres éditions, les délais et l’absence d’écriture. Vérifier la lisibilité mobile, le centrage, le changement de scan et le cache hors connexion.

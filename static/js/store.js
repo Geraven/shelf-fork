@@ -46,6 +46,7 @@
     var deferredInstall = null;
     var verifyOnly = new URLSearchParams(location.search).get('check') === '1';
     var wanted = {};
+    var previews = [];
     var checkNumber = 0;
     var currentCode = null;    // the code the verdict card is showing
     var shelfReachable = true;
@@ -88,6 +89,7 @@
     function buildIndex(data) {
         index = {};
         wanted = {};
+        previews = data.previews || [];
         (data.wanted || []).forEach(function (item) {
             item.codes.forEach(function (code) { wanted[code] = item; });
         });
@@ -199,7 +201,13 @@
                 try { localStorage.setItem(DATA_KEY, ownJson); }
                 catch (e) {
                     localStorage.removeItem(ELSEWHERE_KEY);
-                    localStorage.setItem(DATA_KEY, ownJson);
+                    try { localStorage.setItem(DATA_KEY, ownJson); }
+                    catch (full) {
+                        // A large series must never displace the offline ISBN index.
+                        var compact = Object.assign({}, own);
+                        delete compact.previews;
+                        localStorage.setItem(DATA_KEY, JSON.stringify(compact));
+                    }
                 }
                 buildIndex(own);
                 // A fresh answer for this page's life, even if storing it fails.
@@ -416,8 +424,63 @@
 
     // --- Verdict ----------------------------------------------------------
 
+    function showSeries(series, focus) {
+        var strip = $('verify-volumes');
+        strip.replaceChildren();
+        $('verify-series').hidden = !series;
+        if (!series) return;
+        var scanned = series.volumes[focus];
+        var owned = series.volumes.filter(function (v) { return v.status === 'owned'; }).length;
+        $('verify-name').textContent = series.name;
+        $('verify-count').textContent = (owned ? owned + ' en collection' : 'Aucun tome possédé')
+            + (series.partial ? ' · Liste partielle' : '');
+        $('verify-detail').textContent = (scanned.number ? 'Tome ' + scanned.number : 'Position à confirmer')
+            + (scanned.date ? ' · Parution ' + scanned.date : '');
+
+        function node(tag, cls, text) {
+            var n = document.createElement(tag);
+            n.className = cls;
+            if (text) n.textContent = text;
+            return n;
+        }
+
+        series.volumes.forEach(function (v, i) {
+            var selected = i === focus;
+            var step = node('li', 'volume-step');
+            step.dataset.status = v.status;
+            if (selected) {
+                step.setAttribute('aria-current', 'true');
+                step.append(node('span', 'verify-badge', 'Scanné'));
+            }
+            var thumb = node('span', 'volume-thumb');
+            var fallback = node('span', 'volume-cover volume-placeholder', v.title);
+            if (v.cover && /^\/(?:covers\/|api\/(?:store\/cover\/|series\/volume-cover\?))/.test(v.cover)) {
+                var img = node('img', 'volume-cover');
+                img.alt = v.title;
+                img.loading = selected ? 'eager' : 'lazy';
+                img.decoding = 'async';
+                if (selected) img.fetchPriority = 'high';
+                img.onerror = function () { img.replaceWith(fallback); };
+                img.src = shelfUrl(v.cover);
+                thumb.append(img);
+            } else thumb.append(fallback);
+            step.title = v.title;
+            var part = /^(\d+) \(partie (\d+)\)$/i.exec(v.number);
+            var position = node('span', 'volume-position', part ? part[1] : v.number || '—');
+            if (part) position.append(node('small', '', 'Partie ' + part[2]));
+            step.append(thumb, position,
+                node('span', 'volume-legend', v.status === 'owned' ? 'Possédé' :
+                    v.status === 'wishlist' && !selected ? 'Souhaité' : 'Non possédé'));
+            strip.append(step);
+        });
+        // Only move the horizontal strip. Leave the camera and page in place.
+        var current = strip.children[focus];
+        strip.scrollLeft = current.offsetLeft - (strip.clientWidth - current.offsetWidth) / 2;
+    }
+
     function verify(code) {
         var serial = ++checkNumber;
+        showSeries(null);
         var hit = renderVerdict(code);
         var label = $('verdict-label');
         var note = $('verdict-note');
@@ -429,28 +492,33 @@
             label.textContent = {
                 owned: t('OWNED'), edition: t('Another edition owned'),
                 possible: t('Possible match'), buy: t('To buy'),
-                invalid: t('Invalid ISBN'), unknown: t('Unknown ISBN')
+                absent: t('NOT IN LIBRARY'), invalid: t('Invalid ISBN'), unknown: t('Unknown ISBN')
             }[result.status] || t('Unknown ISBN');
             note.textContent = result.status === 'possible' ? t('Check the edition on your shelf.') : '';
         }
         if (wanted[code]) {
             paint(wanted[code]);
+            showSeries(previews[wanted[code].preview], wanted[code].focus);
             if (hit) note.textContent = t('ON WISHLIST');
             return;
         }
-        if (hit) return;
         if (!isOnline()) {
+            if (hit) return;
             paint({status: 'unknown'});
             note.textContent = t('Offline. Only cached ISBNs can be checked.');
             return;
         }
-        label.textContent = t('Checking editions…');
-        fetchShelf(shelfUrl('/api/store/check?code=' + encodeURIComponent(code)), {cache: 'no-store'})
+        if (!hit) label.textContent = t('Checking editions…');
+        fetchShelf(shelfUrl('/api/store/check?preview=true&code=' + encodeURIComponent(code)), {cache: 'no-store'})
             .then(function (response) {
                 if (!response.ok) throw new Error();
                 return response.json();
-            }).then(paint).catch(function () {
+            }).then(function (result) {
                 if (serial !== checkNumber) return;
+                if (!hit || result.status === 'owned') paint(result);
+                if (result.series) showSeries(result.series, result.series.focus);
+            }).catch(function () {
+                if (serial !== checkNumber || hit) return;
                 paint({status: 'unknown'});
                 note.textContent = t('Verification unavailable. Try again later.');
             });

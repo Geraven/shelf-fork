@@ -13,7 +13,7 @@ from pathlib import Path
 
 import httpx
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 
 from app import i18n
 from app.auth import require_role
@@ -21,7 +21,7 @@ from app.i18n import NC_
 from app.features import feature_enabled, require_feature
 from app.config import HTTP_TIMEOUT
 from app.database import get_db, get_setting
-from app.services import covers, store_check
+from app.services import covers, store_check, store_series, volume_art
 from app.services import cross_library
 from app.services import book_identity, isbn as isbn_svc
 from app.services import lists
@@ -79,7 +79,8 @@ async def store_data(request: Request, _=Depends(require_role("viewer")),
             f"AND (i.owned = 1 OR {lists.WISHLISTED_SQL})"
         ).fetchall()
 
-        wanted = list(store_check.wanted(db)) if request.query_params.get("check") == "1" and feature_enabled("series") else []
+        previews = []
+        wanted = list(store_check.wanted(db, previews)) if request.query_params.get("check") == "1" and feature_enabled("series") else []
 
     items = []
     for r in rows:
@@ -102,13 +103,13 @@ async def store_data(request: Request, _=Depends(require_role("viewer")),
         "user_id": user["id"],
         "count": len(items),
         "items": items,
-        **({"wanted": wanted} if wanted else {}),
+        **({"wanted": wanted, "previews": previews} if wanted else {}),
         "elsewhere": elsewhere,
     }
 
 
 @router.get("/api/store/check")
-async def check_edition(code: str, _=Depends(require_role("viewer")),
+async def check_edition(code: str, preview: bool = False, _=Depends(require_role("viewer")),
                         __=Depends(require_feature("store"))):
     from app.routers import items_common
     pair = isbn_svc.canonical_isbn_pair(code) if len(code) <= _RAW_CODE_MAX else None
@@ -131,7 +132,31 @@ async def check_edition(code: str, _=Depends(require_role("viewer")),
         return {"status": "unknown"}
     with get_db() as db:
         result = store_check.compare(db, metadata, pair[0])
+    if preview and feature_enabled("series") and result["status"] != "owned":
+        try:
+            result["series"] = await store_series.preview(metadata, pair[0])
+        except Exception:
+            logger.exception("Series preview unavailable")
+        if result.get("series") and result["status"] == "unknown":
+            result.update(status="absent", title=metadata.get("title"), authors=metadata.get("authors"))
     return JSONResponse(result, headers={"Cache-Control": "private, no-store"})
+
+
+@router.get("/api/store/cover/{code}")
+async def store_cover(code: str, _=Depends(require_role("viewer")), __=Depends(require_feature("store")),
+                      ___=Depends(require_feature("series"))):
+    """Ephemeral volumes have no series_meta row. Only accept a checked ISBN."""
+    from app import household
+    pair = isbn_svc.canonical_isbn_pair(code) if len(code) <= _RAW_CODE_MAX else None
+    if not pair:
+        return Response(status_code=404)
+    with get_db() as db:
+        scope = household.scope_id(db)
+    book = dict(isbn=pair[0], title="", art_key="isbn:" + pair[0])
+    data = await volume_art.thumbnail(scope, book, "", None)
+    if not data:
+        return Response(status_code=404, headers={"Cache-Control": "private, max-age=300"})
+    return Response(data, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=3600"})
 
 
 def _result(raw, isbn, status, owned, **extra):

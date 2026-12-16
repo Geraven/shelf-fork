@@ -46,6 +46,11 @@ _NUMBERED_HEADING = re.compile(
 )
 
 
+def heading_name(title):
+    match = _NUMBERED_HEADING.fullmatch(title.strip())
+    return match[1] if match else ""
+
+
 @dataclass(frozen=True)
 class VolumeIdentity:
     title: str

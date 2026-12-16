@@ -653,3 +653,79 @@
 .bib-grid label { display: grid; min-width: 0; gap: .3rem; font-size: .9rem; }
 .bib-grid :is(input,select), .bibliography button { border: 1px solid var(--library-border); border-radius: .55rem; background: var(--library-paper); padding: .6rem; min-width: 0; min-height: 2.75rem; font-size: 1rem; }
 .bibliography button { cursor: pointer; background: var(--library-tint); color: var(--library-emphasis); font-weight: 600; }
+
+/* Store verification keeps the series hierarchy, with the scan between sizes. */
+#verify-series {
+    --scan-blue: #255dad;
+    --scan-glow: #589aff;
+    border-top: 1px solid var(--library-border);
+    margin: 1rem -0.75rem -0.5rem;
+    padding-top: 0.875rem;
+    background: var(--library-paper);
+    border-radius: 0 0 0.75rem 0.75rem;
+}
+:root[data-shelf-theme="dark"] #verify-series { --scan-blue: #a6ccff; }
+#verify-name { font-size: 1.125rem; font-weight: 700; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+#verify-count, #verify-detail { font-size: 0.8125rem; color: var(--library-muted); }
+#verify-volumes {
+    position: relative;
+    margin: 0.65rem 0 0.35rem;
+    padding: 0.75rem 0.25rem 0.5rem;
+    gap: 0.2rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--library-border) transparent;
+    overscroll-behavior-inline: contain;
+}
+#verify-volumes .volume-step {
+    width: 4.5rem;
+    padding: 0.5rem 0.32rem;
+    gap: 0.15rem;
+    border-radius: 1rem;
+}
+#verify-volumes .volume-step::after { content: none; }
+#verify-volumes [data-status="owned"] { width: 5.85rem; }
+#verify-volumes .volume-position { font-size: 0.77rem; line-height: 1.15; }
+#verify-volumes .volume-position small { display: block; font-size: 0.67rem; font-weight: 500; }
+#verify-volumes .volume-thumb:has(.volume-placeholder)::after { content: none; }
+#verify-volumes .volume-placeholder { color: var(--library-muted); }
+#verify-volumes [aria-current] .volume-placeholder { color: var(--scan-blue); }
+#verify-volumes .volume-legend { font-size: 0.66rem; white-space: nowrap; letter-spacing: -0.02em; }
+#verify-volumes .volume-cover { border-radius: 0.46rem; box-shadow: 0 2px 5px #17253814; }
+#verify-volumes .volume-thumb { margin-bottom: 0.28rem; }
+#verify-volumes [aria-current] {
+    width: 5.55rem;
+    margin-inline: 0.18rem;
+    padding: 0.66rem 0.47rem 0.5rem;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--scan-glow) 8%, var(--library-paper)),
+        color-mix(in srgb, var(--scan-glow) 18%, var(--library-paper)));
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--scan-glow) 65%, transparent),
+                0 4px 10px #265ca51f;
+    color: var(--scan-blue);
+}
+#verify-volumes [aria-current] .volume-thumb::after { background: rgb(255 255 255 / 13%); }
+#verify-volumes [aria-current] .volume-legend { color: inherit; font-weight: 650; }
+.verify-badge {
+    position: absolute;
+    top: -0.58rem;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.26rem;
+    padding: 0.17rem 0.52rem;
+    border-radius: 2rem;
+    color: white;
+    background: linear-gradient(120deg, #2968be, #214f91);
+    box-shadow: 0 2px 5px #17468533;
+    font: 650 0.68rem/1.35 "Segoe UI", system-ui, sans-serif;
+}
+.verify-badge::before {
+    content: "";
+    width: 0.56rem;
+    height: 0.56rem;
+    border: 1.5px solid currentColor;
+    border-radius: 0.15rem;
+    background: linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat;
+    mask: conic-gradient(from 25deg, black 40deg, transparent 40deg 90deg, black 90deg 130deg,
+        transparent 130deg 180deg, black 180deg 220deg, transparent 220deg 270deg, black 270deg 310deg, transparent 310deg),
+        linear-gradient(black, black) center / 100% 1px no-repeat;
+}
