@@ -275,9 +275,10 @@ async def refresh_reference(name, online, *, background=False):
         return {"ok": False, "message": i18n.gettext("Series not found")}
 
     books = None
+    diagnostics = set()
     if online:
         books = await series_reference.get_series_books(
-            name, local, include_comics=any(row["comic_tag"] for row in local),
+            name, local, include_comics=any(row["comic_tag"] for row in local), diagnostics=diagnostics,
         )
     if books is None and token:
         books = await hardcover.get_series_books(name, token)
@@ -285,6 +286,10 @@ async def refresh_reference(name, online, *, background=False):
     if not books:
         message = (i18n.gettext("No verified volume list for this edition. Try again later or check the series name.")
                    if online else i18n.gettext("Series not found on Hardcover (or lookup failed)"))
+        if "urban_unavailable" in diagnostics:
+            message = i18n.gettext("Urban Comics could not be reached. Try again later.")
+        elif "urban_mismatch" in diagnostics:
+            message = i18n.gettext("Urban Comics lists another edition. Its ISBNs do not match your volumes.")
         return {"ok": False, "message": message}
 
     result = _series_result(name, books, local, cfg)

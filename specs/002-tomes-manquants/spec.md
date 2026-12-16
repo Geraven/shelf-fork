@@ -20,3 +20,5 @@
 - Deux parties imprimées peuvent partager un numéro et compter séparément. Les rééditions d’une même partie ne comptent qu’une fois.
 
 Rafraîchir les séries en arrière-plan après ajout, chaque semaine et sur demande dans les paramètres. Compter les tomes français déjà parus, hors variantes.
+
+Pour Urban Comics, reconnaître les éditions classiques et Nomad, y compris depuis un tome isolé. Vérifier les ISBN locaux confirmés et suivre uniquement les liens de la collection retenue. Distinguer une autre édition d’un site indisponible en cas d’échec.

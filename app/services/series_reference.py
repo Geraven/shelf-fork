@@ -242,12 +242,14 @@ async def _within_budget(coro):
         return None
 
 
-async def get_series_books(name, local, *, include_comics=False):
+async def get_series_books(name, local, *, include_comics=False, diagnostics=None):
     """Prefer a confirmed longer comic run when both sources agree."""
     from app.services import urban_comics
     try:
-        urban = await _within_budget(urban_comics.published(name, local))
-    except httpx.HTTPError:
+        urban = await asyncio.wait_for(urban_comics.published(name, local, diagnostics=diagnostics), timeout=30)
+    except (TimeoutError, httpx.HTTPError):
+        if diagnostics is not None:
+            diagnostics.add("urban_unavailable")
         urban = None
     if urban:
         return urban

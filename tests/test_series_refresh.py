@@ -59,3 +59,62 @@ async def test_urban_only_released_standard_editions(monkeypatch):
     assert [b["isbn"] for b in books] == codes[:2]
     rows[0]["isbn"] = codes[1]
     assert await urban_comics.published("Absolute Superman", rows) is None
+
+
+CLASSIC = ["9782365771917", "9782365772044"]
+NOMAD = ["9791026826545", "9791026826187"]
+
+
+async def _urban_page(client, url, **kwargs):
+    number = int(url[-2])
+    nomad = "urban-comics-nomad-" in url
+    prefix = "Urban Comics Nomad : " if nomad else ""
+    isbn = (NOMAD if nomad else CLASSIC)[number - 1]
+    page = f'<h1 id="titre-album">{prefix}Blackest Night tome {number}</h1>'
+    page += f'Date de sortie :</b> 25 août 2023 EAN :</b> {isbn}'
+    page += f'href="{url[:-2]}{3 - number}/"'.replace(".com/", ".com/produit/")
+    page += 'href="https://www.urban-comics.com/blackest-night-tome-3/"' if nomad else ""
+    return httpx.Response(200), page.encode()
+
+
+async def test_blackest_night_uses_only_the_matching_collection(monkeypatch):
+    monkeypatch.setattr(urban_comics.outbound, "fetch_capped", _urban_page)
+    for codes in (CLASSIC, NOMAD):
+        for number in (1, 2):
+            rows = [dict(isbn=codes[number - 1], series_position=number)]
+            books = await urban_comics.published("Blackest Night", rows)
+            assert [b["isbn"] for b in books] == codes
+            assert all(("nomad-" in b["reference_url"]) == (codes == NOMAD) for b in books)
+    assert not await urban_comics.published("Blackest Night", [
+        dict(isbn=NOMAD[0], series_position=1), dict(isbn=CLASSIC[1], series_position=2)])
+    assert not await urban_comics.published("Blackest Night", [
+        dict(isbn=NOMAD[0], series_position=1, provisional=True)])
+
+
+def test_nomad_check_saves_verified_volumes_and_preserves_cache_on_failure(admin_client, db, monkeypatch):
+    for number, code in enumerate(NOMAD, 1):
+        _insert_item(db, title="Blackest night", media_type="comic", isbn=code, owned=1,
+                     series_name="Blackest Night", series_position=number)
+    db.commit()
+    monkeypatch.setattr(series_reference, "_bnf_books", AsyncMock(return_value=None))
+    monkeypatch.setattr(series_reference, "_gcd_books", AsyncMock(return_value=None))
+    monkeypatch.setattr(urban_comics.outbound, "fetch_capped", _urban_page)
+
+    def check():
+        return admin_client.get("/api/series/check", params={"name": "Blackest Night", "online": True}).json()
+
+    result = check()
+    assert result["source"] == "urban" and result["total"] == 2 and result["missing"] == 0
+    assert [b["isbn"] for b in result["books"]] == NOMAD
+    saved = db.execute("SELECT hc_books FROM series_meta_live").fetchone()[0]
+    monkeypatch.setattr(urban_comics.outbound, "fetch_capped", AsyncMock(side_effect=httpx.ConnectError("offline")))
+    assert "could not be reached" in check()["message"]
+
+    async def classic_only(client, url, **kwargs):
+        if "nomad-" in url:
+            return httpx.Response(404), b""
+        return await _urban_page(client, url, **kwargs)
+
+    monkeypatch.setattr(urban_comics.outbound, "fetch_capped", classic_only)
+    assert "another edition" in check()["message"]
+    assert db.execute("SELECT hc_books FROM series_meta_live").fetchone()[0] == saved

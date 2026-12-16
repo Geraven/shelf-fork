@@ -2071,13 +2071,13 @@ msgstr "era in %(old)s, spostato in %(new)s"
 msgid "Was at %(old)s, updated to %(new)s"
 msgstr "Era in %(old)s, spostato in %(new)s"
 
-#: app/routers/series.py:238 app/routers/series.py:579
-#: app/routers/series.py:680 app/routers/series.py:793
-#: app/routers/series.py:906 app/routers/series.py:943
+#: app/routers/series.py:238 app/routers/series.py:584
+#: app/routers/series.py:685 app/routers/series.py:798
+#: app/routers/series.py:911 app/routers/series.py:948
 msgid "Series name required"
 msgstr "Il nome della serie è obbligatorio"
 
-#: app/routers/series.py:243 app/routers/series.py:948
+#: app/routers/series.py:243 app/routers/series.py:953
 msgid "Hardcover integration not configured"
 msgstr "L'integrazione con Hardcover non è configurata"
 
@@ -2085,59 +2085,67 @@ msgstr "L'integrazione con Hardcover non è configurata"
 msgid "Only a series with a book in it can be checked on Hardcover."
 msgstr ""
 
-#: app/routers/series.py:275 app/routers/series.py:696
-#: app/routers/series.py:813 app/routers/series.py:915
+#: app/routers/series.py:275 app/routers/series.py:701
+#: app/routers/series.py:818 app/routers/series.py:920
 msgid "Series not found"
 msgstr "Serie non trovata"
 
-#: app/routers/series.py:286
+#: app/routers/series.py:287
 msgid "No verified volume list for this edition. Try again later or check the series name."
 msgstr "Nessun elenco di volumi verificato per questa edizione. Riprova più tardi o verifica il nome della serie."
 
-#: app/routers/series.py:287
+#: app/routers/series.py:288
 msgid "Series not found on Hardcover (or lookup failed)"
 msgstr "Serie non trovata su Hardcover (o ricerca non riuscita)"
 
-#: app/routers/series.py:684
+#: app/routers/series.py:290
+msgid "Urban Comics could not be reached. Try again later."
+msgstr "Urban Comics non è raggiungibile. Riprova più tardi."
+
+#: app/routers/series.py:292
+msgid "Urban Comics lists another edition. Its ISBNs do not match your volumes."
+msgstr "Urban Comics propone un’altra edizione. Gli ISBN non corrispondono ai tuoi volumi."
+
+#: app/routers/series.py:689
 msgid "complete must be '0' or '1'"
 msgstr "complete deve essere '0' o '1'"
 
-#: app/routers/series.py:746
+#: app/routers/series.py:751
 msgid "Only a series with a book in it can be watched."
 msgstr ""
 
-#: app/routers/series.py:766
+#: app/routers/series.py:771
 #, python-format
 msgid "Watching %(name)s"
 msgstr "Segui %(name)s"
 
-#: app/routers/series.py:766
+#: app/routers/series.py:771
 #, python-format
 msgid "Stopped watching %(name)s"
 msgstr "Non segui più %(name)s"
 
-#: app/routers/series.py:795
+#: app/routers/series.py:800
 msgid "New series name required"
 msgstr "Il nuovo nome della serie è obbligatorio"
 
-#: app/routers/series.py:798
+#: app/routers/series.py:803
 #, python-format
 msgid "Series name too long (max %(max)s chars)"
 msgstr "Nome della serie troppo lungo (massimo %(max)s caratteri)"
 
-#: app/routers/series.py:803
+#: app/routers/series.py:808
 msgid "That is already the series name"
 msgstr "La serie si chiama già così"
 
-#: app/routers/series.py:955
+#: app/routers/series.py:960
 msgid "Only a series with a book in it can be fetched from Hardcover."
 msgstr ""
 
-#: app/routers/series.py:964
+#: app/routers/series.py:969
 msgid "Hardcover has no synopsis for this series — add one below"
 msgstr "Hardcover non ha una sinossi per questa serie: aggiungila qui sotto"
 
-#: app/routers/series.py:977
+#: app/routers/series.py:982
 msgid "This series no longer exists."
 msgstr ""
 
@@ -2301,7 +2309,8 @@ msgctxt "item"
 msgid "Not a book barcode (ISBN)"
 msgstr ""
 
-#: app/routers/store.py:165 app/services/duplicates.py:431
+#: app/routers/store.py:165 app/routers/store.py:318 app/routers/store.py:349
+#: app/services/duplicates.py:431
 #: app/templates/fragments/catalogue_review.html:18
 msgid "Unverified CSV ISBN"
 msgstr "ISBN del CSV non verificato"
