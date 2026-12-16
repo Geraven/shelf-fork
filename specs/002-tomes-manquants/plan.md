@@ -27,3 +27,7 @@ File en mémoire par bibliothèque, un contrôle à la fois, sans écriture de r
 Comparer les pages classiques et préfixées Urban Comics Nomad dans le même délai. Garder les contrôles du titre, du numéro, de la date, de la continuité et des ISBN. Vérification avec https://www.urban-comics.com/urban-comics-nomad-blackest-night-tome-1/ et https://www.urban-comics.com/urban-comics-nomad-blackest-night-tome-2/
 
 Privilégier les ISBN confirmés au rang compatible avant les titres. Vérifier les liens « Année » chez Urban. Pour les tirages archivés, contrôler les ISBN de la collection sans ajouter de titres génériques au rapprochement des doublons. Conserver les URL des sources dans published_series.py.
+
+### Dates de parution
+
+Conserver les années BnF non ambiguës et les dates de vente GCD. Formater les métadonnées à la lecture sans requête réseau. Compléter le cache par ISBN ou par série et titre exacts pour les bibliographies françaises sans ISBN. Conserver les sources dans publication_dates.json et exclure les données locales provisoires. Ne pas modifier le cache enregistré.

@@ -58,7 +58,9 @@
         <div><strong>{{ number_of(b) or '—' }} · {{ b.title }}</strong>
         <div class="bib-note">
         {% if b.cycle %}{{ b.cycle }} · {% endif %}{% if b.kind and b.kind != 'original' %}{{ kinds[b.kind] }} · {% endif %}
-        {% if b.lang == 'vo' %}VO uniquement{% elif b.release_date and b.release_date > today %}Annonce française · {{ b.release_date }}{% elif prefix == 's' %}Édition française à confirmer{% else %}Disponible en français{% endif %}
+        {% if b.lang == 'vo' %}VO uniquement{% elif b.release_date and b.release_date > today %}Annonce française{% elif prefix == 's' %}Édition française à confirmer{% else %}Disponible en français{% endif %}
+        {% set publication = publication_label(b, none, series.name) %}
+        {% if publication %} · {{ publication }}{% endif %}
         {% if b.reference_url and b.reference_url.startswith('https://') %} · <a href="{{ b.reference_url }}" rel="noreferrer">Source</a>{% endif %}
         {% if b.isbn %} · {{ b.isbn }}{% endif %}
         {% if b.original and b.original != b.title %}<br>{{ b.original }}{% endif %}

@@ -15,6 +15,7 @@ from urllib.parse import urlencode
 import math
 from dataclasses import asdict
 
+from app.services.publication_dates import publication_label
 from app.services import book_identity, buy_links, isbn, published_series, series_number, series_reference
 
 _TYPOGRAPHIC = str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"'})
@@ -217,6 +218,7 @@ def local_volumes(local, excluded_numbers=(), excluded_ids=()):
                 "title": item["title"], "series_position": item["series_position"], "number": number,
                 "local_item_id": item["id"], "local_cover_path": dict(item).get("cover_path"),
                 "status": _status(item),
+                **({"publication_label": publication_label({}, item)} if not item["owned"] else {}),
             }
     return list(volumes.values())
 
@@ -241,6 +243,8 @@ def build_result(name, books, local, cfg) -> dict:
         if match:
             row["local_item_id"] = match["id"]
             row["local_cover_path"] = dict(match).get("cover_path")
+        if status != "owned":
+            row["publication_label"] = publication_label(b, match, name)
         if status != "owned" and not row.get("local_cover_path") and not cover_url:
             key = hashlib.sha256(json.dumps([name, row["number"], b["title"], b.get("isbn"),
                                              b.get("comparison_isbn")]).encode()).hexdigest()[:24]

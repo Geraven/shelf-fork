@@ -182,7 +182,7 @@ async def series_detail_page(request: Request, name: str, _=Depends(require_role
         # legacy padded name opens its page with its items.
         # Book rows only, as in the check route (#271).
         local = db.execute(
-            f"SELECT id, title, authors, owned, hardcover_book_id, series_position, series_label, cover_path, isbn, isbn10, {book_identity.PROVISIONAL_SQL} AS provisional, "
+            f"SELECT id, title, authors, owned, hardcover_book_id, series_position, series_label, publish_year, cover_path, isbn, isbn10, {book_identity.PROVISIONAL_SQL} AS provisional, "
             f"{lists.WISHLISTED_SQL} AS wishlisted FROM items_live i "
             f"WHERE {_MATCH_SERIES} AND i.media_type IN {_BOOK_FAMILY_IN}",
             (name, *BOOK_FAMILY_TYPES),
@@ -229,7 +229,7 @@ async def series_detail_page(request: Request, name: str, _=Depends(require_role
             "stored": stored,
             "bib": profile, "revision": bib.version(profile), "reference_rows": profile["books"]
             if profile["books"] is not None else (cached or []),
-            "today": bib.date.today().isoformat(), "states": bib.STATES, "goals": bib.GOALS,
+            "publication_label": series_completeness.publication_label, "today": bib.date.today().isoformat(), "states": bib.STATES, "goals": bib.GOALS,
             "modes": bib.MODES, "kinds": bib.KINDS, "number_of": bib.series_number.for_row,
             "can_discover": series_names.key(name) in bib.CYCLES or "attempt" in profile or "custom" in profile,
             "has_hardcover": has_hardcover,
@@ -259,7 +259,7 @@ async def refresh_reference(name, online, *, background=False):
         cfg = buy_links.configured(db) if on else None
         # Only the book family has a bibliographic reference list.
         local = db.execute(
-            f"SELECT id, title, authors, owned, hardcover_book_id, series_position, series_label, cover_path, media_type, language, isbn, isbn10, {book_identity.PROVISIONAL_SQL} AS provisional, "
+            f"SELECT id, title, authors, owned, hardcover_book_id, series_position, series_label, publish_year, cover_path, media_type, language, isbn, isbn10, {book_identity.PROVISIONAL_SQL} AS provisional, "
             "EXISTS (SELECT 1 FROM item_tags it JOIN tags_live t ON t.id = it.tag_id "
             "WHERE it.item_id = i.id AND LOWER(t.name) IN ('bd', 'comic', 'comics', 'manga', 'mangas')) AS comic_tag, "
             f"{lists.WISHLISTED_SQL} AS wishlisted FROM items_live i "

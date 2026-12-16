@@ -212,6 +212,7 @@
                     </a>
                     <span class="volume-position">{{ (item|series_number) or item.title }}</span>
                     <span class="volume-legend">{{ _('Owned') if item.owned else _('On wishlist') if item.wishlisted else _('Missing') }}</span>
+                    {% if not item.owned and item.publish_year and not item.provisional %}<span class="volume-legend">{{ item.publish_year }}</span>{% endif %}
                 </li>
                 {% endfor %}
             </ol>
@@ -282,6 +283,7 @@
                             <span class="sr-only" x-text="b.title"></span>
                             <span x-show="b.status === 'owned'" class="volume-legend" data-testid="series-book-owned">{{ _('Owned') }}</span>
                             <span x-show="b.status !== 'owned'" class="volume-legend">{{ _('To buy') }}</span>
+                            <span class="volume-legend" x-show="b.publication_label" x-text="b.publication_label || ''"></span>
                         </li>
                     </template>
                 </ol>
@@ -299,6 +301,7 @@
                                 <span x-show="!volumeImage(b)" class="volume-cover volume-placeholder" x-text="b.title"></span>
                             </button>
                             <p class="library-purchase-title" x-text="b.title"></p>
+                            <p class="library-count" x-show="b.status !== 'owned'" x-text="b.publication_label ? 'Parution · ' + b.publication_label : 'Parution inconnue'"></p>
                             <p class="library-count" x-show="b.number" x-text="'#' + b.number"></p>
                             <span x-show="b.status === 'wishlist'" class="text-xs text-shelf-warning" data-testid="series-book-wishlist">{{ _('On wishlist') }}</span>
                             <span x-show="b.status === 'missing'" class="text-xs text-shelf-error" data-testid="series-book-missing">{{ _('To buy') }}</span>
@@ -307,6 +310,7 @@
                             <div class="flex min-w-0 flex-1 basis-48 items-center gap-2">
                                 <span class="text-shelf-text truncate" x-text="b.title"></span>
                                 <span class="text-shelf-muted text-xs truncate" x-text="b.authors || ''"></span>
+                                <span class="text-xs" x-show="b.publication_label" x-text="b.publication_label || ''"></span>
                             </div>
                             {% endif %}
                             <div x-show="b.status === 'missing'" class="ml-auto flex flex-wrap items-center gap-2">
@@ -360,6 +364,7 @@
                         <span x-show="volumeDetail.status === 'wishlist'">{{ _('On wishlist') }}</span>
                         <span x-show="volumeDetail.status === 'missing'">{{ _('To buy') }}</span>
                     </p>
+                    <p class="library-meta" x-show="volumeDetail.status !== 'owned'" x-text="volumeDetail.publication_label ? 'Parution · ' + volumeDetail.publication_label : 'Parution inconnue'"></p>
                     <p class="library-meta" x-show="volumeDetail.authors" x-text="volumeDetail.authors"></p>
                 </div>
             </template>

@@ -7,7 +7,7 @@ The automatic catalogue lookup still serves series outside these references.
 from datetime import date
 
 from app.config import BOOK_MEDIA_TYPES
-from app.services import isbn, lists
+from app.services import book_identity, isbn, lists
 from app.services.series_reference import title_key
 
 GEMMELL = "https://www.bragelonne.fr/blog/les-univers-de-david-gemmell/"
@@ -261,7 +261,8 @@ def unassigned_volumes(db):
     placeholders = ", ".join("?" for _ in BOOK_MEDIA_TYPES)
     return db.execute(
         "SELECT i.id, i.title, i.authors, i.owned, i.hardcover_book_id, i.series_position, "
-        "i.series_label, i.cover_path, "
+        "i.series_label, i.cover_path, i.publish_year, "
+        f"{book_identity.PROVISIONAL_SQL} AS provisional, "
         f"{lists.WISHLISTED_SQL} AS wishlisted FROM items_live i "
         "WHERE COALESCE(TRIM(i.series_name), '') = '' "
         f"AND i.media_type IN ({placeholders})",

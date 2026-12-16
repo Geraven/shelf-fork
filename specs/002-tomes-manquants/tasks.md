@@ -21,3 +21,5 @@
 - [x] T009 Reconnaître la collection Nomad, tester les deux éditions de Blackest Night, les erreurs réseau et les conflits de collection. Validation sur 174 tests ciblés.
 
 - [x] T010 Étendre le contrôle aux autres collections, tester le refus des éditions mixtes, les titres traduits, les liens annuels et les lacunes du catalogue BnF.
+
+- [x] T011 Afficher la parution des tomes non possédés. Tester les dates partielles, les éditions, les souhaits, le CSV et les deux vues.

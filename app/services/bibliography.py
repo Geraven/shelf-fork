@@ -88,7 +88,7 @@ def holdings(db, books, local, unassigned):
     known = {r["id"] for r in extra}
     params = tuple(BOOK_MEDIA_TYPES)
     rows = db.execute(
-        f"SELECT i.id,i.title,i.authors,i.owned,i.isbn,i.isbn10,i.hardcover_book_id,i.cover_path,"
+        f"SELECT i.id,i.title,i.authors,i.owned,i.isbn,i.isbn10,i.hardcover_book_id,i.publish_year,i.cover_path,"
         f"i.series_position,i.series_label,{lists.WISHLISTED_SQL} AS wishlisted "
         f"FROM items_live i WHERE i.media_type IN ({','.join('?' for _ in params)}) "
         f"AND i.isbn IN ({','.join('?' for _ in codes)}) AND NOT ({book_identity.PROVISIONAL_SQL})",
@@ -135,6 +135,7 @@ def _validate_book(form, previous):
              author_key=previous.get("author_key", ""), verified=date.today().isoformat())
     b.pop("comparison_isbn", None)
     b.pop("year", None)
+    b.pop("on_sale_date", None)
     b["isbn"] = pair[0] if pair else None
     return b
 

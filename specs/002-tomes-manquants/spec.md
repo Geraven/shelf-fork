@@ -24,3 +24,7 @@ Rafraîchir les séries en arrière-plan après ajout, chaque semaine et sur dem
 Pour Urban Comics, reconnaître les éditions classiques et Nomad, y compris depuis un tome isolé. Vérifier les ISBN locaux confirmés et suivre uniquement les liens de la collection retenue. Distinguer une autre édition d’un site indisponible en cas d’échec.
 
 Les séries annuelles, les collections retirées du catalogue et les séries dérivées doivent conserver leur numérotation propre. Une liste BnF trouée ou plus courte que les rangs possédés ne doit pas servir de total.
+
+### Parution des tomes non possédés
+
+Afficher la parution dans la série, le détail et « À acheter », y compris pour les souhaits. Respecter la précision connue (jour, mois ou année). Si elle manque, afficher « Parution inconnue » dans le détail. Les dates complémentaires ne changent ni le rapprochement ni les achats proposés.

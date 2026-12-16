@@ -69,6 +69,7 @@ def _catalogued_volumes(root, name):
                      if (pair := canonical_isbn_pair(field.get("a")))}
             yield authority, position, {
                 **({"isbn": next(iter(codes))} if len(codes) == 1 else {}),
+                **({"year": years[0]} if len(set(years)) == 1 else {}),
                 "title": title, "authors": "",
                 "hardcover_book_id": None, "series_position": position, "source": "bnf",
             }
@@ -233,6 +234,9 @@ def _gcd_issue(issue):
     return {
         "title": label.strip(), "authors": "", "hardcover_book_id": None,
         "series_position": int(number[1]), "source": "gcd",
+        # key_date is a sorting key, not a verified day of sale.
+        **({"on_sale_date": published} if issue.get("on_sale_date") and isinstance(published, str)
+           and re.fullmatch(r"\d{4}(?:-\d{2}){0,2}", published) else {}),
         "cover_url": issue.get("cover_url"), "isbn": issue.get("isbn"),
     }
 

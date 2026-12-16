@@ -47,6 +47,7 @@
                 {% endif %}
                 <span class="volume-position">{{ volume.number or volume.title }}</span>
                 <span class="volume-legend">{{ _('Owned') if volume.status == 'owned' else _('To buy') }}</span>
+                {% if volume.publication_label %}<span class="volume-legend">{{ volume.publication_label }}</span>{% endif %}
             </li>
             {% endfor %}
         </ol>
@@ -59,6 +60,7 @@
                    {% else %}href="{{ base_path }}/series/{{ card.name|path_segment }}?{{ entry_query }}"{% endif %}>
                     {{ volume_cover(volume) }}
                     <span class="library-purchase-title">{{ volume.title }}</span>
+                    <span class="block library-count">{{ "Parution · " ~ volume.publication_label if volume.publication_label else "Parution inconnue" }}</span>
                     <span class="library-count">{{ '#' ~ volume.number ~ ' · ' if volume.number else '' }}{{ _('To buy') }}</span>
                 </a>
             </li>
