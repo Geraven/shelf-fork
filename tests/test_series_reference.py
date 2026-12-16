@@ -170,3 +170,29 @@ def test_volume_art_is_scoped_and_cached(admin_client, db, monkeypatch):
     fetch.assert_awaited_once()
     assert fetch.call_args.args[0]["title"] == "Le Monde perdu"
     assert "volume-cover?" in admin_client.get("/to-buy").text
+
+
+@pytest.mark.asyncio
+async def test_catalogue_with_gaps_or_truncated_before_local_volume_is_not_a_total(monkeypatch):
+    fetch = AsyncMock()
+    monkeypatch.setattr(series_reference.outbound, "fetch_capped", fetch)
+    local = [dict(title="First Moon", series_position=1), dict(title="Part", series_position=2)]
+    for numbers in [(1,), (1, 2, 4)]:
+        fetch.return_value = _catalogue([("real", n, "First Moon" if n == 1 else "Moon") for n in numbers])
+        assert await series_reference._bnf_books("Moon Saga", local) is None
+
+
+@pytest.mark.asyncio
+async def test_verified_album_fallback_keeps_numbering_and_allows_new_releases(monkeypatch):
+    online = AsyncMock(return_value=None)
+    monkeypatch.setattr(series_reference, "_online_books", online)
+    for name, author, first, total in [("XIII", "Vance", "Le Jour du soleil noir", 30),
+                                      ("Thorgal", "Rosiński", "La Magicienne trahie", 44)]:
+        row = dict(authors=author, title=first, series_position=1)
+        books = await series_reference.get_series_books(name, [row])
+        assert len(books) == total and books[-1]["series_position"] == total
+        assert not await series_reference.get_series_books(name, [dict(row, provisional=True)])
+        assert not await series_reference.get_series_books(name, [dict(row, series_position=2)])
+        online.return_value = books + [dict(title="Next", series_position=total + 1)]
+        assert len(await series_reference.get_series_books(name, [row])) == total + 1
+        online.return_value = None

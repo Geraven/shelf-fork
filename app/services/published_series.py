@@ -7,7 +7,7 @@ The automatic catalogue lookup still serves series outside these references.
 from datetime import date
 
 from app.config import BOOK_MEDIA_TYPES
-from app.services import lists
+from app.services import isbn, lists
 from app.services.series_reference import title_key
 
 GEMMELL = "https://www.bragelonne.fr/blog/les-univers-de-david-gemmell/"
@@ -15,6 +15,29 @@ ENCHAINES = "https://www.glenat.com/auteur/joel-callede/"
 ROSHAR = "https://www.livredepoche.com/livres-series-les-archives-de-roshar/"
 
 _REFERENCES = (
+    ("Les Mondes de Thorgal — Kriss de Valnor", "sente",
+     "https://www.thorgal.com/albums/kriss-de-valnor", (
+        "Je n’oublie rien !", "La Sentence des Walkyries", "Digne d’une reine", "Alliances",
+        "Rouge comme le Raheborg", "L’île des Enfants perdus", "La Montagne du temps", "Le Maître de justice",
+    )),
+    ("Les Mondes de Thorgal — La Jeunesse", "yann",
+     "https://www.thorgal.com/albums/jeunesse-de-thorgal", (
+        "Les Trois Sœurs Minkelsönn", "L’Œil d’Odin", "Runa", "Berserkers", "Slive",
+        "Le Drakkar des glaces", "La Dent bleue", "Les Deux Bâtards", "Les Larmes de Hel", "Sydönia", "Grym",
+    )),
+    ("Légende", "swolfs", "https://www.askell.com/BD/Legende.php", (
+        "L’Enfant loup", {"title": "Ceux des forêts profondes", "aliases": ("Les Forêts profondes",)},
+        "La Grande Battue", "Le Maître des songes", "Hauteterres", "Le Secret des Eïles", "Neiges",
+        "De mains de femmes", "Renouveau", "Révolutions", "Dieux nous garde",
+    )),
+    ("Arthur et les Minimoys", "besson", "https://www.bdfi.net/series/pages/arthur_minimoys.php", (
+        "Arthur et les Minimoys", "Arthur et la cité interdite", "Arthur et la vengeance de Maltazar",
+        "Arthur et la guerre des deux mondes",
+    )),
+    ("Power Games", "clancy", "https://www.albin-michel.fr/power-games-tome-7-9782226186409", (
+        "Politika", "Ruthless.com", "Ronde furtive", "Frappe biologique", "Guerre froide",
+        "Sur le fil du rasoir", "L’heure de vérité",
+    )),
     ("Cycle de Drenaï", "gemmell", GEMMELL, (
         "Légende", "Le Roi sur le seuil", "Waylander", "La Quête des héros perdus",
         "Waylander II : Dans le royaume du loup", "Druss la légende", "La Légende de Marche-Mort",
@@ -117,7 +140,55 @@ def known_series(name, credits):
     return bool(entry and entry[0] in " ".join(credits).split())
 
 
+# Fixed French runs, including out-of-print books without live product pages.
+# Their numbered headings are not aliases for the global duplicate detector.
+_RUNS = {
+    title_key("Geoff Johns présente Green Lantern — Intégrale"): (
+        "https://www.comicsvf.com/fs/22801.php",
+        ("9791026810766", "9791026811152", "9791026812043", "9791026814092",
+         "9791026811985", "9791026818427", "9791026820741")),
+    title_key("New Justice"): ("https://comicsvf.com/fs/20311.php",
+        ("9791026816171", "9791026817611", "9791026818816", "9791026818601")),
+    title_key("Justice League Dark Rebirth"): (
+        "https://www.urban-comics.com/pdf/arcom/ARCOM1ERJUILLET2024URBANCOMICS.pdf#page=2",
+        ("9791026816423", "9791026817079", "9791026818557", "9791026818632")),
+    title_key("Future State Justice League"): ("https://www.comicsvf.com/fs/20963.php",
+        ("9791026821038", "9791026820659")),
+    title_key("Batman, la légende"): ("https://www.urban-comics.com/batman-la-legende-neal-adams-serie/",
+        ("9782365776707", "9791026821434")),
+    title_key("Avengers vs X-Men"): ("https://www.bdbase.fr/editeurs/panini-comics/marvel-pocket",
+        ("9791039126045", "9791039126106")),
+    title_key("Red Rabbit"): ("https://www.albin-michel.fr/red-rabbit-tome-1-9782226141767",
+        ("9782226141767", "9782226141811")),
+    title_key("Rainbow Six"): ("https://www.albin-michel.fr/rainbow-six-tome-2-9782226110619",
+        ("9782226110602", "9782226110619")),
+}
+
+
+def _confirmed_run(name, local, url, codes):
+    confirmed = False
+    for row in local:
+        fields = dict(row)
+        if fields.get("provisional"):
+            continue
+        pair = isbn.stored_isbn_pair(fields.get("isbn"), fields.get("isbn10"))
+        if not pair:
+            continue
+        if pair[0] not in codes or fields.get("series_position") not in (None, codes.index(pair[0]) + 1):
+            return None
+        confirmed = True
+    if not confirmed:
+        return None
+    return [
+        dict(title=f"{name} — tome {n}", series_position=n, isbn=code, hardcover_book_id=None,
+             source="bibliography", reference_url=url, author_key="")
+        for n, code in enumerate(codes, 1)
+    ]
+
+
 def for_series(name, local):
+    if run := _RUNS.get(title_key(name)):
+        return _confirmed_run(name, local, *run)
     entry = _BY_NAME.get(title_key(name))
     if not entry:
         return None

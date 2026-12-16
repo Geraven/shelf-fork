@@ -10,7 +10,7 @@ from xml.etree import ElementTree
 import httpx
 
 from app.services import outbound
-from app.services.isbn import canonical_isbn_pair
+from app.services.isbn import canonical_isbn_pair, stored_isbn_pair
 
 BNF_URL = "https://catalogue.bnf.fr/api/SRU"
 GCD_URL = "https://www.comics.org/api/v2/"
@@ -91,16 +91,29 @@ def select_volumes(rows, local):
     for authority, number, book in rows:
         groups[authority].setdefault(number, book)
 
+    # A subtitle or a translated heading can differ across catalogues.
+    # An ISBN can identify a run only at a compatible position.
+    confirmed = {}
+    for item in local:
+        fields = dict(item)
+        if not fields.get("provisional"):
+            pair = stored_isbn_pair(fields.get("isbn"), fields.get("isbn10"))
+            if pair:
+                confirmed.setdefault(pair[0], set()).add(fields.get("series_position"))
+
     def score(books):
-        return sum(
+        exact = sum(1 for n, book in books.items()
+                    if confirmed.get(book.get("isbn"), set()) & {None, n})
+        titles = sum(
             _same_title(books[pos]["title"], item["title"])
             if (pos := item["series_position"]) in books
             else pos is None and any(_same_title(book["title"], item["title"]) for book in books.values())
             for item in local
         )
+        return exact, titles
 
     ranked = sorted(groups.values(), key=lambda group: (score(group), len(group)), reverse=True)
-    if not ranked or not score(ranked[0]):
+    if not ranked or not any(score(ranked[0])):
         return None
     known = dict(ranked[0])
     for candidate in ranked[1:]:
@@ -143,7 +156,13 @@ async def _bnf_books(name, local):
                     records.extend(_catalogued_volumes(root, title))
                     if (page + 1) * PAGE_SIZE >= int(count):
                         if books := select_volumes(records, local):
-                            return books
+                            # A catalogue can skip whole blocks of a cycle (Drizzt)
+                            # or end before a part already shelved locally.
+                            positions = {b["series_position"] for b in books}
+                            last = max(positions)
+                            if (len(positions - {0}) == last
+                                    and not any((row["series_position"] or 0) > last for row in local)):
+                                return books
                         break
     except (httpx.HTTPError, ElementTree.ParseError):
         return None
@@ -242,7 +261,64 @@ async def _within_budget(coro):
         return None
 
 
+# Numbered albums only. Dargaud lists two versions of XIII 13.
+# Keep querying live catalogues so later releases can supersede these lists.
+_ALBUMS = {
+    "xiii": ("vance", "https://www.dargaud.com/bd/xiii/xiii", (
+        "Le Jour du soleil noir", "Là où va l’Indien…", "Toutes les larmes de l’enfer",
+        "SPADS", "Rouge total", "Le Dossier Jason Fly", "La Nuit du 3 août", "Treize contre un",
+        "Pour Maria", "El Cascador", "Trois montres d’argent", "Le Jugement", "XIII Mystery — L’Enquête",
+        "Secret défense", "Lâchez les chiens !", "Opération Montecristo", "L’Or de Maximilien",
+        "La Version irlandaise", "Le Dernier Round", "Le Jour du Mayflower", "L’Appât",
+        "Retour à Greenfalls", "Le Message du martyr", "L’Héritage de Jason Mac Lane", "XIII History",
+        "2 132 mètres", "Mémoire rechargée", "Cuba, où tout a commencé", "Moscow — Spaso House", "So help me God!",
+    )),
+    # https://www.thorgal.com/albums/thorgal plus the publisher's release of volume 44.
+    "thorgal": ("rosinski", "https://www.lelombard.com/actualite/actualites/thorgal-44-yggdrasil-nicolas-jarry-fred-vignaux", (
+        "La Magicienne trahie", "L’Île des mers gelées", "Les Trois Vieillards du pays d’Aran",
+        "La Galère noire", "Au-delà des ombres", "La Chute de Brek Zarith", "L’Enfant des étoiles",
+        "Alinoë", "Les Archers", "Le Pays Qâ", "Les Yeux de Tanatloc", "La Cité du dieu perdu",
+        "Entre terre et lumière", "Aaricia", "Le Maître des montagnes", "Louve", "La Gardienne des clés",
+        "L’Épée-soleil", "La Forteresse invisible", "La Marque des bannis", "La Couronne d’Ogotaï",
+        "Géants", "La Cage", "Arachnéa", "Le Mal bleu", "Le Royaume sous le sable", "Le Barbare",
+        "Kriss de Valnor", "Le Sacrifice", "Moi, Jolan", "Le Bouclier de Thor", "La Bataille d’Asgard",
+        "Le Bateau-Sabre", "Kah-Aniel", "Le Feu écarlate", "Aniel", "L’Ermite de Skellingar",
+        "La Selkie", "Neokóra", "Tupilaks", "Mille yeux", "Özurr le Varègue",
+        "La vengeance de la déesse Skædhi", "Yggdrasil",
+    )),
+}
+
+
+def _album_fallback(name, local):
+    entry = _ALBUMS.get(title_key(name))
+    if not entry:
+        return None
+    artist, url, titles = entry
+    matched = False
+    for item in local:
+        fields = dict(item)
+        n = fields.get("series_position")
+        if not n or fields.get("provisional"):
+            continue
+        if n != int(n) or not 1 <= n <= len(titles) or not _same_title(titles[int(n) - 1], item["title"]):
+            return None
+        matched |= artist in title_key(fields.get("authors") or "").split()
+    if matched:
+        return [dict(title=title, series_position=i, source="bibliography", author_key=artist,
+                     reference_url=url, hardcover_book_id=None)
+                for i, title in enumerate(titles, 1)]
+    return None
+
+
 async def get_series_books(name, local, *, include_comics=False, diagnostics=None):
+    fallback = _album_fallback(name, local)
+    books = await _online_books(name, local, include_comics=include_comics, diagnostics=diagnostics)
+    if fallback and len(fallback) > len(books or ()):
+        return fallback
+    return books
+
+
+async def _online_books(name, local, *, include_comics=False, diagnostics=None):
     """Prefer a confirmed longer comic run when both sources agree."""
     from app.services import urban_comics
     try:

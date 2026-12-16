@@ -22,3 +22,5 @@
 Rafraîchir les séries en arrière-plan après ajout, chaque semaine et sur demande dans les paramètres. Compter les tomes français déjà parus, hors variantes.
 
 Pour Urban Comics, reconnaître les éditions classiques et Nomad, y compris depuis un tome isolé. Vérifier les ISBN locaux confirmés et suivre uniquement les liens de la collection retenue. Distinguer une autre édition d’un site indisponible en cas d’échec.
+
+Les séries annuelles, les collections retirées du catalogue et les séries dérivées doivent conserver leur numérotation propre. Une liste BnF trouée ou plus courte que les rangs possédés ne doit pas servir de total.

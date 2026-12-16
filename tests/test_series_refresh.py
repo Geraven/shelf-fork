@@ -118,3 +118,41 @@ def test_nomad_check_saves_verified_volumes_and_preserves_cache_on_failure(admin
     monkeypatch.setattr(urban_comics.outbound, "fetch_capped", classic_only)
     assert "another edition" in check()["message"]
     assert db.execute("SELECT hc_books FROM series_meta_live").fetchone()[0] == saved
+
+
+def test_confirmed_edition_overrides_translated_heading_but_not_provisional():
+    row = dict(title="Traduction", isbn=NOMAD[0], series_position=1)
+    volumes = [("A", 1, dict(title="Original", isbn=NOMAD[0])),
+               ("B", 1, dict(title="Traduction", isbn=CLASSIC[0]))]
+    assert series_reference.select_volumes(volumes, [row]) == [volumes[0][2]]
+    row["provisional"] = True
+    assert series_reference.select_volumes(volumes, [row]) == [volumes[1][2]]
+
+
+def test_archived_runs_require_confirmed_consistent_codes():
+    from app.services import published_series
+    for name, (_, codes) in published_series._RUNS.items():
+        for n, code in enumerate(codes, 1):
+            row = dict(isbn=code, series_position=n)
+            books = published_series.for_series(name, [row])
+            assert [book["isbn"] for book in books] == list(codes)
+            assert not published_series.for_series(name, [dict(row, provisional=True)])
+            assert not published_series.for_series(name, [dict(row, series_position=n + 1)])
+            assert not published_series.for_series(name, [row, dict(row, isbn=NOMAD[0])])
+
+
+async def test_nomad_annual_links(monkeypatch):
+    codes = {"un": "9791026856207", "deux": "9791026856252"}
+
+    async def read(client, url, **kwargs):
+        if "-annee-" not in url:
+            return httpx.Response(404), b""
+        root, year = url.rstrip("/").rsplit("-", 1)
+        page = f"<h1>Urban Comics Nomad : Injustice Année {year}</h1>"
+        page += f"Date de sortie :</b> 25 août 2023 EAN :</b> {codes[year]}"
+        page += "".join(f'href="{root}-{y}/"' for y in codes)
+        return httpx.Response(200), page.encode()
+
+    monkeypatch.setattr(urban_comics.outbound, "fetch_capped", read)
+    books = await urban_comics.published("Injustice", [dict(isbn=codes["deux"], series_position=2)])
+    assert [book["isbn"] for book in books] == list(codes.values())

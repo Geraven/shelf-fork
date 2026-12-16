@@ -25,3 +25,5 @@ Rapprocher le catalogue et les achats avec la même liste de publications. Fourn
 File en mémoire par bibliothèque, un contrôle à la fois, sans écriture de résultats identiques. Vérifier la série Urban Comics par ISBN local, numéro et date éditeur. Source https://www.urban-comics.com/absolute-superman-tome-3/
 
 Comparer les pages classiques et préfixées Urban Comics Nomad dans le même délai. Garder les contrôles du titre, du numéro, de la date, de la continuité et des ISBN. Vérification avec https://www.urban-comics.com/urban-comics-nomad-blackest-night-tome-1/ et https://www.urban-comics.com/urban-comics-nomad-blackest-night-tome-2/
+
+Privilégier les ISBN confirmés au rang compatible avant les titres. Vérifier les liens « Année » chez Urban. Pour les tirages archivés, contrôler les ISBN de la collection sans ajouter de titres génériques au rapprochement des doublons. Conserver les URL des sources dans published_series.py.

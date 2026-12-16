@@ -19,3 +19,5 @@
 - [x] T008 Vérifier les éditions Urban Comics et le rafraîchissement automatique et manuel avec progression et conservation des résultats.
 
 - [x] T009 Reconnaître la collection Nomad, tester les deux éditions de Blackest Night, les erreurs réseau et les conflits de collection. Validation sur 174 tests ciblés.
+
+- [x] T010 Étendre le contrôle aux autres collections, tester le refus des éditions mixtes, les titres traduits, les liens annuels et les lacunes du catalogue BnF.
