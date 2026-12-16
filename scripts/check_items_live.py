@@ -233,7 +233,7 @@ ALLOWLIST: dict[str, dict[str, int]] = {
         # ride-along G105 exists to catch.
         # [class 2: predicts this household's UNIQUE; names no other household's row]
         # [visibility: sees-all, probe]
-        "SELECT id, title FROM items "
+        "SELECT id, title, {book_identity.PROVISIONAL_SQL} AS provisional FROM items i "
         "WHERE isbn = ? AND media_type = ? AND deleted_at IS NOT NULL "
         "AND household_id = (SELECT household_id FROM temp._scope) LIMIT 1": 1,
         # [class 2: predicts this household's UNIQUE; names no other household's row]
@@ -493,14 +493,17 @@ ALLOWLIST: dict[str, dict[str, int]] = {
         # live row matches (claude-R4, "live wins").
         # [class 2: predicts this household's UNIQUE; names no other household's row]
         # [visibility: sees-all, gated]
-        "SELECT id, deleted_at FROM items WHERE media_type = ? AND isbn IN (?, ?) "
+        "SELECT id, title, deleted_at, series_position, series_label FROM items WHERE media_type = ? AND isbn IN (?, ?) "
         "AND household_id = (SELECT household_id FROM temp._scope) ORDER BY deleted_at IS NOT NULL, id LIMIT 1": 1,
         # [class 1: this household's row the view hides]
         # [visibility: sees-all, gated]
-        "SELECT id, deleted_at FROM items WHERE TRIM(title) = TRIM(?) COLLATE NOCASE AND "
+        # Multiple candidates are compared by edition and series part in Python.
+        "SELECT id, deleted_at, title, series_name, series_position, series_label, isbn, isbn10 "
+        "FROM items WHERE TRIM(title) = TRIM(?) COLLATE NOCASE AND "
         "TRIM(COALESCE(authors, '')) = TRIM(?) COLLATE NOCASE AND media_type = ? AND "
-        "(isbn IS NULL OR isbn = '') AND household_id = (SELECT household_id FROM temp._scope) "
-        "ORDER BY deleted_at IS NOT NULL, id LIMIT 1": 1,
+        "(? OR (COALESCE(isbn, '') = '' AND COALESCE(isbn10, '') = '')) "
+        "AND household_id = (SELECT household_id FROM temp._scope) "
+        "ORDER BY deleted_at IS NOT NULL, id": 1,
         # CSV dedup on UPC — predicts this household's
         # UNIQUE(household_id, upc, media_type) (idx_items_upc_type), which a trashed row still holds (G107).
         # [class 2: predicts this household's UNIQUE; names no other household's row]

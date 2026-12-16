@@ -35,7 +35,7 @@ _URL_ATTRS = {"href", "action", "src", "hx-get", "hx-post", "hx-put", "hx-patch"
 # - abs_sync: its item-page links point at the ABS server (external URLs)
 #   and its Settings controls start their requests from JS; T2 and T5 pin
 #   them by data-testid instead.
-# - store, music, periodicals, shelf_fill, intake: nothing in a page body
+# - music, periodicals, shelf_fill, intake: nothing in a page body
 #   that stays on reaches their gated routes. They appear only as nav tabs,
 #   which nav.visible_tabs filters and the negative half still reads. Photo
 #   Intake's and Discogs' Settings cards are configuration only.
@@ -49,6 +49,7 @@ SWEPT = frozenset({
     "komga",      # item page komga-item.js (client)
     "lending",    # item page check-in form, Settings borrower forms
     "romm",       # Browse card action, item page romm-item.js (client)
+    "store",      # library sidebar /store?check=1 for book checks
     "series",     # item page /series link, Home's Series card
     "share",      # Settings create/revoke forms, /share/{token} Open link
     "stats",      # Home's Statistics button and card
