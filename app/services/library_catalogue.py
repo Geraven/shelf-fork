@@ -4,7 +4,7 @@ from unicodedata import combining, normalize
 
 from app import browse_filters
 from app.config import BOOK_MEDIA_TYPES
-from app.services import book_identity, lists, published_series, series_completeness, series_names, series_number
+from app.services import bibliography as bib, book_identity, lists, published_series, series_completeness, series_names, series_number
 
 
 SORT_FIELDS = ("title", "authors", "publish_year")
@@ -62,6 +62,7 @@ def catalogue(db, filters, query, *, group_series):
         key = series_names.key(item["series_name"] or "") if group_series else ""
         grouped[key or item["id"]].append(item)
     references = _reference_lists(db) if group_series else {}
+    profiles = bib.profiles(db) if group_series else {}
     unassigned = published_series.unassigned_volumes(db) if group_series else []
 
     query = search_text(query)
@@ -79,8 +80,8 @@ def catalogue(db, filters, query, *, group_series):
         first = volumes[0]
         cover = next((item["cover_path"] for item in volumes if item["cover_path"]), None)
         authors = next((item["authors"] for item in volumes if item["authors"]), None)
-        bibliography = published_series.for_series(first["series_name"], volumes)
-        books = published_series.released(bibliography or references.get(key))
+        profile = bib.profile(first["series_name"], volumes, profiles, references.get(key))
+        books = bib.selected(profile) if profile["managed"] else published_series.released(references.get(key))
         years = [
             year for year in (item["publish_year"] for item in volumes) if isinstance(year, int) and year > 0
         ]
@@ -88,7 +89,7 @@ def catalogue(db, filters, query, *, group_series):
         owned = _owned_count(volumes)
         if books:
             # Compare the same set of volumes on both sides of the counter.
-            holdings = published_series.include_unassigned(books, volumes, unassigned) if bibliography else volumes
+            holdings = bib.holdings(db, books, volumes, unassigned)
             owned = series_completeness.classify(books, holdings).count("owned")
         entries.append({
             **first, "title": first["series_name"].strip(" "), "series": first["series_name"].strip(" "),
@@ -102,6 +103,7 @@ def acquisitions(db, series_entries, query="", *, include_closed=False):
     query = search_text(query)
     references = _reference_lists(db)
     unassigned = published_series.unassigned_volumes(db)
+    profiles = bib.profiles(db)
     cards = []
     for series in series_entries:
         if series.get("purchases_closed") and not include_closed:
@@ -109,10 +111,10 @@ def acquisitions(db, series_entries, query="", *, include_closed=False):
         local = [item for item in series["items"] if item["media_type"] in BOOK_MEDIA_TYPES]
         if not local:
             continue
-        bibliography = published_series.for_series(series["name"], local)
-        books = published_series.released(bibliography or references.get(series_names.key(series["name"])))
-        if bibliography:
-            local = published_series.include_unassigned(books, local, unassigned)
+        cached = references.get(series_names.key(series["name"]))
+        profile = bib.profile(series["name"], local, profiles, cached)
+        books = bib.selected(profile) if profile["managed"] else published_series.released(cached)
+        local = bib.holdings(db, books, local, unassigned)
         result = series_completeness.build_result(series["name"], books or [], local, None)
         volumes = result["books"] + result.get("local_volumes", [])
         volumes.sort(key=lambda b: series_number.sort_key(

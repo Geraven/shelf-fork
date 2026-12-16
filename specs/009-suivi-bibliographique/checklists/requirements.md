@@ -1,0 +1,2 @@
+- [x] Objectifs et rôles définis
+- [x] Résultats contrôlables et cas limites couverts

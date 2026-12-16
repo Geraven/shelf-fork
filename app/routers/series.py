@@ -17,7 +17,7 @@ from app.features import feature_enabled, require_feature
 from app.config import BOOK_MEDIA_TYPES
 from app.database import gc_orphaned_series_meta, get_db, get_setting
 from app.routers import items_common
-from app.services import book_identity, cover_cache, lists
+from app.services import book_identity, cover_cache, lists, bibliography as bib
 from app.services import buy_links, hardcover, published_series, series_completeness, series_names, series_reference
 from app.services.series_list import find_gaps, series_list  # noqa: F401  find_gaps re-exported: pages.py:28, tests/test_series.py:8
 
@@ -105,16 +105,22 @@ async def series_page(request: Request, q: str = "", _=Depends(require_role("vie
     state = {key: value for key, value in {"book_group": group, "completion": completion}.items() if value}
     links = {key: urlencode({k: v for k, v in {**state, "q": q, "book_group": key}.items() if v})
              for key in ("", *browse_filters.BOOK_GROUPS)}
+    notices = []
     unassigned_total = 0
     unassigned_items: list[dict] = []
     with get_db() as db:
         series = series_list(db, q=q or None, book_group=group)
+        profiles = bib.profiles(db)
         ungrouped = published_series.unassigned_volumes(db)
         for entry in series:
             volumes = [item for item in entry["items"] if item["media_type"] in BOOK_MEDIA_TYPES]
-            reference = published_series.released(published_series.for_series(entry["name"], volumes))
-            if reference:
-                holdings = published_series.include_unassigned(reference, volumes, ungrouped)
+            profile = bib.profile(entry["name"], volumes, profiles)
+            notices.extend((entry["name"], label, title) for label, title in bib.notices(profile))
+            reference = bib.selected(profile)
+            if reference == []:
+                entry.update(hc_total=None, hc_missing=None, hc_checked_at=None, reference_source="")
+            elif reference:
+                holdings = bib.holdings(db, reference, volumes, ungrouped)
                 owned = series_completeness.classify(reference, holdings).count("owned")
                 entry.update(owned_count=owned, hc_total=len(reference), hc_missing=len(reference) - owned,
                              hc_checked_at=None, reference_source="bibliography")
@@ -137,7 +143,7 @@ async def series_page(request: Request, q: str = "", _=Depends(require_role("vie
     return templates.TemplateResponse(
         request, "series.html",
         {
-            "series_list": series,
+            "series_list": series, "notices": notices,
             "series_names": all_series_names,
             "q": q,
             "group": group,
@@ -191,10 +197,13 @@ async def series_detail_page(request: Request, name: str, _=Depends(require_role
         cfg = buy_links.configured(db) if feature_enabled("buy_links") else None
 
         cached = series_completeness.parse_stored_books(row["hc_books"]) if row is not None and row["hc_books"] else None
-        bibliography = published_series.for_series(entry["name"], local)
-        books = published_series.released(bibliography or cached)
-        if bibliography:
-            local = published_series.include_unassigned(books, local, published_series.unassigned_volumes(db))
+        profile = bib.profile(entry["name"], local, bib.profiles(db), cached)
+        books = bib.selected(profile) if profile["managed"] else published_series.released(cached)
+        if profile["managed"] and not books:
+            entry.update(hc_total=None, hc_missing=None, hc_checked_at=None, reference_source="")
+            books = None
+        if books:
+            local = bib.holdings(db, books, local, published_series.unassigned_volumes(db))
     stored = _series_result(entry["name"], books, local, cfg) if books is not None else None
 
     origin = request.query_params.get("from", "")
@@ -218,6 +227,11 @@ async def series_detail_page(request: Request, name: str, _=Depends(require_role
             "series_author": next((item["authors"] for item in summary_items if item["authors"]), None),
             "series_year": min(years) if years else None,
             "stored": stored,
+            "bib": profile, "revision": bib.version(profile), "reference_rows": profile["books"]
+            if profile["books"] is not None else (cached or []),
+            "today": bib.date.today().isoformat(), "states": bib.STATES, "goals": bib.GOALS,
+            "modes": bib.MODES, "kinds": bib.KINDS, "number_of": bib.series_number.for_row,
+            "can_discover": series_names.key(name) in bib.CYCLES or "attempt" in profile or "custom" in profile,
             "has_hardcover": has_hardcover,
             "radar_on": feature_enabled("release_radar") and feature_enabled("hardcover"),
             "series_names": all_series_names,
@@ -265,10 +279,12 @@ async def refresh_reference(name, online, *, background=False):
             return JSONResponse({"ok": False, "message": i18n.gettext(
                 "Only a series with a book in it can be checked on Hardcover.")},
                 status_code=409)
-        bibliography = published_series.for_series(name, local)
-        if bibliography:
-            books = published_series.released(bibliography)
-            local = published_series.include_unassigned(books, local, published_series.unassigned_volumes(db))
+        profile = bib.profile(name, local, bib.profiles(db))
+        if profile["managed"]:
+            books = bib.selected(profile)
+            if not books and not background:
+                return {"ok": False, "message": "Aucun tome français publié dans cet objectif."}
+            local = bib.holdings(db, books, local, published_series.unassigned_volumes(db))
             return _series_result(name, books, local, cfg)
 
     if online and not local:
@@ -422,6 +438,7 @@ _META_GROUPS = (
     ("hc_checked_at", "hc_total", "hc_missing", "hc_books"),
     ("complete",),
     ("purchases_closed",),
+    ("bibliography",),
 )
 
 
@@ -541,7 +558,7 @@ def _gc_empty_series_meta(db, name: str) -> None:
         "AND household_id = (SELECT household_id FROM temp._scope) "
         "AND description IS NULL AND complete IS NULL AND purchases_closed IS NULL "
         "AND hc_total IS NULL AND hc_missing IS NULL AND hc_checked_at IS NULL "
-        "AND hc_books IS NULL",
+        "AND hc_books IS NULL AND bibliography IS NULL",
         (name,),
     )
 
@@ -823,7 +840,7 @@ async def rename_series(name: str, new_name: str = Form(""),
             (new_name,),
         ).fetchone())
         src_meta = db.execute(
-            "SELECT description, source, complete, purchases_closed, hc_total, hc_missing, hc_checked_at, "
+            "SELECT description, source, complete, purchases_closed, bibliography, hc_total, hc_missing, hc_checked_at, "
             f"hc_books FROM series_meta_live WHERE {_MATCH_META}",
             (name,),
         ).fetchone()
@@ -832,7 +849,7 @@ async def rename_series(name: str, new_name: str = Form(""),
         # destination's own (codex-R3).
         _fold_padded_meta(db, new_name)
         dst_meta = db.execute(
-            "SELECT description, complete, purchases_closed, hc_total, hc_missing, hc_checked_at "
+            "SELECT description, complete, purchases_closed, bibliography, hc_total, hc_missing, hc_checked_at "
             f"FROM series_meta_live WHERE {_MATCH_META}",
             (new_name,),
         ).fetchone()
@@ -860,6 +877,9 @@ async def rename_series(name: str, new_name: str = Form(""),
         if src_meta and src_meta["purchases_closed"] is not None and (
                 not dst_meta or dst_meta["purchases_closed"] is None):
             _set_purchases_closed(db, new_name, src_meta["purchases_closed"])
+
+        if src_meta and src_meta["bibliography"] and not (dst_meta and dst_meta["bibliography"]):
+            bib.save(db, new_name, json.loads(src_meta["bibliography"]))
 
         # Completeness override: the destination's own flag wins when it has one.
         if src_meta and src_meta["complete"] is not None and (
@@ -1005,3 +1025,35 @@ async def volume_cover(name: str, key: str, _=Depends(require_role("viewer")),
     if not data:
         return Response(status_code=404, headers={"Cache-Control": "private, max-age=300"})
     return Response(data, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=3600"})
+
+
+@router.post("/api/series/reference")
+async def update_reference(request: Request, name: str = Form(...), _=Depends(require_role("editor")),
+                           __=Depends(require_feature("series"))):
+    from app.services import series_discovery
+    name = name.strip()
+    if not name or len(name) > MAX_SERIES_NAME:
+        raise HTTPException(400)
+    form = await request.form()
+    with get_db() as db:
+        db.execute("BEGIN IMMEDIATE")
+        row = db.execute(f"SELECT hc_books FROM series_meta_live WHERE {_MATCH_META}", (name,)).fetchone()
+        cached = series_completeness.parse_stored_books(row["hc_books"]) if row and row["hc_books"] else []
+        p = series_discovery.current(db, name, cached)
+        if not p:
+            raise HTTPException(404)
+        if form.get("action") != "discover":
+            try:
+                data = bib.change(p, form, cached)
+            except HTTPException as error:
+                if request.headers.get("HX-Request") != "true":
+                    raise
+                return Response(status_code=200, headers={
+                    "HX-Trigger": items_common._toast_header(error.detail, "error")})
+            data["custom"] = True
+            if form.get("action") == "settings":
+                _set_purchases_closed(db, name, int(form.get("closed") == "1"))
+            bib.save(db, name, data)
+            return Response(status_code=200, headers={"HX-Refresh": "true"})
+    await series_discovery.check(name, manual=True)
+    return Response(status_code=200, headers={"HX-Refresh": "true"})

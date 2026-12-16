@@ -26,7 +26,7 @@
          data-hc-missing="{{ s.hc_missing if s.hc_missing is not none else '' }}"
          data-hc-checked-at="{{ s.hc_checked_at or '' }}"
          data-reference-source="{{ stored.source|default('hardcover') if has_stored else s.reference_source }}"
-         data-auto-check="{{ '1' if on_page and s.book_family and (not has_stored or stored.source != 'bibliography') else '' }}"
+         data-auto-check="{{ '1' if on_page and s.book_family and not (bib is defined and bib.managed) and (not has_stored or stored.source != 'bibliography') else '' }}"
          data-watched="{{ '1' if s.watched else '' }}"
          data-watch-state="{{ s.watch_state }}"
          {#- Single-quoted on purpose: tojson escapes ' < > &, so the JSON

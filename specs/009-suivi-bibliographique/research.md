@@ -1,0 +1,1 @@
+Les entrées 461 de la BnF peuvent sauter des rangs. Les titres alternatifs, les éditions en plusieurs parties et les rééditions exigent une validation humaine. Préférer une référence locale datée et une liste de suggestions distincte. La veille utilise uniquement des fournisseurs fixes.

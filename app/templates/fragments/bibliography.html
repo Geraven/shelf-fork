@@ -1,0 +1,81 @@
+{% set editor = user and user.role in ('admin','editor') %}
+{% set selected_row = request.query_params.get('ref', '') %}
+{% macro hidden(action, index=-1) %}
+<input type="hidden" name="name" value="{{ series.name }}">
+<input type="hidden" name="version" value="{{ revision }}">
+<input type="hidden" name="action" value="{{ action }}">
+<input type="hidden" name="index" value="{{ index }}">
+{% endmacro %}
+{% macro choices(label, key, values, current) %}
+<label>{{ label }}
+<select name="{{ key }}">
+    {% for k, v in values.items() %}<option value="{{ k }}"{% if current == k %} selected{% endif %}>{{ v }}</option>{% endfor %}
+</select></label>
+{% endmacro %}
+{% macro edit_row(b, action, index=-1) %}
+<form class="bib-grid" {% if action != "add" %}id="reference-form"{% endif %} hx-post="{{ base_path }}/api/series/reference" hx-swap="none">
+    {{ hidden(action, index) }}
+    <label>Rang ou partie<input name="number" maxlength="32" required placeholder="8 ou 8a" value="{{ number_of(b) }}"></label>
+    <label>Titre<input name="title" maxlength="240" required value="{{ b.title or '' }}"></label>
+    <label>Titre original<input name="original" maxlength="240" value="{{ b.original or '' }}"></label>
+    <label>Sous-cycle<input name="cycle" maxlength="240" value="{{ b.cycle or '' }}"></label>
+    <label>ISBN de référence<input name="isbn" maxlength="24" value="{{ b.isbn or b.comparison_isbn or '' }}"></label>
+    <label>Parution de cette édition<input name="release_date" type="date" value="{{ b.release_date or '' }}"></label>
+    {{ choices("Édition", "lang", {"fr":"Française", "vo":"VO uniquement"}, b.lang or 'fr') }}
+    {{ choices("Contribution", "kind", kinds, b.kind or 'original') }}
+    <label>Source HTTPS<input name="url" type="url" pattern="https://.+" maxlength="650" value="{{ b.reference_url or '' }}"></label>
+    <button type="submit">{{ "Enregistrer" if action == "edit" else "Valider la référence" }}</button>
+</form>
+{% endmacro %}
+<details class="library-panel bibliography" id="bibliographie"{% if selected_row %} open{% endif %}>
+    <summary>Bibliographie et suivi{% if bib.suggestions %} · {{ bib.suggestions|length }} à vérifier{% endif %}</summary>
+    <p>{{ states[bib.state] }} · {{ goals[bib.goal] }}{% if bib.limit %} {{ bib.limit }}{% endif %} · {{ modes[bib.mode] }}</p>
+    {% if editor %}
+    <form class="bib-grid" hx-post="{{ base_path }}/api/series/reference" hx-swap="none">
+        {{ hidden('settings') }}
+        {{ choices("État éditorial", "state", states, bib.state) }}
+        {{ choices("Objectif", "goal", goals, bib.goal) }}
+        <label>Dernier tome souhaité<input name="limit" type="number" min="1" max="9999" value="{{ bib.limit or '' }}"></label>
+        {{ choices("Actualisation", "mode", modes, bib.mode) }}
+        {{ choices("Achats", "closed", {"0":"Ouverts", "1":"Clôturés"}, "1" if series.purchases_closed else "0") }}
+        <button type="submit">Enregistrer le suivi</button>
+    </form>
+    <p class="bib-note">Les réglages conservent la liste actuelle. La veille automatique interroge les catalogues disponibles tous les 30 jours. Les propositions attendent ta validation.</p>
+    {% endif %}
+    {% if bib.managed %}<p class="bib-note">Les compteurs couvrent les références françaises connues dans ton objectif. Une nouvelle traduction peut compléter cette liste.</p>{% endif %}
+    {% if bib.verified %}<p>Référence vérifiée le {{ bib.verified }}.</p>{% endif %}
+    {% if bib.checked %}<p>Dernière veille le {{ bib.checked }}{% if bib.feeds %} · {{ bib.feeds|join(' et ') }}{% endif %}</p>{% endif %}
+    {% if bib.attempt and not bib.feeds %}<p>Sources indisponibles le {{ bib.attempt }}. Liste conservée.</p>{% endif %}
+    {% if editor and can_discover and bib.mode != 'fixed' %}
+    <form hx-post="{{ base_path }}/api/series/reference" hx-swap="none">{{ hidden("discover") }}<button>Rechercher les nouveautés</button><span class="htmx-indicator"> Recherche en cours…</span></form>
+    {% endif %}
+    {% for prefix, section, rows in [('s','À vérifier',bib.suggestions),('b','Références',reference_rows)] %}
+    {% if rows %}
+    <h3>{{ section }} · {{ rows|length }}</h3>
+    {% for b in rows %}
+    {% set key = prefix ~ loop.index0 %}
+    <div class="bib-line">
+        <div><strong>{{ number_of(b) or '—' }} · {{ b.title }}</strong>
+        <div class="bib-note">
+        {% if b.cycle %}{{ b.cycle }} · {% endif %}{% if b.kind and b.kind != 'original' %}{{ kinds[b.kind] }} · {% endif %}
+        {% if b.lang == 'vo' %}VO uniquement{% elif b.release_date and b.release_date > today %}Annonce française · {{ b.release_date }}{% elif prefix == 's' %}Édition française à confirmer{% else %}Disponible en français{% endif %}
+        {% if b.reference_url and b.reference_url.startswith('https://') %} · <a href="{{ b.reference_url }}" rel="noreferrer">Source</a>{% endif %}
+        {% if b.isbn %} · {{ b.isbn }}{% endif %}
+        {% if b.original and b.original != b.title %}<br>{{ b.original }}{% endif %}
+        </div></div>
+        {% if editor %}<a href="?ref={{ key }}#reference-form">{{ 'Examiner' if prefix == 's' else 'Modifier' }}</a>{% endif %}
+    </div>
+    {% if editor and selected_row == key %}
+        {{ edit_row(b, 'accept' if prefix == 's' else 'edit', loop.index0) }}
+        <form hx-post="{{ base_path }}/api/series/reference" hx-swap="none" hx-confirm="Retirer cette référence sans modifier les livres en collection ?">
+            {{ hidden('ignore' if prefix == 's' else 'remove', loop.index0) }}
+            <button>{{ 'Ignorer cette proposition' if prefix == 's' else 'Retirer de la bibliographie' }}</button>
+        </form>
+    {% endif %}
+    {% endfor %}
+    {% endif %}
+    {% endfor %}
+    {% if editor %}
+    <details><summary>Ajouter une référence</summary>{{ edit_row({}, 'add') }}</details>
+    {% endif %}
+</details>

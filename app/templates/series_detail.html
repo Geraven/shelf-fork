@@ -16,7 +16,7 @@
         {% if series.book_family %}
         <p class="library-count">{% if stored and stored.total %}{{ _('%(owned)s / %(total)s volumes owned', owned=stored.total - stored.missing - stored.wishlisted, total=stored.total) }}{% else %}{{ _('%(n)s owned', n=series.owned_count) }}{% endif %}</p>
         {% endif %}
-        {% if stored and stored.source == 'bibliography' and stored.books %}
+        {% if stored and stored.source == 'bibliography' and stored.books and stored.books[0].reference_url %}
         <a class="library-back" href="{{ stored.books[0].reference_url }}">{{ _('Source') }}</a>
         {% endif %}
     </div>
@@ -25,6 +25,7 @@
 {% set s = series %}
 {% set series_host = 'page' %}
 {% include "fragments/series_card.html" %}
+{% if series.book_family %}{% include "fragments/bibliography.html" %}{% endif %}
 <datalist id="series-names">
     {% for n in series_names %}<option value="{{ n }}"></option>{% endfor %}
 </datalist>

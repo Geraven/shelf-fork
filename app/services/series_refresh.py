@@ -62,15 +62,28 @@ class Queue:
         key, name = self.pending.popitem(last=False)
         self.active = key
         ok = False
+        interval = 604800
         try:
             result = await asyncio.wait_for(refresh_reference(name, True, background=True), timeout=80)
             ok = isinstance(result, dict) and result.get("ok", False)
+            if ok:
+                from app.services import series_discovery
+                # Poll the persisted due date daily for curated lists. The
+                # discovery service makes network calls only when due.
+                from app.services import bibliography
+                with get_db() as db:
+                    tracked = key in bibliography.CYCLES or db.execute(
+                        "SELECT 1 FROM series_meta_live WHERE TRIM(name) = ? COLLATE NOCASE "
+                        "AND bibliography IS NOT NULL", (key,)).fetchone()
+                if tracked:
+                    interval = 86400
+                    ok = await series_discovery.check(name, manual=key in self.manual)
         except Exception:
             log.exception("Series refresh failed")
         finally:
             self.active = None
             if key in self.seen and key not in self.pending:
-                self.seen[key] = (self.seen[key][0], time.monotonic() + (604800 if ok else 86400))
+                self.seen[key] = (self.seen[key][0], time.monotonic() + (interval if ok else 86400))
                 if key in self.manual:
                     self.manual.remove(key)
                     self.failed += int(not ok)

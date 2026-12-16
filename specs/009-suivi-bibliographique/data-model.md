@@ -1,0 +1,1 @@
+Chaque série du foyer porte un profil JSON facultatif, un état éditorial, un objectif, une fréquence, des volumes validés et une veille datée. Les titres, titres originaux, ISBN, numéros, parties, langues, sources et dates restent indépendants des exemplaires.

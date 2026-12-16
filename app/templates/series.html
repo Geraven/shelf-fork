@@ -8,6 +8,17 @@
     <h1 class="library-heading">{{ _('Series') }} <span class="text-shelf-muted text-lg font-normal">({{ series_list|length }})</span></h1>
     <p class="text-sm text-shelf-muted mt-1">{% if has_hardcover %}{{ _("Your library grouped by series. Gaps are inferred from position numbers; use <span class=\"text-shelf-accent2\">Check completeness</span> to compare against Hardcover's full series listing.") }}{% else %}{{ _('Your library grouped by series. Gaps are inferred from position numbers.') }}{% endif %}</p>
     {% include "fragments/series_release_actions.html" %}
+    {% if notices %}
+    <details class="library-panel bibliography">
+        <summary>Prochaines sorties, VO et propositions · {{ notices|length }}</summary>
+        {% for name, label, title in notices %}
+        <div class="bib-line">
+            <a href="{{ base_path }}/series/{{ name|path_segment }}?ref=suivi#bibliographie">{{ name }} · {{ title }}</a>
+            <span class="bib-note">{{ label }}</span>
+        </div>
+        {% endfor %}
+    </details>
+    {% endif %}
 </div>
 
 <div x-data="seriesFilter" data-completion="{{ completion }}">

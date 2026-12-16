@@ -60,6 +60,7 @@ ALLOWLIST: set[tuple[str, str]] = {
     ("app/templates/upcoming.html", "r.cover_url"),
     ("app/templates/library_to_buy.html", "volume.display_cover_url"),
     ("app/templates/series_detail.html", "stored.books[0].reference_url"),
+    ("app/templates/fragments/bibliography.html", "b.reference_url"),  # External HTTPS citation.
 }
 
 

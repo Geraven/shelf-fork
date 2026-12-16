@@ -1,0 +1,1 @@
+GET /series/{name} expose les réglages et références visibles. POST /api/series/reference réservé aux éditeurs, vérifie le foyer, la série, la version, les champs et l'action. Un conflit exige un rechargement. Un échec de veille conserve les données précédentes.
