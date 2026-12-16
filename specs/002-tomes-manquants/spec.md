@@ -32,3 +32,7 @@ Afficher la parution dans la série, le détail et « À acheter », y compris p
 ### Vérifier en librairie
 
 Après le scan d’un ISBN non possédé, présenter uniquement sa série et l’ordre des tomes. Un fond bleu arrondi, une pastille « Scanné » et un format intermédiaire distinguent le tome, toujours non possédé. Conserver les volumes en collection, les souhaits, les parties et les dates. Une série nouvelle peut commencer par le scan du tome 2 sans supposer la possession du premier. Ne rien inscrire dans la bibliothèque.
+
+### Vérification hors ligne dès la première visite
+
+Après connexion, préparer « Vérifier » sur chaque navigateur autorisé, même sans ouvrir cet écran. Hors ligne, pouvoir consulter les ISBN synchronisés depuis l’accueil direct de Shelf ou le lien Vérifier. Un ISBN inconnu reste indéterminé. Ne jamais mettre une vérification dans la file d’ajout.

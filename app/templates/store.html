@@ -14,6 +14,7 @@
     <script src="{{ base_path }}/static/vendor/html5-qrcode-2.3.8.min.js"></script>
     <script src="{{ base_path }}/static/vendor/zxing-browser-0.1.5.min.js"></script>
     <script src="{{ base_path }}/static/js/scanner-engine.js"></script>
+    <script defer src="{{ base_path }}/static/js/store-cache.js"></script>
     <script defer src="{{ base_path }}/static/js/store.js"></script>
 </head>
 <body class="min-h-screen" data-household-id="{{ user.household_id if user else '' }}" data-user-id="{{ user.id if user else '' }}">

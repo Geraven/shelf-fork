@@ -34,6 +34,11 @@
       whole page unbound.
     -->
     <script src="{{ base_path }}/static/js/shelf-url.js"></script>
+    {% if user %}
+    {% for tab in nav_tabs if tab.key == 'store' %}
+    <script defer src="{{ base_path }}/static/js/store-cache.js" data-household-id="{{ user.household_id }}" data-user-id="{{ user.id }}"></script>
+    {% endfor %}
+    {% endif %}
     <script src="{{ base_path }}/static/js/component-load-guard.js"></script>
     <script src="{{ base_path }}/static/js/components.js"></script>
     <script src="{{ base_path }}/static/js/components-library.js"></script>

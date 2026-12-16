@@ -72,6 +72,7 @@ async def store_data(request: Request, _=Depends(require_role("viewer")),
     `elsewhere` lists the user's other libraries that own a coded item, each as
     `{"name", "codes"}` from `cross_library.owned_codes` (no titles), so an
     offline miss can say "Also in <library>"; a failed read of one leaves it out."""
+    verification = request.query_params.get("check") == "1" or request.headers.get("X-Shelf-Verify") == "1"
     with get_db() as db:
         rows = db.execute(
             "SELECT i.title, i.authors, i.owned, i.isbn, i.isbn10 FROM items_live i "
@@ -80,7 +81,7 @@ async def store_data(request: Request, _=Depends(require_role("viewer")),
         ).fetchall()
 
         previews = []
-        wanted = list(store_check.wanted(db, previews)) if request.query_params.get("check") == "1" and feature_enabled("series") else []
+        wanted = list(store_check.wanted(db, previews)) if verification and feature_enabled("series") else []
 
     items = []
     for r in rows:
@@ -103,6 +104,7 @@ async def store_data(request: Request, _=Depends(require_role("viewer")),
         "user_id": user["id"],
         "count": len(items),
         "items": items,
+        **({"verify": True} if verification else {}),
         **({"wanted": wanted, "previews": previews} if wanted else {}),
         "elsewhere": elsewhere,
     }

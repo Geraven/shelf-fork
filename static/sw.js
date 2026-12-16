@@ -6,8 +6,8 @@
  *    CACHE name).
  *  - Network-first with cache fallback for /store navigations, so the page
  *    stays fresh online but still loads with no signal.
- *  - Everything else passes through untouched: the service worker must never
- *    interfere with the main app or its API calls.
+ *  - If the library home is unreachable, offer read-only Verify.
+ *    Never cache the library home, API responses or account pages.
  *
  * Position-independent (#165): Shelf may be served under a sub-path, and the
  * worker's scope is then that sub-path. Every URL is resolved against the
@@ -18,11 +18,12 @@
 // (scripts/stamp_sw_version.py) and verified by `make checks-fast`. Changing a
 // precached file therefore renames the cache on its own, which is what makes
 // activate() purge the stale one.
-const SW_VERSION = 'v07973500';
+const SW_VERSION = 've516150b';
 const CACHE = `shelf-store-${SW_VERSION}`;
 
 const PRECACHE = [
     '/static/css/app.css',
+    '/static/js/store-cache.js',
     '/static/js/store.js',
     '/static/js/theme.js',
     '/static/js/shelf-url.js',
@@ -43,14 +44,27 @@ function shelfUrl(path) {
 const PRECACHE_URLS = PRECACHE.map(shelfUrl);
 const STORE_URL = shelfUrl('/store');
 
+async function refreshStorePage(language) {
+    const headers = language ? {'Accept-Language': language} : {};
+    const response = await fetch(STORE_URL, {cache: 'no-store', headers});
+    if (response.ok && !response.redirected) {
+        const cache = await caches.open(CACHE);
+        await cache.put(STORE_URL, response);
+    }
+}
+
+self.addEventListener('message', function (event) {
+    if (event.data && event.data.type === 'shelf-store-refresh') {
+        event.waitUntil(refreshStorePage(event.data.language).catch(function () {}));
+    }
+});
+
 self.addEventListener('install', function (event) {
     event.waitUntil(
         caches.open(CACHE).then(function (cache) {
             // The store page is cached separately: an unauthenticated fetch
             // redirects to the login page, and caching THAT would break offline mode.
-            const storePage = fetch(STORE_URL).then(function (resp) {
-                if (resp.ok && !resp.redirected) return cache.put(STORE_URL, resp);
-            }).catch(function () { /* offline install — runtime handler will fill it */ });
+            const storePage = refreshStorePage().catch(function () {});
             return Promise.all([cache.addAll(PRECACHE_URLS), storePage]);
         }).then(function () { return self.skipWaiting(); })
     );
@@ -73,6 +87,19 @@ self.addEventListener('fetch', function (event) {
     const url = new URL(event.request.url);
     if (url.origin !== self.location.origin || event.request.method !== 'GET') return;
     const bare = url.origin + url.pathname;
+
+    if (event.request.mode === 'navigate' && bare === self.registration.scope) {
+        event.respondWith((async function () {
+            try {
+                // A stale HTML home without its scripts is unusable offline.
+                if (self.navigator.onLine) return await fetch(event.request, {cache: 'no-store'});
+            } catch (offline) { /* Fall back to the read-only scanner. */ }
+            const cache = await caches.open(CACHE);
+            if (await cache.match(STORE_URL)) return Response.redirect(STORE_URL + '?check=1');
+            return Response.error();
+        })());
+        return;
+    }
 
     // Store page navigation: network-first, cache fallback
     if (bare === STORE_URL) {

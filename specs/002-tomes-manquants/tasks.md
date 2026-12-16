@@ -25,3 +25,7 @@
 - [x] T011 Afficher la parution des tomes non possédés. Tester les dates partielles, les éditions, les souhaits, le CSV et les deux vues.
 
 - [x] T012 Tester les séries connues et nouvelles, les parties, les autres éditions, les délais et l’absence d’écriture. Vérifier la lisibilité mobile, le centrage, le changement de scan et le cache hors connexion.
+
+- [x] T013 Vérifier sous Chromium la première connexion sans ouvrir Vérifier, le démarrage hors ligne, l’expiration, le retour en ligne et la déconnexion.
+
+Contrôle T013 sur serveur temporaire arrêté après la première connexion et nouvel onglet hors ligne. 20 tests Chromium et 109 tests de service et de configuration réussis. Le démarrage hors ligne du panneau Home Assistant reste à valider sur téléphone.

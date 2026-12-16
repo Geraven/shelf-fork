@@ -35,3 +35,7 @@ Conserver les années BnF non ambiguës et les dates de vente GCD. Formater les 
 ### Aperçu en mode Vérifier
 
 Réutiliser les rangées de « À acheter » une fois par série dans les données locales de vérification. Pour un autre ISBN, identifier la série à partir de la notice, consulter les références locales puis interroger les catalogues avec délai borné. Séparer la notice scannée des possessions réelles. Indiquer les listes partielles et les positions incertaines. Ne jamais écraser le verdict de possession par le résultat tardif d’un scan précédent. Conserver les droits de lecture du foyer actif et le préfixe Home Assistant.
+
+### Disponibilité sur l’appareil
+
+Préparer le service worker sous le préfixe de Shelf et le même index local lors de la visite. Rafraîchir après six heures à l’ouverture, au retour au premier plan ou à la reconnexion. Vérifier le foyer et le compte, purger la copie à la déconnexion et conserver la précédente en cas de panne. Le chargement à froid exige une origine sécurisée et le stockage du navigateur. Le conteneur Home Assistant reste indépendant.

@@ -116,15 +116,7 @@
     // unkeyed one and any other library's or user's. localStorage is small
     // and a stale copy of another library's titles is worse than none.
     function dropForeignDatasets() {
-        try {
-            var doomed = [];
-            for (var i = 0; i < localStorage.length; i++) {
-                var k = localStorage.key(i);
-                if (k && k.indexOf(DATA_PREFIX) === 0 && k !== DATA_KEY) doomed.push(k);
-                else if (k && k.indexOf(ELSEWHERE_PREFIX) === 0 && k !== ELSEWHERE_KEY) doomed.push(k);
-            }
-            doomed.forEach(function (k) { localStorage.removeItem(k); });
-        } catch (e) { /* storage unavailable */ }
+        window.shelfStoreCache.clearExcept(DATA_KEY, ELSEWHERE_KEY);
     }
 
     // A queued scan from before libraries existed has no household_id. The
@@ -180,46 +172,17 @@
 
     function refreshData() {
         if (!navigator.onLine) return Promise.resolve();
-        return fetchShelf(shelfUrl('/api/store/data' + (verifyOnly ? '?check=1' : '')), { headers: { 'Accept': 'application/json' } })
+        return fetchShelf(shelfUrl('/api/store/data' + (verifyOnly ? '?check=1' : '')), {
+            headers: { 'Accept': 'application/json', 'X-Shelf-Verify': '1' }, cache: 'no-store'
+        })
             .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
             .then(function (data) {
                 var switched = adoptIdentity(data);
                 var others = data.elsewhere || [];
-                var own = {};
-                Object.keys(data).forEach(function (k) { if (k !== 'elsewhere') own[k] = data[k]; });
-                // The own dataset first, failing as it always has (into the
-                // catch below). The other libraries' codes come second and,
-                // if storage is full, are the ones dropped: a later offline
-                // reload then shows no note rather than a stale one.
-                // The quota is one budget for the whole origin, so the other
-                // libraries' codes stored by an earlier visit can be what
-                // makes this write throw. Those are the expendable bytes:
-                // free them and retry once, or the own dataset would stay
-                // stale on every later refresh while the note kept its space.
-                // A second throw goes to the catch below, as before.
-                var ownJson = JSON.stringify(own);
-                try { localStorage.setItem(DATA_KEY, ownJson); }
-                catch (e) {
-                    localStorage.removeItem(ELSEWHERE_KEY);
-                    try { localStorage.setItem(DATA_KEY, ownJson); }
-                    catch (full) {
-                        // A large series must never displace the offline ISBN index.
-                        var compact = Object.assign({}, own);
-                        delete compact.previews;
-                        localStorage.setItem(DATA_KEY, JSON.stringify(compact));
-                    }
-                }
-                buildIndex(own);
-                // A fresh answer for this page's life, even if storing it fails.
+                buildIndex(data);
                 buildElsewhere(others);
-                if (others.length) {
-                    try { localStorage.setItem(ELSEWHERE_KEY, JSON.stringify(others)); }
-                    catch (e) {
-                        try { localStorage.removeItem(ELSEWHERE_KEY); } catch (e2) { /* storage unavailable */ }
-                    }
-                } else {
-                    localStorage.removeItem(ELSEWHERE_KEY);
-                }
+                try { window.shelfStoreCache.save(data, DATA_KEY, ELSEWHERE_KEY); }
+                catch (e) { /* The in-memory index still works without storage. */ }
                 if (verifyOnly && currentCode) showVerdict(currentCode);
                 else if (switched && currentCode) renderVerdict(currentCode);
                 updateStatus();
