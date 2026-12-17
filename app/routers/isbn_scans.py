@@ -202,6 +202,9 @@ def _apply(db, row, action, item, metadata, source, hc_ids, refresh, directory):
         elif action == "copy":
             return {"status": "not_owned", "item_id": item_id}, None
     elif action == "copy":
+        from app.config import collection_mode
+        if collection_mode():
+            return result, None
         scan_copy.add_scanned_copy(db, item, row["location_id"])
         result["status"] = "copy_added"
 

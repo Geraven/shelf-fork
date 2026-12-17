@@ -46,7 +46,8 @@ from app.services import restore_report
 from app.services import tags as tags_svc
 from app.services import item_template
 from app.services import upc as upc_svc, igdb
-from app.services import synopsis as synopsis_svc
+from app.services import synopsis as synopsis_svc, collection_metadata, metadata_refresh
+from app.config import collection_mode
 
 router = APIRouter(prefix="/api")
 
@@ -1440,12 +1441,33 @@ async def _push_status_to_hardcover(item_id: int, status: str):
     await hardcover.push_status_change(item_id, status)
 
 
+async def _save_synopsis(item, client, hc_token, google_api_key):
+    if collection_mode():
+        patch = await collection_metadata.edition(dict(item), client, google_api_key, fields=("description",))
+        if not patch:
+            return False
+        with get_db() as db:
+            return metadata_refresh.apply_book(db, item, patch)
+    desc = await synopsis_svc.fetch_description(
+        item["isbn"], item["title"], item["authors"], client,
+        hc_token=hc_token, google_api_key=google_api_key)
+    if not desc:
+        return False
+    with get_db() as db:
+        db.execute(
+            "UPDATE items SET description = ?, updated_at = datetime('now') "
+            "WHERE id = ? AND household_id = (SELECT household_id FROM temp._scope)",
+            (desc, item["id"]),
+        )
+    return True
+
+
 @router.post("/items/{item_id}/fetch-synopsis")
 async def fetch_synopsis(item_id: row_ids.RowId, _=Depends(require_role("editor"))):
     """Look up a description for an item that's missing one."""
     with get_db() as db:
-        item = db.execute(
-            "SELECT isbn, title, authors FROM items_live WHERE id = ?", (item_id,)
+        item = metadata_refresh.missing_synopses(db, item_id) if collection_mode() else db.execute(
+            "SELECT id, isbn, title, authors FROM items_live WHERE id = ?", (item_id,)
         ).fetchone()
         hc_token = get_setting(db, "hardcover_token")
         google_api_key = get_setting(db, "google_books_api_key")
@@ -1453,16 +1475,8 @@ async def fetch_synopsis(item_id: row_ids.RowId, _=Depends(require_role("editor"
         return {"ok": False, "message": i18n.gettext("Item not found")}
 
     async with httpx.AsyncClient(timeout=HTTP_TIMEOUT) as client:
-        desc = await synopsis_svc.fetch_description(
-            item["isbn"], item["title"], item["authors"], client,
-            hc_token=hc_token, google_api_key=google_api_key)
-
-    if desc:
-        with get_db() as db:
-            db.execute(
-                "UPDATE items SET description = ?, updated_at = datetime('now') WHERE id = ? AND household_id = (SELECT household_id FROM temp._scope)",
-                (desc, item_id),
-            )
+        saved = await _save_synopsis(item, client, hc_token, google_api_key)
+    if saved:
         return {"ok": True}
     return {"ok": False, "message": i18n.gettext("No synopsis found")}
 
@@ -1472,7 +1486,7 @@ async def backfill_synopses_stream(request: Request, _=Depends(require_role("adm
     """SSE endpoint: fetch descriptions for all book-family items missing one."""
     placeholders = ",".join("?" * len(synopsis_svc.SYNOPSIS_MEDIA_TYPES))
     with get_db() as db:
-        items = db.execute(
+        items = metadata_refresh.missing_synopses(db) if collection_mode() else db.execute(
             f"SELECT id, isbn, title, authors FROM items_live "
             f"WHERE (description IS NULL OR description = '') "
             f"AND media_type IN ({placeholders}) ORDER BY id",
@@ -1493,19 +1507,12 @@ async def backfill_synopses_stream(request: Request, _=Depends(require_role("adm
         try:
             async with httpx.AsyncClient(timeout=HTTP_TIMEOUT) as client:
                 for i, item in enumerate(items, 1):
-                    desc = None
+                    saved = False
                     try:
-                        desc = await synopsis_svc.fetch_description(
-                            item["isbn"], item["title"], item["authors"], client,
-                            hc_token=hc_token, google_api_key=google_api_key)
+                        saved = await _save_synopsis(item, client, hc_token, google_api_key)
                     except Exception:
                         logger.exception("Synopsis fetch failed for item %d", item["id"])
-                    if desc:
-                        with get_db() as db:
-                            db.execute(
-                                "UPDATE items SET description = ?, updated_at = datetime('now') WHERE id = ? AND household_id = (SELECT household_id FROM temp._scope)",
-                                (desc, item["id"]),
-                            )
+                    if saved:
                         results["success"] += 1
                         status = "found"
                     else:

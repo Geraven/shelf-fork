@@ -22,7 +22,7 @@ def find_gaps(positions: list) -> list[int]:
     return [n for n in range(1, max(ints) + 1) if n not in ints]
 
 
-def series_list(db, *, name: str | None = None, q: str | None = None, book_group: str = "") -> list[dict]:
+def series_list(db, *, name: str | None = None, q: str | None = None, book_group: str = "", whole_series: bool = False) -> list[dict]:
     """Every series in the library, largest first, with its items and metadata.
 
     `name` keeps only the series whose name, outer spaces trimmed, equals it,
@@ -48,7 +48,13 @@ def series_list(db, *, name: str | None = None, q: str | None = None, book_group
         params.append(series_names.key(name))
     group_where, group_params = browse_filters.build_where({"book_group": book_group})
     if group_where:
-        where += "AND " + group_where.removeprefix("WHERE ") + " "
+        # Select series by category, retaining all their holdings. Otherwise a
+        # differently tagged volume can reappear as a false purchase.
+        if whole_series:
+            where += ("AND TRIM(i.series_name) COLLATE NOCASE IN "
+                      "(SELECT TRIM(i.series_name) FROM items_live i " + group_where + ") ")
+        else:
+            where += "AND " + group_where.removeprefix("WHERE ") + " "
         params.extend(group_params)
     rows = db.execute(
         f"SELECT i.id, i.title, i.subtitle, i.isbn, i.isbn10, {book_identity.PROVISIONAL_SQL} AS provisional, i.authors, i.publish_year, i.cover_path, i.series_name, "
@@ -62,7 +68,7 @@ def series_list(db, *, name: str | None = None, q: str | None = None, book_group
     meta_rows = {
         series_names.key(r["name"]): dict(r)
         for r in db.execute(
-            "SELECT name, description, complete, purchases_closed, hc_total, hc_missing, hc_checked_at, hc_books "
+            "SELECT name, description, source, complete, purchases_closed, hc_total, hc_missing, hc_checked_at, hc_books "
             "FROM series_meta_live"
         ).fetchall()
     }
@@ -122,6 +128,7 @@ def series_list(db, *, name: str | None = None, q: str | None = None, book_group
         key = series_names.key(entry["name"])
         meta = meta_rows.get(key)
         entry["description"] = meta["description"] if meta else None
+        entry["description_source"] = meta["source"] if meta else None
         entry["purchases_closed"] = bool(meta and meta["purchases_closed"])
         entry["complete"] = meta["complete"] if meta else None
         entry["hc_total"] = meta["hc_total"] if meta else None

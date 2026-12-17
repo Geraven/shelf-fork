@@ -459,6 +459,9 @@ def feature_enabled(key: str) -> bool:
     """Whether a registered feature is on. An unknown key raises KeyError."""
     if key not in FEATURES:
         raise KeyError(key)
+    from app.config import collection_mode
+    if key in ("journal", "abs_sync", "shelf_fill", "collector") and collection_mode():
+        return False
     return _flags()[key]
 
 

@@ -1,3 +1,14 @@
+{% if collection_mode() and item.media_type in book_media_types %}
+{% set done = item.reading_status == 'read' %}
+<div id="reading-status-section">
+    <button type="button" class="rounded-full border border-shelf-border px-3 py-1 text-xs text-shelf-muted"
+            hx-post="{{ base_path }}/api/items/{{ item.id }}/reading-status"
+            hx-vals='{"status":"{{ "" if done else "read" }}"}' hx-target="#reading-status-section" hx-swap="outerHTML"
+            aria-pressed="{{ 'true' if done else 'false' }}" title="{{ 'Marquer comme non lu' if done else 'Marquer comme lu' }}">
+        {{ 'Lu' if done else 'Non lu' }}
+    </button>
+</div>
+{% else %}
 <div id="reading-status-section">
     {% set sl = status_labels(item.media_type) %}
     {% set rs = item.reading_status %}
@@ -142,3 +153,5 @@
     {% endif %}
     {% endif %}
 </div>
+
+{% endif %}

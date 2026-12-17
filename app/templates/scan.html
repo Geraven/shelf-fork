@@ -5,7 +5,7 @@
 <script src="{{ base_path }}/static/vendor/zxing-browser-0.1.5.min.js"></script>
 {% endblock %}
 {% block content %}
-<div class="max-w-3xl mx-auto" x-data="scanPage" @online.window="retryIsbnCapture()" @pagehide.window="closeScanner()" data-off-modes="{{ off_scan_modes }}"
+<div class="max-w-3xl mx-auto" x-data="scanPage" @online.window="retryIsbnCapture()" @pagehide.window="closeScanner()" data-off-modes="{{ off_scan_modes }}{% if collection_mode() %} move inventory quick_rate{% endif %}" data-collection="{{ 1 if collection_mode() else 0 }}"
      {% if seed_mode %}data-seed-mode="{{ seed_mode }}"{% endif %}{% if seed_code %} data-seed-code="{{ seed_code }}"{% endif %}
      data-status-labels='{{ status_label_sets | tojson }}'>
 
@@ -67,7 +67,7 @@
                         :disabled="isbnBusy || isbnCapturing"
                         class="border border-shelf-border rounded-lg bg-shelf-bg px-3 py-2">
                     <option value="review">{{ _('Review each scan') }}</option>
-                    <option value="copy">{{ _('Add a copy') }}</option>
+                    {% if not collection_mode() %}<option value="copy">{{ _('Add a copy') }}</option>{% endif %}
                     <option value="refresh">{{ _('Refresh the existing entry') }}</option>
                 </select>
             </div>
@@ -177,7 +177,7 @@
                                     aria-label="{{ _('How to process ISBN scans') }}"
                                     class="border border-shelf-border rounded bg-shelf-bg p-1">
                                 <option value="review">{{ _('Review each scan') }}</option>
-                                <option value="copy">{{ _('Add a copy') }}</option>
+                                {% if not collection_mode() %}<option value="copy">{{ _('Add a copy') }}</option>{% endif %}
                                 <option value="refresh">{{ _('Refresh the existing entry') }}</option>
                             </select>
                             <button x-show="!isbnBatchActive && !scan.capture_key" type="button" @click="processOneIsbn(scan)" :disabled="isbnBusy || isbnCapturing"
@@ -250,7 +250,7 @@
                 </div>
 
                 <!-- Location (add/move/inventory) -->
-                <div x-show="['add', 'move', 'inventory'].includes(mode)" x-transition>
+                <div {% if collection_mode() %}hidden{% endif %} x-show="['add', 'move', 'inventory'].includes(mode)" x-transition>
                     <label for="location" class="block text-sm font-medium text-shelf-muted mb-1"
                            x-text="locationLabel"></label>
                     <select id="location" name="location_id"
@@ -333,7 +333,7 @@
                of other modes' submissions and off types with no status (G90);
                the server checks the type again. The option words follow the
                media type, from data-status-labels on the root. #}
-            <div x-show="mode === 'add' || mode === 'wishlist'" x-transition class="mt-4">
+            <div {% if collection_mode() %}hidden{% endif %} x-show="mode === 'add' || mode === 'wishlist'" x-transition class="mt-4">
                 <label for="default-reading-status" class="block text-sm font-medium text-shelf-muted mb-1">{{ _('Default status') }}</label>
                 <select id="default-reading-status" name="reading_status"
                         x-model="readingStatus" @change="persistReadingStatus()"

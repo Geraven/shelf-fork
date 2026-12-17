@@ -570,3 +570,8 @@ def is_env_override(key: str) -> bool:
     """Check if a setting is being overridden by an env var."""
     env_name = SECRET_ENV_VARS.get(key)
     return bool(env_name and os.environ.get(env_name))
+
+
+def collection_mode():
+    """The fork's reversible physical collection profile, enabled in Docker."""
+    return os.environ.get("SHELF_COLLECTION_MODE") == "1"

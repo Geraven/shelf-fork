@@ -155,7 +155,7 @@
                 <input type="text" name="series_name" placeholder="{{ _('Series') }}"
                        {%- if manual_host == 'panel' %} value="{{ manual_prefill.series_name if manual_prefill else '' }}"{% endif %}
                        class="bg-shelf-bg border border-shelf-border rounded-lg px-3 py-2 text-sm text-shelf-text focus:ring-2 focus:ring-shelf-accent outline-hidden">
-                <select name="location_id"
+                <select {% if collection_mode() %}hidden{% endif %} name="location_id"
                         class="bg-shelf-bg border border-shelf-border rounded-lg px-3 py-2 text-sm text-shelf-text focus:ring-2 focus:ring-shelf-accent outline-hidden">
                     <option value="">{{ _('Location') }}</option>
                     {% for loc in locations or [] %}

@@ -11,6 +11,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends openssl gosu ya
     && useradd -m -u 1000 shelf
 
 WORKDIR /app
+ENV SHELF_COLLECTION_MODE=1
 
 COPY requirements.txt .
 # requirements.txt is a generated hashed lock (make lock); --require-hashes makes a

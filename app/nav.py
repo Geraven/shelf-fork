@@ -219,7 +219,10 @@ def visible_tabs(user: dict | None) -> list[dict]:
     role = (user or {}).get("role")
     server_admin = bool((user or {}).get("is_server_admin"))
     tabs = []
+    from app.config import collection_mode
     for tab in NAV_TABS:
+        if collection_mode() and tab["key"] in ("journal", "shelf-fill", "labels", "audits"):
+            continue
         roles = tab.get("roles")
         # `server_admin`: the tab also shows to a server admin; with empty
         # `roles` it shows to server admins only.
@@ -356,10 +359,12 @@ def library_back(params, *, default=""):
         ):
             if params.get(field) in choices:
                 state[field] = params[field]
-    if key in (*browse_filters.BOOK_GROUPS, "catalogue", "journal", "duplicates"):
+    if key in (*browse_filters.BOOK_GROUPS, "catalogue", "journal", "duplicates", "buy"):
         page = str(params.get("page", ""))
         if page.isascii() and page.isdecimal() and len(page) <= 9 and int(page) > 1:
             state["page"] = page
+    if key == "buy" and params.get("book_group") in (*browse_filters.BOOK_GROUPS, "all"):
+        state["book_group"] = params["book_group"]
     if key in ("recent", "series") and params.get("book_group") in browse_filters.BOOK_GROUPS:
         state["book_group"] = params["book_group"]
     if key == "series" and params.get("completion") in ("complete", "incomplete"):

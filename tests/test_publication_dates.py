@@ -65,7 +65,7 @@ def test_dates_visible_on_both_pages(admin_client, db):
     _insert_item(db, title="Légende", authors="David Gemmell", isbn=None, owned=1,
                  series_name="Cycle de Drenaï", series_position=1)
     db.commit()
-    purchases = admin_client.get("/to-buy").text
+    purchases = admin_client.get("/to-buy?book_group=all").text
     assert "Parution · 26/11/2001" in purchases
     assert "Parution inconnue" in purchases
     page = admin_client.get("/series/Cycle%20de%20Drena%C3%AF").text

@@ -51,7 +51,8 @@ def _record_data(record, code):
     metadata.pop("isbn10", None)
     metadata.pop("publish_year", None)
     years = identifiers[code]
-    publication = bnf._datafields(record, "214") or bnf._datafields(record, "210")
+    publication = [f for f in bnf._datafields(record, "214")
+                   if f.get("ind2", "0") in ("0", " ", "")] or bnf._datafields(record, "210")
     if publication:
         publisher = bnf._subfield(publication[0], "c")
         if publisher:
@@ -69,7 +70,7 @@ def _record_data(record, code):
     return metadata, len(identifiers)
 
 
-async def lookup(code: str, client: httpx.AsyncClient) -> provider_result.ProviderResult:
+async def lookup(code: str, client: httpx.AsyncClient, *, exact_isbn=False) -> provider_result.ProviderResult:
     """Resolve the ISBN, then independently verify it in each candidate record."""
     pair = isbn.canonical_isbn_pair(code)
     if pair is None:
@@ -94,12 +95,14 @@ async def lookup(code: str, client: httpx.AsyncClient) -> provider_result.Provid
             failures.append(failure)
             continue
         data = _record_data(record, code)
-        if data:
+        if data and (not exact_isbn or data[1] == 1):
             metadata, isbn_count = data
             candidates.append((isbn_count, ppn, metadata))
 
     if not candidates:
         return provider_result.combine(failures, provider="sudoc") if failures else provider_result.no_match("sudoc")
+    if exact_isbn and len(candidates) != 1:
+        return provider_result.no_match("sudoc")
     titles = {tuple(authors.normalize(metadata["title"])) for _, _, metadata in candidates}
     parts = {tuple(authors.normalize(metadata["part_title"])) for _, _, metadata in candidates
              if metadata.get("part_title")}

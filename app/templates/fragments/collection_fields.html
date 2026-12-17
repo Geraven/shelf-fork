@@ -1,0 +1,17 @@
+{% macro field(label, value, key) %}
+<div data-field="{{ key }}">
+    <dt>{{ label }}</dt>
+    <dd>{% if value %}{{ value }}{% else %}<span class="collection-absent" aria-label="Non renseigné" title="Non renseigné">—</span>{% endif %}</dd>
+</div>
+{% endmacro %}
+{% set series_link %}{% if item.series_name %}{% if feature_on('series') %}<a class="text-shelf-accent2 hover:underline" href="{{ base_path }}/series/{{ item.series_name|path_segment }}{% if back.origin_query %}?{{ back.origin_query }}{% endif %}">{{ item.series_name }}</a>{% else %}{{ item.series_name }}{% endif %}{% endif %}{% endset %}
+<dl class="collection-fields">
+    {{ field('Type', _(media_types[item.media_type]), 'type') }}
+    {{ field('Langue', search_langs.get(item.language, item.language), 'language') }}
+    {{ field('Éditeur', item.publisher, 'publisher') }}
+    {{ field('Année de parution', item.publish_year, 'year') }}
+    {{ field('ISBN', item.isbn, 'isbn') }}
+    {{ field('Pages', item.page_count, 'pages') }}
+    {{ field('Série', series_link, 'series') }}
+    {{ field('Tome', item|series_number, 'number') }}
+</dl>

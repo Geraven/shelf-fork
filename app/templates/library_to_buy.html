@@ -18,10 +18,21 @@
 {% block content %}
 <header class="library-page-head">
     <h1 class="library-heading">{{ _('To buy') }}</h1>
-    {% set search_filters = {} %}
+    {% if group %}
+    {% set search_filters = {"book_group": group} %}
     {% set search_id = 'acquisition-search' %}
     {% include "fragments/library_search.html" %}
+    {% endif %}
 </header>
+<nav class="purchase-groups{% if not group %} purchase-start{% endif %}" aria-label="Catégorie à afficher">
+    {% for key, label in groups %}
+    <a href="{{ base_path }}/to-buy?book_group={{ key }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}"{% if group == key %} aria-current="page"{% endif %}>
+        {% if key != 'all' %}{{ library_icon(key) }}{% endif %}
+        {{ _('Novels') if key == 'books' else 'Tout afficher' if key == 'all' else _(label) }}
+    </a>
+    {% endfor %}
+</nav>
+{% if group %}
 {% set can_edit = user and user.role in ('admin', 'editor') %}
 {% include "fragments/series_release_actions.html" %}
 {% if not cards %}
@@ -52,13 +63,12 @@
             {% endfor %}
         </ol>
         {% if card.missing %}
-        <ul class="acquisition-volumes">
+        <ul class="purchase-list">
             {% for volume in card.missing %}
             <li>
                 <a class="library-purchase"
                    {% if volume.local_item_id %}href="{{ base_path }}/item/{{ volume.local_item_id }}?{{ entry_query }}"
                    {% else %}href="{{ base_path }}/series/{{ card.name|path_segment }}?{{ entry_query }}"{% endif %}>
-                    {{ volume_cover(volume) }}
                     <span class="library-purchase-title">{{ volume.title }}</span>
                     <span class="block library-count">{{ "Parution · " ~ volume.publication_label if volume.publication_label else "Parution inconnue" }}</span>
                     <span class="library-count">{{ '#' ~ volume.number ~ ' · ' if volume.number else '' }}{{ _('To buy') }}</span>
@@ -70,4 +80,12 @@
     </article>
     {% endfor %}
 </div>
+{% if pages > 1 %}
+<nav class="purchase-pages" aria-label="Pagination">
+    {% if page > 1 %}<a href="?{{ pager }}&amp;page={{ page - 1 }}">Précédent</a>{% endif %}
+    <span>{{ page }} / {{ pages }}</span>
+    {% if page < pages %}<a href="?{{ pager }}&amp;page={{ page + 1 }}">Suivant</a>{% endif %}
+</nav>
+{% endif %}
+{% endif %}
 {% endblock %}

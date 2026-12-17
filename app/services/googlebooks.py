@@ -27,7 +27,7 @@ def _api_headers(api_key: str | None) -> dict[str, str]:
 
 async def lookup(
     isbn: str, client: httpx.AsyncClient,
-    *, api_key: str | None = None, exact_isbn: bool = False,
+    *, api_key: str | None = None, exact_isbn: bool = False, unique_edition: bool = False,
 ) -> provider_result.ProviderResult:
     """Look up a book by ISBN via Google Books API.
 
@@ -73,6 +73,12 @@ async def lookup(
                     for identifier in item.get("volumeInfo", {}).get("industryIdentifiers", [])
                 )
             ]
+            if unique_edition and (len(items) != 1 or any(
+                code != expected
+                for identifier in items[0]["volumeInfo"]["industryIdentifiers"]
+                if (code := canonical_isbn_pair(identifier.get("identifier")))
+            )):
+                return provider_result.no_match("google", status=resp.status_code)
             if not items:
                 return provider_result.no_match("google", status=resp.status_code)
         info = items[0].get("volumeInfo", {})

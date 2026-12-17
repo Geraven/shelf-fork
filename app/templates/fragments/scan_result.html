@@ -264,6 +264,7 @@
            (#location, skipped by htmx where the host page has none). #}
         {% if item_id and owned %}
         <p class="text-sm text-shelf-muted">{{ _('Already in collection') }}</p>
+        {% if not collection_mode() %}
         <form hx-post="{{ base_path }}/api/items/{{ item_id }}/scan-copy" hx-target="closest .scan-result" hx-swap="outerHTML"
               hx-include="#location, #scan-mode" class="mt-1">
             <input type="hidden" name="code" value="{{ isbn }}">
@@ -272,6 +273,7 @@
                 {{ _('+ Another copy') }}
             </button>
         </form>
+        {% endif %}
         {% elif item_id %}
         <p class="text-sm text-shelf-muted">{% if on_wishlist %}{{ _('On your wishlist') }}{% else %}{{ _('In your collection, not marked owned') }}{% endif %}</p>
         {% else %}

@@ -81,6 +81,10 @@
                 </p>
                 {% endif %}
 
+                {% set simple = collection_mode() and item.media_type in book_media_types %}
+                {% if simple %}
+                {% include "fragments/collection_fields.html" %}
+                {% else %}
                 <div class="grid grid-cols-2 gap-x-8 gap-y-2 text-sm mb-6">
                     {% if item.media_type %}
                     <div><span class="text-shelf-muted">{{ _('Type:') }}</span> {{ (_(media_types[item.media_type]) if item.media_type in media_types else item.media_type) }}</div>
@@ -144,6 +148,7 @@
                     {% endif %}
                 </div>
 
+                {% endif %}
                 {% if item.description %}
                 <div class="mb-6" x-data="{ expanded: false }">
                     <h3 class="text-xs font-semibold uppercase tracking-wider text-shelf-muted mb-2">{{ _('Synopsis') }}</h3>
@@ -165,7 +170,7 @@
                         <span x-show="!fetching">{{ _('Fetch synopsis') }}</span>
                         <span x-show="fetching">{{ _('Searching…') }}</span>
                     </button>
-                    <p x-show="failed" x-cloak class="text-xs text-shelf-muted mt-1.5">{{ _('No synopsis found on Open Library or Google Books.') }}</p>
+                    <p x-show="failed" x-cloak class="text-xs text-shelf-muted mt-1.5">{{ 'Aucun résumé vérifié pour cette édition.' if simple else _('No synopsis found on Open Library or Google Books.') }}</p>
                 </div>
                 {% endif %}
 
@@ -183,6 +188,7 @@
 
                 {% include "fragments/item_tags.html" %}
 
+                {% if not simple %}
                 {# Outside #item-tags: tag mutations swap that fragment
                    whole, and a loader inside it would reload (and briefly
                    duplicate) this panel on every add/remove. #}
@@ -190,6 +196,7 @@
                     <div class="mt-4 text-xs text-shelf-muted">{{ _('Loading related media…') }}</div>
                 </div>
 
+                {% endif %}
                 {% if item.notes %}
                 <div class="text-sm bg-shelf-bg rounded-lg p-3 mb-6">
                     <span class="text-shelf-muted">{{ _('Notes:') }}</span> {{ item.notes }}
@@ -243,9 +250,10 @@
                 </div>
                 {% endif %}
 
-                <!-- Linked Items (other formats) -->
+                {% if not simple %}
                 {% include "fragments/also_available_as.html" %}
 
+                {% endif %}
                 {# Status — the book family plus the types with their own verb (dvd,
                    video_game), or anything else while a status is still set so it can
                    be cleared; likewise while a rating is set, or while the reader has

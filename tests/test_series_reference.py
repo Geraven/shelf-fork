@@ -169,7 +169,7 @@ def test_volume_art_is_scoped_and_cached(admin_client, db, monkeypatch):
     assert admin_client.get(row["art_path"]).content == b"cover"
     fetch.assert_awaited_once()
     assert fetch.call_args.args[0]["title"] == "Le Monde perdu"
-    assert "volume-cover?" in admin_client.get("/to-buy").text
+    assert "volume-cover?" in admin_client.get("/to-buy?book_group=all").text
 
 
 @pytest.mark.asyncio

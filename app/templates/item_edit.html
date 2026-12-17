@@ -87,7 +87,7 @@
         <a href="#edit-artwork" class="px-3 py-2 bg-shelf-card border border-shelf-border rounded-lg text-sm text-shelf-muted hover:text-shelf-text hover:border-shelf-accent/50 transition-colors">{{ _('Artwork') }}</a>
         <a href="#edit-series" data-section-nav="series" data-media-types="book audiobook ebook comic manga" data-always-visible="{{ 'true' if item.series_name or item.series_position is not none or item.page_count is not none else 'false' }}" class="px-3 py-2 bg-shelf-card border border-shelf-border rounded-lg text-sm text-shelf-muted hover:text-shelf-text hover:border-shelf-accent/50 transition-colors">{{ _('Series') }}</a>
         <a href="#edit-identifiers" data-section-nav="identifiers" data-media-types="book audiobook ebook comic manga dvd cd video_game" data-always-visible="{{ 'true' if item.isbn or item.upc else 'false' }}" class="px-3 py-2 bg-shelf-card border border-shelf-border rounded-lg text-sm text-shelf-muted hover:text-shelf-text hover:border-shelf-accent/50 transition-colors">{{ _('Identifiers') }}</a>
-        <a href="#edit-location" class="px-3 py-2 bg-shelf-card border border-shelf-border rounded-lg text-sm text-shelf-muted hover:text-shelf-text hover:border-shelf-accent/50 transition-colors">{{ _('Location') }}</a>
+        <a href="#edit-location" class="px-3 py-2 bg-shelf-card border border-shelf-border rounded-lg text-sm text-shelf-muted hover:text-shelf-text hover:border-shelf-accent/50 transition-colors">{{ 'Collection' if collection_mode() else _('Location') }}</a>
         <a href="#edit-media" data-section-nav="media" data-media-types="video_game audiobook board_game" data-always-visible="{{ 'true' if item.platform or item.narrator or item.duration_mins is not none or item.asin or item.min_players is not none or item.max_players is not none or item.min_age is not none else 'false' }}" class="px-3 py-2 bg-shelf-card border border-shelf-border rounded-lg text-sm text-shelf-muted hover:text-shelf-text hover:border-shelf-accent/50 transition-colors">{{ _('Media Details') }}</a>
         <a href="#edit-tags" class="px-3 py-2 bg-shelf-card border border-shelf-border rounded-lg text-sm text-shelf-muted hover:text-shelf-text hover:border-shelf-accent/50 transition-colors">{{ _('Tags') }}</a>
     </nav>
@@ -144,7 +144,7 @@
                 </select>
             </div>
 
-            <div data-media-types="book audiobook ebook comic manga dvd video_game" data-always-visible="{{ 'true' if item.reading_status or item.date_started or item.date_finished or item.rating else 'false' }}" class="space-y-4">
+            <div {% if collection_mode() %}hidden{% else %}data-media-types="book audiobook ebook comic manga dvd video_game"{% endif %} data-always-visible="{{ 'true' if item.reading_status or item.date_started or item.date_finished or item.rating else 'false' }}" class="space-y-4">
                 <div>
                     <label for="reading_status" class="block text-sm font-medium text-shelf-muted mb-1">{{ _('Status') }}</label>
                     {% set sl = status_labels(item.media_type) %}
@@ -321,11 +321,11 @@
 
         <section id="edit-location" data-testid="edit-section-location" class="bg-shelf-card rounded-xl border border-shelf-border p-6 space-y-4">
             <div>
-                <h2 class="text-lg font-semibold">{{ _('Location') }}</h2>
-                <p class="text-sm text-shelf-muted mt-1">{{ _('Ownership, physical location and collection value.') }}</p>
+                <h2 class="text-lg font-semibold">{{ 'Collection' if collection_mode() else _('Location') }}</h2>
+                <p class="text-sm text-shelf-muted mt-1">{{ 'Possession et visibilité de la fiche.' if collection_mode() else _('Ownership, physical location and collection value.') }}</p>
             </div>
 
-            <div>
+            <div {% if collection_mode() %}hidden{% endif %}>
                 <label for="location_id" class="block text-sm font-medium text-shelf-muted mb-1">{{ _('Location') }}</label>
                 <select id="location_id" name="location_id"
                         class="w-full bg-shelf-bg border border-shelf-border rounded-lg px-3 py-2 text-shelf-text focus:ring-2 focus:ring-shelf-accent outline-hidden">

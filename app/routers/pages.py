@@ -10,7 +10,7 @@ from app import browse_filters, features, i18n, nav
 from app.auth import require_role, require_server_admin, require_settings_access
 from app.features import feature_enabled, require_feature
 from app.config import (
-    BASE_PATH, MEDIA_TYPES, DEFAULT_PAGE_SIZE, MAX_PAGE, BOOK_MEDIA_TYPES, STATUS_MEDIA_TYPES,
+    BASE_PATH, MEDIA_TYPES, DEFAULT_PAGE_SIZE, MAX_PAGE, BOOK_MEDIA_TYPES, collection_mode, STATUS_MEDIA_TYPES,
     status_labels, READ_LABELS, WATCH_LABELS, PLAY_LABELS,
 )
 from app.services.synopsis import SYNOPSIS_MEDIA_TYPES
@@ -147,14 +147,28 @@ async def catalogue(request: Request, page: int = 1, _=Depends(require_role("vie
 @router.get("/to-buy")
 async def to_buy(request: Request, _=Depends(require_role("viewer")),
                  __=Depends(require_feature("series"))):
-    query = browse_query.read_values(request.query_params)["q"].strip()
-    with get_db() as db:
-        cards = library_catalogue.acquisitions(db, series_list(db), query)
-        radar = (feature_enabled("release_radar") and feature_enabled("hardcover")
-                 and bool(get_setting(db, "hardcover_token")))
+    query = request.query_params.get("q", "").strip()[:200]
+    group = request.query_params.get("book_group", "")
+    if group not in (*browse_filters.BOOK_GROUPS, "all"):
+        group = ""
+    cards, radar = [], False
+    if group:
+        with get_db() as db:
+            entries = series_list(db, book_group=group, whole_series=True)
+            cards = library_catalogue.acquisitions(db, entries, query)
+            radar = (feature_enabled("release_radar") and feature_enabled("hardcover")
+                     and bool(get_setting(db, "hardcover_token")))
+    size = 6
+    pages = max(1, (len(cards) + size - 1) // size)
+    raw = request.query_params.get("page", "")
+    page = max(1, min(int(raw), pages)) if raw.isdecimal() and len(raw) <= 8 else 1
+    state = {"from": "buy", "q": query, "book_group": group, "page": page}
     return request.app.state.templates.TemplateResponse(request, "library_to_buy.html", {
-        "cards": cards, "query": query, "search_path": "/to-buy", "radar": radar,
-        "entry_query": nav.library_back({"from": "buy", "q": query})["query"],
+        "cards": cards[(page - 1) * size:page * size], "query": query, "search_path": "/to-buy",
+        "radar": radar, "group": group, "page": page, "pages": pages,
+        "groups": (*browse_filters.BOOK_GROUPS.items(), ("all", "All")),
+        "pager": urlencode({"book_group": group, "q": query}),
+        "entry_query": nav.library_back(state)["query"],
     })
 
 
@@ -538,7 +552,7 @@ async def item_detail(
             "media_types": MEDIA_TYPES,
             "book_media_types": BOOK_MEDIA_TYPES,
             "status_media_types": STATUS_MEDIA_TYPES,
-            "synopsis_media_types": SYNOPSIS_MEDIA_TYPES,
+            "synopsis_media_types": ("book", "comic", "manga") if collection_mode() else SYNOPSIS_MEDIA_TYPES,
             "game_platforms": game_platforms,
             "has_personal_hardcover": has_personal_hardcover,
             "current_checkout": current_checkout,

@@ -205,14 +205,14 @@ def test_to_buy_recalculates_owned_volumes_and_keeps_reference_order(admin_clien
 
     covers = admin_client.get("/catalogue?book_group=comics").text
     assert "2 / 4 volumes owned" in covers
-    response = admin_client.get("/to-buy")
+    response = admin_client.get("/to-buy?book_group=all")
     assert response.status_code == 200
     assert re.findall('class="volume-step" data-status="([^"]+)"', response.text) == [
         "owned", "missing", "owned", "missing",
     ]
     assert "River Book 2" in response.text and "River Book 4" in response.text
     assert '#2 · To buy' in response.text and '#4 · To buy' in response.text
-    assert 'href="/series/River?from=buy"' in response.text
+    assert 'href="/series/River?from=buy&amp;book_group=all"' in response.text
 
 
 def test_to_buy_uses_verified_publications_and_recognizes_ungrouped_owned_title(admin_client, db):
@@ -225,8 +225,8 @@ def test_to_buy_uses_verified_publications_and_recognizes_ungrouped_owned_title(
 
     catalogue = admin_client.get("/catalogue?book_group=books&series_scope=series").text
     assert "2 / 11 volumes owned" in catalogue
-    purchases = admin_client.get("/to-buy").text
-    assert f'href="/item/{druss}?from=buy" aria-label="Druss la légende"' in purchases
+    purchases = admin_client.get("/to-buy?book_group=all").text
+    assert f'href="/item/{druss}?from=buy&amp;book_group=all" aria-label="Druss la légende"' in purchases
     assert "Waylander" in purchases
     assert "No reference" not in purchases
 
@@ -287,6 +287,6 @@ def test_paolini_long_title_counts_as_volume_four(admin_client, db):
     db.commit()
     catalogue = admin_client.get("/catalogue?book_group=books&series_scope=series")
     assert "4 / 4 volumes owned" in catalogue.text
-    purchases = admin_client.get("/to-buy")
+    purchases = admin_client.get("/to-buy?book_group=all")
     assert purchases.status_code == 200
     assert "L’Héritage" not in purchases.text

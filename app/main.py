@@ -1179,6 +1179,11 @@ async def lifespan(app: FastAPI):
     from app.services import cover_queue
     cover_task = cover_queue.start()
     from app.services import series_refresh
+    metadata_task = None
+    if (app_config.collection_mode() and not os.environ.get("SHELF_DISABLE_METADATA_REFRESH")
+            and not os.environ.get("SHELF_DISABLE_COVER_ENRICH")):
+        from app.services import metadata_refresh
+        metadata_task = asyncio.create_task(metadata_refresh.run())
     series_task = None
     if not os.environ.get("SHELF_DISABLE_SERIES_REFRESH") and not os.environ.get("SHELF_DISABLE_RELEASE_RADAR"):
         series_task = asyncio.create_task(series_refresh.run())
@@ -1188,6 +1193,9 @@ async def lifespan(app: FastAPI):
     loan_task.cancel()
     price_task.cancel()
     radar_task.cancel()
+    if metadata_task:
+        metadata_task.cancel()
+        await asyncio.gather(metadata_task, return_exceptions=True)
     if series_task:
         series_task.cancel()
         await asyncio.gather(series_task, return_exceptions=True)
@@ -1300,6 +1308,8 @@ templates.env.install_gettext_callables(
     i18n.gettext, i18n.ngettext, newstyle=True, pgettext=i18n.pgettext,
 )
 # Every URL a template emits starts {{ base_path }} (#165); "" when unset.
+templates.env.globals["book_media_types"] = app_config.BOOK_MEDIA_TYPES
+templates.env.globals["collection_mode"] = app_config.collection_mode
 templates.env.globals["base_path"] = app_config.BASE_PATH
 templates.env.globals["current_locale"] = i18n.current_locale.get
 templates.env.globals["js_catalog"] = i18n.js_catalog

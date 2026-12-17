@@ -171,6 +171,12 @@
             <div x-show="!editing">
                 <p x-show="description" class="text-sm text-shelf-muted leading-relaxed whitespace-pre-line wrap-anywhere"
                    x-text="description" data-testid="series-synopsis"></p>
+                {% if s.description and s.description_source and s.description_source.startswith('https://fr.wikipedia.org/w/index.php?oldid=') %}
+                <p class="text-xs text-shelf-muted" x-show="description">
+                    <a class="underline" href="https://fr.wikipedia.org/w/index.php?oldid={{ s.description_source.split('=')[-1]|urlencode }}" rel="noreferrer">Wikipédia et ses contributeurs</a>
+                    · <a class="underline" href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noreferrer">CC BY-SA 4.0</a>
+                </p>
+                {% endif %}
                 {% if can_edit %}
                 <button @click="startEdit"
                         class="text-xs text-shelf-accent2 hover:text-shelf-text transition-colors mt-1"

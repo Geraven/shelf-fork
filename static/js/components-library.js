@@ -75,3 +75,25 @@ document.addEventListener('alpine:init', function () {
     });
 
 });
+
+// A detail page can return via an explicit link, outside browser history.
+document.addEventListener('DOMContentLoaded', () => {
+    const board = document.querySelector('[data-testid="acquisition-board"]');
+    if (!board) return;
+    const url = new URL(location.href);
+    const key = 'shelf:buy:' + url.pathname;
+    const state = JSON.stringify(['book_group', 'page', 'q'].map(k => url.searchParams.get(k) || ''));
+    try {
+        const previous = JSON.parse(sessionStorage.getItem(key));
+        sessionStorage.removeItem(key);
+        if (previous?.state === state && Number.isFinite(previous.y)) {
+            requestAnimationFrame(() => window.scrollTo(0, previous.y));
+        }
+    } catch { /* Storage is optional. */ }
+    board.addEventListener('click', event => {
+        if (!event.target.closest('a') || event.ctrlKey || event.metaKey) return;
+        try {
+            sessionStorage.setItem(key, JSON.stringify({state, y: window.scrollY}));
+        } catch { /* Private browsing can disable storage. */ }
+    });
+});

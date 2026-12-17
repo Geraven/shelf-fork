@@ -200,7 +200,11 @@ def _parse_record(record: ET.Element) -> dict | None:
     if names:
         result["authors"] = ", ".join(names)
 
-    imprint = _datafields(record, "210")
+    # Modern notices split publication (214, indicator 0) from printing,
+    # distribution and copyright. Do not borrow the printer's date.
+    imprint = [f for f in _datafields(record, "214")
+               if f.get("ind2", "0") in ("0", " ", "")]
+    imprint = imprint or _datafields(record, "210")
     if imprint:
         publisher = _subfield(imprint[0], "c")
         if publisher:
@@ -208,6 +212,12 @@ def _parse_record(record: ET.Element) -> dict | None:
         year = bib_normalize.first_year(_subfield(imprint[0], "d") or "")
         if year is not None:
             result["publish_year"] = year
+
+    for field in _datafields(record, "330"):
+        summary = _subfield(field, "a")
+        if summary and 60 <= len(summary) <= 12000:
+            result["description"] = summary.strip()
+            break
 
     extent = _datafields(record, "215")
     if extent:
@@ -230,7 +240,7 @@ def _parse_record(record: ET.Element) -> dict | None:
     return result
 
 
-async def lookup(isbn13: str, client: httpx.AsyncClient) -> provider_result.ProviderResult:
+async def lookup(isbn13: str, client: httpx.AsyncClient, *, exact_isbn=False) -> provider_result.ProviderResult:
     """Look up a book by ISBN-13 via the BnF SRU catalogue.
 
     Never raises. Returns a `ProviderResult`: `found("bnf", metadata)` on a real
@@ -268,15 +278,24 @@ async def lookup(isbn13: str, client: httpx.AsyncClient) -> provider_result.Prov
         root = ET.fromstring(resp.text)
         # Reprints share an ISBN-13 only rarely, but take the first record with
         # a usable title, as dnb.lookup does.
-        for record in root.findall(f".//{{{SRU_NS}}}recordData/{{{MXC_NS}}}record"):
+        records = root.findall(f".//{{{SRU_NS}}}recordData/{{{MXC_NS}}}record")
+        if exact_isbn:
+            records = [r for r in records if {
+                pair[0] for tag in ("010", "073") for field in _datafields(r, tag)
+                if (pair := isbn.canonical_isbn_pair(_subfield(field, "a") or ""))
+            } == {isbn13}]
+            if len(records) != 1:
+                return provider_result.no_match("bnf")
+        for record in records:
             parsed = _parse_record(record)
             if parsed:
-                if (parsed.get("volume_heading") or parsed.get("media_type_hint")) and not any(
+                if not any(
                     (isbn.canonical_isbn_pair(_subfield(field, "a") or "") or ("",))[0] == isbn13
                     for tag in ("010", "073") for field in _datafields(record, tag)
                 ):
                     if parsed.get("volume_heading"):
                         continue
+                    parsed.pop("description", None)
                     parsed.pop("media_type_hint", None)
                     parsed.pop("book_category_tag", None)
                 return provider_result.found("bnf", parsed, status=resp.status_code)

@@ -269,6 +269,10 @@ function scanPage() {
             // since an id that matches nothing in `this.modes` is caught
             // by the same check regardless of why it is unknown.
             var offEl = document.querySelector('[data-off-modes]');
+            if (offEl && offEl.dataset.collection === '1') {
+                this.location = '';
+                this.readingStatus = '';
+            }
             var offModes = (offEl && offEl.dataset.offModes) ? offEl.dataset.offModes.split(' ') : [];
             this.modes = this.modes.filter(function(m) { return offModes.indexOf(m.id) === -1; });
             // An audit report's Add link seeds Add mode and a code on the
@@ -766,7 +770,8 @@ function scanPage() {
             }
             try {
                 var state = await this.isbnRequest('', 'GET');
-                this.isbnAction = this.isbnSavedAction = state.action;
+                var simple = document.querySelector('[data-collection="1"]');
+                this.isbnAction = this.isbnSavedAction = simple && state.action === 'copy' ? 'review' : state.action;
                 this.isbnScans = state.scans.map(scan => ({ ...scan, selected: true }));
                 this.isbnReady = true;
                 if (this.isbnOutbox.length) await this.retryIsbnCapture();
