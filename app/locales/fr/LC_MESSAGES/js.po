@@ -1104,7 +1104,7 @@ msgstr "Autre édition en collection"
 
 #: static/js/store.js:425
 msgid "Possible match"
-msgstr "Correspondance possible"
+msgstr "Autre édition possible"
 
 #: static/js/store.js:425
 msgid "To buy"
@@ -1115,6 +1115,12 @@ msgid "Invalid ISBN"
 msgstr "ISBN invalide"
 
 #: static/js/store.js:426 static/js/store.js:427
+msgid "Valid ISBN, book details unavailable"
+msgstr "ISBN valide, informations introuvables"
+
+msgid "Verification unavailable"
+msgstr "Vérification indisponible"
+
 msgid "Unknown ISBN"
 msgstr "ISBN non reconnu"
 
@@ -1152,7 +1158,7 @@ msgstr "Queued — sera ajouté à votre liste d’envies lorsque de retour en l
 
 #: static/js/store.js:509
 msgid "NOT IN LIBRARY"
-msgstr "PAS EN LIBRE"
+msgstr "Édition absente de la bibliothèque"
 
 #: static/js/store.js:510
 #, python-brace-format
@@ -1170,7 +1176,7 @@ msgstr "Scanner avec l’appareil photo"
 
 #: static/js/store.js:551
 msgid "Stop Camera"
-msgstr "Caméra d’arrêt"
+msgstr "Arrêter la caméra"
 
 #: static/js/store.js:561
 msgid "Camera unavailable — use manual entry."

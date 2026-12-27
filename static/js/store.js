@@ -455,7 +455,8 @@
             label.textContent = {
                 owned: t('OWNED'), edition: t('Another edition owned'),
                 possible: t('Possible match'), buy: t('To buy'),
-                absent: t('NOT IN LIBRARY'), invalid: t('Invalid ISBN'), unknown: t('Unknown ISBN')
+                absent: t('NOT IN LIBRARY'), invalid: t('Invalid ISBN'), unknown: t('Valid ISBN, book details unavailable'),
+                unavailable: t('Verification unavailable')
             }[result.status] || t('Unknown ISBN');
             note.textContent = result.status === 'possible' ? t('Check the edition on your shelf.') : '';
         }
@@ -467,7 +468,7 @@
         }
         if (!isOnline()) {
             if (hit) return;
-            paint({status: 'unknown'});
+            paint({status: 'unavailable'});
             note.textContent = t('Offline. Only cached ISBNs can be checked.');
             return;
         }
@@ -482,7 +483,7 @@
                 if (result.series) showSeries(result.series, result.series.focus);
             }).catch(function () {
                 if (serial !== checkNumber || hit) return;
-                paint({status: 'unknown'});
+                paint({status: 'unavailable'});
                 note.textContent = t('Verification unavailable. Try again later.');
             });
     }
@@ -558,24 +559,53 @@
 
     // --- Camera -----------------------------------------------------------
 
+    function validScan(code) {
+        var short = /^\d{9}[\dX]$/.test(code);
+        if (!short && !/^97[89]\d{10}$/.test(code)) return false;
+        var sum = 0;
+        for (var i = 0; i < code.length; i++) {
+            var digit = code[i] === 'X' ? 10 : Number(code[i]);
+            sum += digit * (short ? 10 - i : (i % 2 ? 3 : 1));
+        }
+        return sum % (short ? 11 : 10) === 0;
+    }
+
+    var cameraReady;
     function toggleCamera() {
         var btn = $('camera-toggle');
         var readerEl = $('reader');
         var zxingEl = $('store-zxing-container');
         if (scanner) {
-            scanner.stop().catch(function () {}).then(function () {
-                scanner = null;
-                readerEl.classList.add('hidden');
-                zxingEl.classList.add('hidden');
-                btn.textContent = t('Scan with Camera');
-            });
+            var closing = scanner;
+            scanner = null;
+            readerEl.classList.add('hidden');
+            zxingEl.classList.add('hidden');
+            btn.textContent = t('Scan with Camera');
+            btn.disabled = true;
+            cameraReady.then(function () { return closing.stop(); })
+                .catch(function () {}).then(function () { btn.disabled = false; });
             return;
         }
-        scanner = window.createBarcodeScanner({
+        if (verifyOnly) {
+            checkNumber++;
+            currentCode = null;
+            $('verdict').classList.add('hidden');
+            showSeries(null);
+        }
+        var session = window.createBarcodeScanner({
             html5ElId: 'reader',
             videoEl: 'store-zxing-video',
             html5Config: { fps: 10, qrbox: { width: 240, height: 140 } },
             onDecode: function (decoded) {
+                if (scanner !== session) return;
+                if (verifyOnly) {
+                    var code = normalizeCode(decoded);
+                    if (!validScan(code)) return;
+                    toggleCamera();
+                    if (navigator.vibrate) navigator.vibrate(60);
+                    showVerdict(code);
+                    return;
+                }
                 var now = Date.now();
                 if (decoded === lastScan.code && now - lastScan.at < 3000) return;
                 lastScan = { code: decoded, at: now };
@@ -583,10 +613,12 @@
                 showVerdict(decoded);
             }
         });
+        scanner = session;
         var activeEl = scanner.engine === 'zxing' ? zxingEl : readerEl;
         activeEl.classList.remove('hidden');
         btn.textContent = t('Stop Camera');
-        scanner.start().catch(function () {
+        cameraReady = scanner.start().catch(function () {
+            if (scanner !== session) return;
             readerEl.classList.add('hidden');
             zxingEl.classList.add('hidden');
             btn.textContent = t('Scan with Camera');
@@ -658,7 +690,9 @@
         $('manual-form').addEventListener('submit', function (e) {
             e.preventDefault();
             var v = $('isbn-input').value;
-            if (v.trim()) { showVerdict(v); $('isbn-input').value = ''; }
+            if (v.trim()) {
+                if (verifyOnly && scanner) toggleCamera();
+                showVerdict(v); $('isbn-input').value = ''; }
         });
         $('camera-toggle').addEventListener('click', toggleCamera);
         if (!verifyOnly) $('sync-now').addEventListener('click', function () { flushQueue(); });

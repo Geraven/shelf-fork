@@ -210,8 +210,8 @@ IOS_UA = (
 
 def _start_store_camera(live_server, ctx, setup_admin):
     pg = _login(live_server, ctx, setup_admin)
-    pg.goto(f"{live_server['url']}/store")
-    expect(pg.get_by_test_id("status-line")).to_contain_text("titles cached", timeout=10_000)
+    with pg.expect_response("**/api/store/data"):
+        pg.goto(f"{live_server['url']}/store")
     pg.get_by_test_id("camera-toggle").click()
     return pg
 
@@ -880,3 +880,46 @@ def test_a_stored_note_never_blocks_the_own_dataset_under_a_shared_quota(
     finally:
         ctx.close()
         _drop_library_two(db_path)
+
+
+@pytest.mark.parametrize("touch", [True, False])
+def test_verify_one_scan(live_server, browser, setup_admin, touch):
+    ctx = browser.new_context(has_touch=touch)
+    try:
+        pg = _login(live_server, ctx, setup_admin)
+        pg.goto(f"{live_server['url']}/store?check=1")
+        pg.wait_for_load_state("networkidle")
+        pg.evaluate("""() => {
+            const create = window.createBarcodeScanner;
+            window.createBarcodeScanner = opts => {
+                window.decode = opts.onDecode;
+                return create(opts);
+            };
+        }""")
+        calls = []
+
+        def check(route):
+            calls.append(route.request.url)
+            route.fulfill(json={"status": "absent", "title": "Le zoo"})
+
+        pg.route("**/api/store/check?*", check)
+        button = pg.locator("#camera-toggle")
+        video = "#reader video" if touch else "#store-zxing-video"
+        for count in (1, 2):
+            button.click()
+            wait_for_video_ready(pg, video)
+            pg.evaluate("""selector => {
+                window.track = document.querySelector(selector).srcObject.getVideoTracks()[0];
+                window.decode("9791026823385");
+                window.decode("9791026823384");
+                window.decode("9791026853848");
+            }""", video)
+            expect(pg.locator("#verdict-title")).to_have_text("Le zoo")
+            expect(pg.locator("#verdict-label")).to_have_text("Édition absente de la bibliothèque")
+            expect(pg.locator(video)).to_be_hidden()
+            expect(button).to_be_enabled()
+            assert pg.evaluate("window.track.readyState") == "ended"
+            assert len(calls) == count and calls[-1].endswith("9791026823384")
+        assert_page_clean(pg)
+    finally:
+        ctx.close()

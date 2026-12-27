@@ -52,4 +52,4 @@ def compare(db, metadata, code):
         pair = None if row["provisional"] else isbn.stored_isbn_pair(row["isbn"], row["isbn10"])
         status = "possible" if not pair else "owned" if pair[0] == code else "edition"
         return {"status": status, "title": row["title"], "authors": row["authors"]}
-    return {"status": "unknown", "title": metadata.get("title"), "authors": metadata.get("authors")}
+    return {"status": "possible" if hits else "unknown", "title": metadata.get("title"), "authors": metadata.get("authors")}

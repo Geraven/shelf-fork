@@ -10,3 +10,5 @@ Sources utilisées pour les notices françaises :
 - Introduction de Wikipédia en français, avec titre, créateur et type de série concordants. Lien permanent et attribution sur la fiche.
 
 L’image active SHELF_COLLECTION_MODE=1. Régler à 0 pour retrouver les options avancées. SHELF_DISABLE_METADATA_REFRESH=1 suspend le traitement. Les délais de sept jours après tentative et un jour après erreur sont en mémoire et repartent au redémarrage. Le retrait des options de gestion ne supprime ni les exemplaires ni le journal existants.
+
+Pour US4, isoler chaque session caméra dans store.js. Réserver la recherche de secours à la vérification en ligne sans titre. Lire le JSON-LD Book de https://www.librairieclub.be/p/-{isbn13} avec contrôle strict de l’ISBN papier. Seul le numéro est envoyé, sans compte utilisateur. Les prix restent une étude de faisabilité.

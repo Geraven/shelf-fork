@@ -21,7 +21,7 @@ from app.i18n import NC_
 from app.features import feature_enabled, require_feature
 from app.config import HTTP_TIMEOUT
 from app.database import get_db, get_setting
-from app.services import covers, store_check, store_series, volume_art
+from app.services import covers, store_check, store_club, store_series, volume_art
 from app.services import cross_library
 from app.services import book_identity, isbn as isbn_svc
 from app.services import lists
@@ -130,6 +130,8 @@ async def check_edition(code: str, preview: bool = False, _=Depends(require_role
         metadata, _, _, _ = await items_common._lookup_metadata(
             pair[0], hc, client, google_api_key=google, exact_isbn=True,
         )
+        if preview and not (metadata or {}).get("title"):
+            metadata = await store_club.lookup(client, pair[0])
     if not metadata:
         return {"status": "unknown"}
     with get_db() as db:
@@ -139,8 +141,8 @@ async def check_edition(code: str, preview: bool = False, _=Depends(require_role
             result["series"] = await store_series.preview(metadata, pair[0])
         except Exception:
             logger.exception("Series preview unavailable")
-        if result.get("series") and result["status"] == "unknown":
-            result.update(status="absent", title=metadata.get("title"), authors=metadata.get("authors"))
+    if preview and result["status"] == "unknown" and metadata.get("title"):
+        result.update(status="absent", title=metadata["title"], authors=metadata.get("authors"))
     return JSONResponse(result, headers={"Cache-Control": "private, no-store"})
 
 
